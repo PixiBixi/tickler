@@ -4,6 +4,18 @@ All notable changes to Tickler, generated from the commits by [cocogitto](https:
 
 - - -
 
+## [v0.14.1](https://github.com/PixiBixi/tickler/compare/v0.14.0..v0.14.1) - 2026-11-28
+#### Bug Fixes
+- (**deps**) update dependency astro to v7.4.10 - ([aef6f48](https://github.com/PixiBixi/tickler/commit/aef6f487d22b76189c0227d205dcb7add43b78d9)) - renovate[bot]
+- (**deps**) update dependency astro to v7.4.8 - ([cd27e9d](https://github.com/PixiBixi/tickler/commit/cd27e9d0386bede1988025289ca00a20b75a1217)) - renovate[bot]
+- (**deps**) update dependency astro to v7.4.7 - ([20c9fb3](https://github.com/PixiBixi/tickler/commit/20c9fb3c7c5a53af0ab5e472543da33b6196a278)) - renovate[bot]
+#### Performance Improvements
+- (**app**) move calendar sync off the main actor with one commit per run - ([3f54267](https://github.com/PixiBixi/tickler/commit/3f54267b6ebd10d3d0694ddcf35ba64e04537389)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**schedule**) index blockers and skip replans whose inputs are unchanged - ([910b5c1](https://github.com/PixiBixi/tickler/commit/910b5c179ec7d8dd3d60ac72976a0010b534c4c2)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**store**) limit done reminders in SQL and batch list --json reads - ([67749eb](https://github.com/PixiBixi/tickler/commit/67749eb21b6020317dd6e34e71d73d3a56cd6667)) - [@PixiBixi](https://github.com/PixiBixi)
+
+- - -
+
 ## [v0.14.0](https://github.com/PixiBixi/tickler/compare/v0.13.0..v0.14.0) - 2026-11-08
 #### Features
 - (**app**) scheduling settings and a one-column reminder detail - ([b69a95b](https://github.com/PixiBixi/tickler/commit/b69a95b559092cc884c3bc49f3df8561eb5a0501)) - [@PixiBixi](https://github.com/PixiBixi)
