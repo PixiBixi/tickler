@@ -17,7 +17,7 @@ env:
   # Same Xcode as the local builds: a different Swift version accepts or rejects different code.
   XCODE_VERSION: "26.4.1"
   # renovate: datasource=github-releases depName=yonaskolb/XcodeGen
-  XCODEGEN_VERSION: 2.46.0
+  XCODEGEN_VERSION: 2.49.0
   SIGN_IDENTITY: Tickler Release Signing
   TAP_REPOSITORY: PixiBixi/homebrew-tap
 
