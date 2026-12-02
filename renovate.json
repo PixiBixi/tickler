@@ -34,7 +34,7 @@
     },
     {
       "description": "Actions, runner labels and CI tools do not ship in the product",
-      "matchManagers": ["github-actions", "github-runners", "custom.regex"],
+      "matchManagers": ["github-actions", "custom.regex"],
       "groupName": "github-actions",
       "semanticCommitType": "chore"
     }
