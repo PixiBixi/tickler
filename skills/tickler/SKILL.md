@@ -42,7 +42,7 @@ A session may begin with a "Tickler reminders for REPO" block from the hook. Men
 - Scheduling: Tickler places a flexible reminder itself, in the first free gap of the working schedule, around meetings and other reminders, and moves it when the day changes. Never compute slots or repack by hand. `add` without `--at` places the reminder unless the owner set scheduling to `off`.
   - "As soon as possible", no time given: no `--at`.
   - A named day ("lundi"): a date-only `--at "YYYY-MM-DD"`, the earliest time Tickler may use.
-  - Longer than the default duration (a rework, a write-up): `--duration 1h`.
+  - Duration, calibrated by the owner: a check, a chase or a merge keeps the default; an MR `--duration 20m`; an analysis `--duration 30m`. Never more unless the owner gives a duration: longer guesses were always too long.
   - `--fixed` only when the time itself matters (a meeting, a deploy window, a rollback at a given hour, a re-measure 24h after a rollout, `--auto-run`, "à 14h pile"): it needs a full `--at "YYYY-MM-DD HH:MM"` and is never moved.
   - The owner gave a limit ("avant jeudi"): `--deadline "YYYY-MM-DD"`, not with `--fixed`.
   - To show a day: `tickler plan <YYYY-MM-DD>`. Do not move a reminder with `source: human` unless asked.
