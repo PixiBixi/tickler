@@ -8,14 +8,17 @@ struct MenuBarLabel: View {
     var body: some View {
         let count = model.todayCount
         let overdue = model.overdueCount
+        let failed = model.loadError != nil
         HStack(spacing: 3) {
-            Image(overdue > 0 ? "MenuBarIconAlert" : "MenuBarIcon")
-            if count > 0 {
+            Image(overdue > 0 || failed ? "MenuBarIconAlert" : "MenuBarIcon")
+            if failed {
+                Image(systemName: "exclamationmark.triangle.fill")
+            } else if count > 0 {
                 Text("\(count)").monospacedDigit()
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Tickler, \(count) due today, \(overdue) overdue"))
+        .accessibilityLabel(failed ? Text("Tickler, database error") : Text("Tickler, \(count) due today, \(overdue) overdue"))
         .onAppear {
             model.openMainWindow = {
                 openWindow(id: WindowID.main)
@@ -43,7 +46,9 @@ struct MenuBarContent: View {
                     ForEach(model.visibleGroupsForPopover) { group in
                         section(group)
                     }
-                    if model.open.isEmpty {
+                    if let error = model.loadError {
+                        DatabaseErrorView(error: error)
+                    } else if model.open.isEmpty {
                         Text("Nothing planned. Claude will add reminders here.")
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)

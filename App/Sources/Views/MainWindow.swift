@@ -14,8 +14,16 @@ struct MainWindow: View {
             SidebarView()
                 .frame(width: 232)
             Divider()
-            ReminderListView()
-                .frame(minWidth: 340, idealWidth: 420, maxWidth: 560)
+            Group {
+                if let error = model.loadError {
+                    DatabaseErrorView(error: error)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .padding(.top, 28)
+                } else {
+                    ReminderListView()
+                }
+            }
+            .frame(minWidth: 340, idealWidth: 420, maxWidth: 560)
             Divider()
             Group {
                 if let reminder = model.selectedReminder {

@@ -3277,6 +3277,46 @@
         }
       }
     },
+    "No reminder is shown and no notification is scheduled. Fix or move the file, then quit and reopen Tickler.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun rappel n'est affiché et aucune notification n'est programmée. Réparez ou déplacez le fichier, puis quittez et rouvrez Tickler."
+          }
+        }
+      }
+    },
+    "Show in Finder": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher dans le Finder"
+          }
+        }
+      }
+    },
+    "Tickler could not open its database": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tickler n'a pas pu ouvrir sa base de données"
+          }
+        }
+      }
+    },
+    "Tickler, database error": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tickler, erreur de base de données"
+          }
+        }
+      }
+    },
     "Tickler": {
       "localizations": {
         "fr": {
