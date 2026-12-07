@@ -93,6 +93,17 @@ public struct Reminder: Codable, Hashable, Sendable, Identifiable, FetchableReco
         return "\(firedReason). \(resumePrompt)"
     }
 
+    /// The first lines of the notes, for rows and notifications.
+    public static func preview(_ notes: String, lines: Int = 2) -> String {
+        notes.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            .prefix(lines).joined(separator: " ")
+    }
+
+    /// The reason a trigger fired, shown only on the notification of the firing itself, not after a later reschedule.
+    public var firedLead: String? {
+        trigger == nil && firedAt == dueAt ? firedReason : nil
+    }
+
     /// Last path component of the session folder, "~" for the home folder itself.
     public var project: String? {
         guard let cwd, !cwd.isEmpty else { return nil }
