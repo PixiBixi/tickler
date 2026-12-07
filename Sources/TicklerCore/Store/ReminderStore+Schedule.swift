@@ -5,11 +5,13 @@ public extension ReminderStore {
     /// One transaction. A row whose `dueAt` is not `from`, or that is no longer open, is skipped.
     /// `reason` nil writes the placement without a move row. `rescheduleCount` is never touched.
     /// `expecting` is the reminders the planner read: a row whose planning fields changed since is skipped.
+    /// `alongside` runs in the same transaction, so readers see it with the placements (#117).
     @discardableResult
     func place(
         _ placements: [Placement],
         expecting: [String: Reminder] = [:],
         reason: (Placement) -> MoveReason?,
+        alongside: (Database) throws -> Void = { _ in },
         at date: Date
     ) throws -> [ScheduleMove] {
         let (moves, wrote) = try database.pool.write { db in
@@ -26,6 +28,7 @@ public extension ReminderStore {
                 let move = ScheduleMove(reminderId: placement.reminderId, from: placement.from, to: placement.to, reason: why, at: date)
                 try inserted.append(move.inserted(db))
             }
+            try alongside(db)
             return (inserted, wrote)
         }
         if wrote {

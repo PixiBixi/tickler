@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import TicklerCore
 
@@ -105,6 +106,43 @@ struct ScheduleRunnerTests {
         #expect(first.moves.map(\.reason) == [.migration])
         let second = try run(store)
         #expect(second.moves.isEmpty)
+    }
+
+    /// What a reader sees at the moment the change is posted: (migrated flag, plan stamp present).
+    private func stateSeenAtPost(migrated: Bool) throws -> [(Bool, Bool)] {
+        let path = Fixture.temporaryDatabasePath()
+        let holder = OSAllocatedUnfairLock<ReminderStore?>(initialState: nil)
+        let seen = OSAllocatedUnfairLock(initialState: [(Bool, Bool)]())
+        let store = try ReminderStore(database: TicklerDatabase(path: path), calendar: Fixture.calendar, now: { Fixture.now }, onChange: {
+            guard let store = holder.withLock({ $0 }) else { return }
+            let state = ((try? store.isScheduleMigrated()) ?? false, (try? store.planStamp()) != nil)
+            seen.withLock { $0.append(state) }
+        })
+        holder.withLock { $0 = store }
+        let busy = [DateInterval(start: Fixture.date("2026-10-01 10:45"), end: Fixture.date("2026-10-01 11:30"))]
+        try store.replaceBusy(busy, at: Fixture.now.addingTimeInterval(-60))
+        if migrated {
+            try markMigrated(store)
+        }
+        var draft = Fixture.draft("A", at: "2026-10-01 15:00")
+        draft.notBefore = Fixture.date("2026-10-01 10:45")
+        _ = try store.add(draft)
+        seen.withLock { $0.removeAll() }
+        _ = try run(store)
+        return seen.withLock { $0 }
+    }
+
+    /// #117: placements, migrated flag and plan stamp become visible together.
+    @Test func changeIsPostedAfterTheStampIsWritten() throws {
+        let seen = try stateSeenAtPost(migrated: true)
+        #expect(seen.count == 1)
+        #expect(seen.allSatisfy { $0.1 })
+    }
+
+    @Test func changeIsPostedAfterTheMigratedFlagIsWritten() throws {
+        let seen = try stateSeenAtPost(migrated: false)
+        #expect(seen.count == 1)
+        #expect(seen.allSatisfy { $0.0 })
     }
 
     @Test func dayFullReason() throws {

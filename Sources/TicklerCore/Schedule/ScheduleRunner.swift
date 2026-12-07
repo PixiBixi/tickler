@@ -76,6 +76,8 @@ public enum ScheduleRunner {
         )
         // The one-time repack moves reminders: only automatic mode may, the others just mark it done.
         let migrating = pending && schedule.mode == .auto
+        let planStamp = try stamping ? stamp(plan, inputs: inputs, now: now) : nil
+        // #117: the flag and the stamp share the placements' transaction, so the posted change never shows a stale stamp.
         let moves = try store.place(
             plan.placements,
             expecting: Dictionary(read.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
@@ -84,14 +86,16 @@ public enum ScheduleRunner {
                 plan.unplaced.contains($0.reminderId)
                     ? nil : reason(for: $0, touched: touched, migrating: migrating, cause: cause, calendar: calendar)
             },
+            alongside: { db in
+                if pending {
+                    try ReminderStore.markScheduleMigrated(in: db)
+                }
+                if let planStamp {
+                    try ReminderStore.setPlanStamp(planStamp, in: db)
+                }
+            },
             at: now
         )
-        if pending {
-            try store.markScheduleMigrated()
-        }
-        if stamping {
-            try stamp(plan, inputs: inputs, store: store, now: now)
-        }
         return ScheduleOutcome(
             moves: moves, late: plan.late, unplaced: plan.unplaced, conflicts: plan.conflicts, warning: input.warning
         )
@@ -99,16 +103,16 @@ public enum ScheduleRunner {
 
     /// Stamps the state the placements lead to. Replanning it before `stableUntil` gives the same plan with no move:
     /// each placed reminder keeps its slot while the bound `now + 15 min` has not passed it.
-    private static func stamp(_ plan: SchedulePlan, inputs: PlanInputs, store: ReminderStore, now: Date) throws {
+    private static func stamp(_ plan: SchedulePlan, inputs: PlanInputs, now: Date) throws -> PlanStamp? {
         let validUntil = min(plan.stableUntil, now.addingTimeInterval(PlanStamp.maxReuseSeconds))
-        guard validUntil > now else { return }
+        guard validUntil > now else { return nil }
         let byId = Dictionary(plan.placements.map { ($0.reminderId, $0) }, uniquingKeysWith: { first, _ in first })
         var after = inputs
         after.reminders = inputs.reminders.map { reminder in
             byId[reminder.id].map { ReminderStore.placed(reminder, by: $0, at: now) } ?? reminder
         }
         let fingerprint = try after.fingerprint()
-        try store.setPlanStamp(PlanStamp(fingerprint: fingerprint, validUntil: validUntil, late: plan.late.sorted()))
+        return PlanStamp(fingerprint: fingerprint, validUntil: validUntil, late: plan.late.sorted())
     }
 
     static func busyChoice(store: ReminderStore, now: Date, freshBusy: Bool = false) throws -> BusyChoice {
