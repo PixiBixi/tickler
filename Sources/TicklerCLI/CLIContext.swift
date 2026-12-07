@@ -126,6 +126,18 @@ public struct CLIContext: Sendable {
         return minutes
     }
 
+    /// Absolute and standardized: the app resolves a folder against its own working directory (#94).
+    func absolutePath(_ value: String) -> String {
+        var path = value
+        if path == "~" || path.hasPrefix("~/") {
+            let home = environment["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()
+            path = home + path.dropFirst()
+        }
+        guard !path.isEmpty else { return path }
+        let full = path.hasPrefix("/") ? path : currentDirectory + "/" + path
+        return URL(fileURLWithPath: full).standardized.path
+    }
+
     func readNotes(_ value: String) -> String {
         guard value == "-" else { return value }
         return readStdin().trimmingCharacters(in: .newlines)

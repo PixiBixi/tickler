@@ -140,4 +140,17 @@ struct AddListShowTests {
         #expect(result.code == 3)
         #expect(result.err == "error: no reminder with id zzzzzz\n")
     }
+
+    @Test func cwdIsStoredAbsolute() throws {
+        var cli = CLIHarness()
+        cli.environment = ["HOME": "/Users/me"]
+        func stored(_ cwd: String) throws -> String? {
+            try cli.run("add", "T\(cwd)", "--cwd", cwd, "--json").jsonObject()["cwd"] as? String
+        }
+        #expect(try stored(".") == "/work/current")
+        #expect(try stored("../other/") == "/work/other")
+        #expect(try stored("sub/dir") == "/work/current/sub/dir")
+        #expect(try stored("~/src/x") == "/Users/me/src/x")
+        #expect(try stored("/work/git/x") == "/work/git/x")
+    }
 }

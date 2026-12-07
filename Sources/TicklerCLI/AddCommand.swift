@@ -68,7 +68,7 @@ struct AddCommand: TicklerSubcommand {
         let envSession = context.environment["CLAUDE_CODE_SESSION_ID"].flatMap { $0.isEmpty ? nil : $0 }
         let sessionId = session ?? envSession
         // A human without a session gets no folder: a cwd alone would offer a Resume that cannot work.
-        let folder = cwd ?? (sessionId == nil ? nil : context.currentDirectory)
+        let folder = cwd.map(context.absolutePath) ?? (sessionId == nil ? nil : context.currentDirectory)
         if autoRun != nil, folder?.isEmpty != false {
             throw CLIError.usage("--auto-run needs --cwd, or a session id so the current directory is used")
         }
