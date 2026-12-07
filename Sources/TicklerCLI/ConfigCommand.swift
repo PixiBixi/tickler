@@ -66,10 +66,10 @@ struct ConfigSetCommand: TicklerSubcommand {
     @Argument(help: "The new value.") var value: String
 
     func execute(_ context: CLIContext) throws {
-        var schedule = try context.scheduleForChecks(options)
+        var (schedule, checkedStore) = try context.scheduleForChecks(options)
         try apply(to: &schedule)
         try requireDefaultDurationFits(schedule)
-        let store = try context.openStore(options)
+        let store = try checkedStore ?? context.openStore(options)
         try store.setSchedule(schedule)
         context.notifyChange()
         let outcome = try context.runSchedule(store, cause: .settingsChanged, touched: nil)

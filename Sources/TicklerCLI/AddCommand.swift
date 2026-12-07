@@ -51,7 +51,7 @@ struct AddCommand: TicklerSubcommand {
 
     func execute(_ context: CLIContext) throws {
         let trigger = when.flatMap(Trigger.init)
-        let checkSchedule = try context.scheduleForChecks(options)
+        let (checkSchedule, checkedStore) = try context.scheduleForChecks(options)
         let holdsTime = fixed || autoRun != nil
         let asked = try at.map {
             try context.parseScheduleDate($0, flag: "--at", dayTime: checkSchedule.start, startsNow: !holdsTime)
@@ -72,13 +72,13 @@ struct AddCommand: TicklerSubcommand {
         let sessionId = session ?? envSession
         // A human without a session gets no folder: a cwd alone would offer a Resume that cannot work.
         let folder = cwd.map(context.absolutePath) ?? (sessionId == nil ? nil : context.currentDirectory)
-        if autoRun != nil, folder?.isEmpty != false {
-            throw CLIError.usage("--auto-run needs --cwd, or a session id so the current directory is used")
-        }
         // Resume has no session to fall back on: the folder is the only place to start the new one.
         let folderForFresh = fresh ? folder ?? context.currentDirectory : folder
+        if autoRun != nil, folderForFresh?.isEmpty != false {
+            throw CLIError.usage("--auto-run needs --cwd, or a session id so the current directory is used")
+        }
         // The store is opened after every usage check: a usage error leaves no database behind.
-        let store = try context.openStore(options)
+        let store = try checkedStore ?? context.openStore(options)
         let schedule = try store.schedule()
         let fallback = trigger == nil
             ? context.now()

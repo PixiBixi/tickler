@@ -107,10 +107,12 @@ public struct CLIContext: Sendable {
     }
 
     /// The settings for a usage check made before the store is opened: a usage error must not create the database.
-    func scheduleForChecks(_ options: GlobalOptions) throws -> WorkSchedule {
+    /// An existing database is opened here once and handed back, so the command does not open and migrate it twice (#116).
+    func scheduleForChecks(_ options: GlobalOptions) throws -> (schedule: WorkSchedule, store: ReminderStore?) {
         let path = options.db ?? TicklerDatabase.defaultPath(environment: environment)
-        guard FileManager.default.fileExists(atPath: path) else { return .standard }
-        return try openStore(options).schedule()
+        guard FileManager.default.fileExists(atPath: path) else { return (.standard, nil) }
+        let store = try openStore(options)
+        return try (store.schedule(), store)
     }
 
     /// A deadline before the start makes a reminder late from the first second (#96).

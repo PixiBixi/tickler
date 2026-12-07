@@ -28,6 +28,14 @@ struct FreshCLITests {
         #expect(object["cwd"] as? String == "/work/current")
     }
 
+    @Test func autoRunFreshWithoutSessionUsesTheCurrentFolder() throws {
+        let object = try CLIHarness().run(
+            "add", "handoff", "--at", "2026-10-02 10:00", "--prompt", "go", "--auto-run", "read", "--fresh", "--json"
+        ).jsonObject()
+        #expect(object["cwd"] as? String == "/work/current")
+        #expect(object["autoRun"] as? String == "read")
+    }
+
     @Test func editTogglesFresh() throws {
         let cli = CLIHarness()
         let id = try #require(cli.run("add", "check", "--at", "2026-10-02 10:00", "--json").jsonObject()["id"] as? String)
