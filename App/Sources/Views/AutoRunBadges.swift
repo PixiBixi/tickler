@@ -49,11 +49,8 @@ extension Format {
 extension AppModel {
     /// The newest run that is not in progress, whatever due date it answered: a reschedule keeps the last result visible.
     func finishedRun(for reminder: Reminder) -> AutoRun? {
-        guard reminder.status == .open, reminder.autoRunMode != nil, let last = lastRuns[reminder.id] else { return nil }
-        if last.state != .running {
-            return last
-        }
-        return (try? store?.runs(for: reminder.id))?.first { $0.state != .running }
+        guard reminder.status == .open, reminder.autoRunMode != nil else { return nil }
+        return finishedRuns[reminder.id]
     }
 
     /// Whether a run already answers the reminder's current due date (running or finished).

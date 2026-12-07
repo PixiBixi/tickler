@@ -48,6 +48,8 @@ final class AppModel {
     private(set) var links: [String: [ReminderLink]] = [:]
     /// The newest run of each listed reminder, auto-run or not.
     private(set) var lastRuns: [String: AutoRun] = [:]
+    /// The newest run of each listed reminder that is not in progress: rows read it instead of the database.
+    private(set) var finishedRuns: [String: AutoRun] = [:]
     private(set) var runningSessions: Set<String> = []
     private(set) var now = Date()
     /// The latest unseen planner move of each reminder moved since yesterday; marks the list and the detail pane.
@@ -176,11 +178,13 @@ final class AppModel {
             let ids = (newOpen + newDone).map(\.id)
             let newLinks = try store.links(for: ids)
             let newLastRuns = try store.lastRuns(for: ids)
+            let newFinished = try store.lastFinishedRuns(for: ids)
             var changed = false
             changed = assignIfChanged(\.open, newOpen) || changed
             changed = assignIfChanged(\.done, newDone) || changed
             changed = assignIfChanged(\.links, newLinks) || changed
             changed = assignIfChanged(\.lastRuns, newLastRuns) || changed
+            changed = assignIfChanged(\.finishedRuns, newFinished) || changed
             // #112: the clock moves with the data or by the minute, as relative times show minutes.
             let newNow = Date()
             if changed || !calendar.isDate(now, equalTo: newNow, toGranularity: .minute) {

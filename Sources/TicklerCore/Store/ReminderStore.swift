@@ -236,6 +236,15 @@ public final class ReminderStore: Sendable {
         return Dictionary(all.map { ($0.reminderId, $0) }, uniquingKeysWith: { newest, _ in newest })
     }
 
+    /// The newest run of each reminder that is not in progress.
+    public func lastFinishedRuns(for ids: [String]) throws -> [String: AutoRun] {
+        let all = try database.pool.read { db in
+            try AutoRun.filter(ids.contains(Column("reminderId")) && Column("state") != AutoRun.State.running.rawValue)
+                .order(Column("startedAt").desc, Column("rowid").desc).fetchAll(db)
+        }
+        return Dictionary(all.map { ($0.reminderId, $0) }, uniquingKeysWith: { newest, _ in newest })
+    }
+
     /// Opens a run for the reminder as it is now; nil when one is already running or the reminder is gone.
     /// An automatic run passes the due date it was decided on: nil unless the reminder is still open, auto-run
     /// and due then, checked in the reserving write so a snooze meanwhile is never run early (#76).

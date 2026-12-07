@@ -147,7 +147,8 @@ struct MenuBarContent: View {
 extension AppModel {
     /// The popover always shows overdue, today, tomorrow and later, whatever the window's filter is.
     var visibleGroupsForPopover: [ReminderGroup] {
-        let grouped = Dictionary(grouping: open.filter { $0.id != nextReminder?.id }) { DueBucket.of($0, now: now) }
+        let nextId = nextReminder?.id
+        let grouped = Dictionary(grouping: open.filter { $0.id != nextId }) { DueBucket.of($0, now: now) }
         return DueBucket.allCases.compactMap { bucket in grouped[bucket].map { ReminderGroup(bucket: bucket, reminders: $0) } }
     }
 }
