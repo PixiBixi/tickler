@@ -128,7 +128,12 @@ private struct GeneralSettings: View {
     private func relaunch() {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
+        // #90: quitting can take seconds while background runs stop; open only once this process is gone,
+        // or `open` would just bring the quitting app forward.
+        process.arguments = [
+            "-c", #"while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; /usr/bin/open "$0""#,
+            Bundle.main.bundlePath, String(ProcessInfo.processInfo.processIdentifier),
+        ]
         try? process.run()
         NSApp.terminate(nil)
     }

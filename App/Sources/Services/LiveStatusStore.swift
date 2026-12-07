@@ -14,6 +14,8 @@ final class LiveStatusStore {
 
     /// Data younger than this is shown as is when a reminder is selected again.
     static let freshness: TimeInterval = 120
+    /// Links fetched at once by a trigger check; a merge request costs two glab calls (#103).
+    static let fetchesInFlight = 4
 
     private(set) var entries: [String: Entry] = [:]
     /// Bumped by every fetch and by `forgetTickets`: a fetch writes back only if nothing started or reset since,
@@ -54,6 +56,11 @@ final class LiveStatusStore {
         return links.filter { LiveTarget(link: $0).map { enabled.contains($0.tool) } ?? false }
     }
 
+    /// What `fetchNow` asks about; the trigger evaluator must use the same one (#30).
+    func reach() -> LiveReach {
+        LiveReach(enabledTools: AppModel.shared.preferences.enabledTools, gitlabHosts: GitLabHosts.current())
+    }
+
     /// Demo recordings show fixed statuses instead of calling glab, jira or gh.
     func setDemoStatus(_ status: LiveStatus, for url: String) {
         entries[url] = Entry(status: status, error: nil, fetchedAt: Date(), loading: false)
@@ -84,29 +91,25 @@ final class LiveStatusStore {
         return statuses
     }
 
-    /// Fetches every supported link now, in parallel, updates the cards, and returns what answered, by URL.
-    func fetchNow(_ links: [ReminderLink]) async -> [String: LiveStatus] {
+    /// Fetches every link `reach` can ask about now, a few at a time, updates the cards, and returns what answered, by URL.
+    func fetchNow(_ links: [ReminderLink], reach: LiveReach) async -> [String: LiveStatus] {
         var targets: [String: LiveTarget] = [:]
         var started: [String: Int] = [:]
-        for link in supported(links) {
-            targets[link.url] = LiveTarget(link: link)
+        for link in links {
+            guard let target = LiveTarget(link: link), reach.canAsk(target) else { continue }
+            targets[link.url] = target
             started[link.url] = nextGeneration(link.url)
         }
-        let fetcher = fetcher
+        let fetcher = LiveStatusFetcher(runner: runner, gitlabHosts: reach.gitlabHosts)
         // Not a TaskGroup: on macOS 26 the group was freed while a child still ran (SIGSEGV in TaskGroup::offer,
         // crash loop at launch with several waiting MRs). Do not switch back without reproducing that case.
-        let tasks = targets.map { url, target in
-            (url, Task.detached { () -> Result<LiveStatus, Error> in
-                do {
-                    return try await .success(fetcher.fetch(target))
-                } catch {
-                    return .failure(error)
-                }
-            })
-        }
-        var results: [String: Result<LiveStatus, Error>] = [:]
-        for (url, task) in tasks {
-            results[url] = await task.value
+        // #103: BoundedTasks uses detached workers, and keeps a few links in flight, not one per link.
+        let results = await BoundedTasks.map(Array(targets), limit: Self.fetchesInFlight) { url, target in
+            do {
+                return try await (url, Result<LiveStatus, Error>.success(fetcher.fetch(target)))
+            } catch {
+                return (url, .failure(error))
+            }
         }
         var statuses: [String: LiveStatus] = [:]
         for (url, result) in results {

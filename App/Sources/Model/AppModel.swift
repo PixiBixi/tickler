@@ -227,7 +227,7 @@ final class AppModel {
         }
         requestReconcile()
         if !Set(open.filter(\.isWaiting).map(\.id)).isSubset(of: waitingBefore) {
-            triggerWatcher.check()
+            triggerWatcher.check(newWaiting: true)
         }
     }
 
@@ -248,6 +248,9 @@ final class AppModel {
     var pendingScheduleCause: ScheduleCause?
     /// The reminder the app just created: its placement skips the freeze and logs no move.
     var pendingNewReminderId: String?
+    /// #104: a scheduler or notification failure that repeats at every pass shows once.
+    @ObservationIgnored var schedulerFailures = FailureLatch()
+    @ObservationIgnored private var notificationFailures = FailureLatch()
 
     private var reconciling = false
     private var reconcileAgain = false
@@ -275,6 +278,8 @@ final class AppModel {
 
     private func reconcileOnce(catchUp: Bool) async {
         guard let store else { return }
+        // #106: the busy read and the calendar sync below decide on the current authorization, not the launch one.
+        calendarSync.refreshAccess()
         // The decisions below are made on this snapshot; `open` may be reloaded while they await.
         await runScheduler(store: store)
         let snapshot = open
@@ -285,11 +290,21 @@ final class AppModel {
         }
         if !notified.isEmpty {
             let decided = Dictionary(snapshot.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            try? store.markNotified(notified.compactMap { decided[$0] }, at: Date())
+            do {
+                try store.markNotified(notified.compactMap { decided[$0] }, at: Date())
+            } catch {
+                notifications.recordFailure("mark reminders notified", error)
+            }
             reload()
         }
-        // Demo recordings never touch the user's real calendar.
-        await calendarSync.reconcile(store: store, calendarId: isDemo ? nil : preferences.calendarId)
+        if let message = notificationFailures.pass(notifications.takeFailure()) {
+            showError(String(localized: "Notifications could not be scheduled: \(message)"))
+        }
+        // Demo recordings never touch the user's real calendar. Skipped, not a nil calendar id: nil means sync off,
+        // which removes every mirrored event (#97).
+        if !isDemo {
+            await calendarSync.reconcile(store: store, calendarId: preferences.calendarId)
+        }
         autoRunner.reconcile()
     }
 

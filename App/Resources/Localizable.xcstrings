@@ -24,6 +24,16 @@
         }
       }
     },
+    "%@ is off in Settings › Live Status: its links are not checked": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est désactivé dans Réglages › Statut en direct : ses liens ne sont pas vérifiés"
+          }
+        }
+      }
+    },
     "%@ will merge when the pipeline passes": {
       "localizations": {
         "fr": {
@@ -3263,6 +3273,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cette notification est périmée : le rappel a changé depuis."
+          }
+        }
+      }
+    },
+    "No reminder is shown and no notification is scheduled. Fix or move the file, then quit and reopen Tickler.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun rappel n'est affiché et aucune notification n'est programmée. Réparez ou déplacez le fichier, puis quittez et rouvrez Tickler."
+          }
+        }
+      }
+    },
+    "Notifications could not be scheduled: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les notifications n'ont pas pu être programmées : %@"
+          }
+        }
+      }
+    },
+    "Planning stopped: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planification interrompue : %@"
+          }
+        }
+      }
+    },
+    "Show in Finder": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher dans le Finder"
+          }
+        }
+      }
+    },
+    "Tickler could not open its database": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tickler n'a pas pu ouvrir sa base de données"
+          }
+        }
+      }
+    },
+    "Tickler, database error": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tickler, erreur de base de données"
           }
         }
       }

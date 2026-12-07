@@ -64,10 +64,11 @@ install: app
 	@echo "Installed $(PREFIX)/bin/tickler and $(APP_DIR)/Tickler.app"
 
 # Fast loop: incremental Debug build, replace the installed app, relaunch it.
+# SIGTERM quits through the app, which stops its background runs first: wait for it to exit (#90).
 dev: CONFIGURATION = Debug
 dev: app
 	install -d "$(APP_DIR)"
-	pkill -x Tickler || true
+	pkill -x Tickler && while pgrep -x Tickler >/dev/null; do sleep 0.2; done || true
 	rm -rf "$(APP_DIR)/Tickler.app"
 	cp -R "$(DERIVED)/Build/Products/Debug/Tickler.app" "$(APP_DIR)/Tickler.app"
 	open "$(APP_DIR)/Tickler.app"

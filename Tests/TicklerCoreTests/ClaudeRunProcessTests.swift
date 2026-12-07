@@ -66,6 +66,19 @@ struct ClaudeRunProcessTests {
         #expect(await poll { kill(pid, 0) != 0 ? true : nil } == true)
     }
 
+    /// The app quitting cannot wait the SIGTERM grace: a forced stop kills at once.
+    @Test func forceStopKillsAProcessThatIgnoresTerm() async throws {
+        let process = shell("trap '' TERM; sleep 30")
+        let start = Date()
+        let task = Task { await process.run() }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        process.cancel()
+        process.forceStop()
+        let result = await task.value
+        #expect(result.cancelled)
+        #expect(Date().timeIntervalSince(start) < ClaudeRunProcess.killGrace)
+    }
+
     /// Retries every 50 ms for up to 10 s: parallel suites can starve a fixed sleep.
     private func poll<T>(_ probe: () -> T?) async -> T? {
         for _ in 0 ..< 200 {

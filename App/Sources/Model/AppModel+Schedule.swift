@@ -1,5 +1,8 @@
 import Foundation
+import os
 import TicklerCore
+
+private let scheduleLog = Logger(subsystem: "io.github.pixibixi.tickler", category: "schedule")
 
 @MainActor
 extension AppModel {
@@ -14,10 +17,23 @@ extension AppModel {
     }
 
     /// Replans before the notification step; `open` is reloaded when moves were written so notifications use new dates.
+    /// #104: a failing step is logged and shown once, or planning stops with no trace while the CLI shows stale placements.
     func runScheduler(store: ReminderStore) async {
-        guard let schedule = try? store.schedule() else { return }
+        let schedule: WorkSchedule
+        do {
+            schedule = try store.schedule()
+        } catch {
+            return reportScheduler(logged("read the work schedule", error))
+        }
+        var failure: String?
         let dirty = busyDirty || lastBusyIds != schedule.busyCalendarIds
-        let wroteBusy = await refreshBusy(store: store, schedule: schedule, dirty: dirty)
+        let wroteBusy: Bool
+        do {
+            wroteBusy = try await refreshBusy(store: store, schedule: schedule, dirty: dirty)
+        } catch {
+            failure = logged("save the busy times", error)
+            wroteBusy = false
+        }
         // Still dirty only when access exists but the write failed; without access there is nothing to retry.
         busyDirty = dirty && !wroteBusy && calendarSync.hasAccess && !isDemo
         lastBusyIds = schedule.busyCalendarIds
@@ -28,21 +44,39 @@ extension AppModel {
         let calendar = calendar
         // Off the main actor: a replan that cannot reuse the last stamp walks every open reminder.
         let run = Task.detached {
-            try? ScheduleRunner.run(
-                store: store, now: Date(), calendar: calendar, cause: cause, touched: created, touchedIsNew: created != nil,
-                freshBusy: wroteBusy
-            )
+            Result {
+                try ScheduleRunner.run(
+                    store: store, now: Date(), calendar: calendar, cause: cause, touched: created, touchedIsNew: created != nil,
+                    freshBusy: wroteBusy
+                )
+            }
         }
-        guard let outcome = await run.value else { return }
-        if !outcome.moves.isEmpty {
-            reload()
+        switch await run.value {
+        case let .success(outcome):
+            reportScheduler(failure)
+            if !outcome.moves.isEmpty {
+                reload()
+            }
+            await notifyNewConflicts(outcome.conflicts, store: store)
+        case let .failure(error):
+            reportScheduler(failure ?? logged("replan", error))
         }
-        await notifyNewConflicts(outcome.conflicts, store: store)
+    }
+
+    private func logged(_ step: String, _ error: Error) -> String {
+        scheduleLog.error("Could not \(step, privacy: .public): \(String(describing: error), privacy: .public)")
+        return String(describing: error)
+    }
+
+    private func reportScheduler(_ failure: String?) {
+        if let message = schedulerFailures.pass(failure) {
+            showError(String(localized: "Planning stopped: \(message)"))
+        }
     }
 
     /// No chosen calendar is a real empty copy, written whatever the access. Chosen calendars that cannot be read write
     /// nothing, so the CLI sees the copy age instead of "no meetings".
-    private func refreshBusy(store: ReminderStore, schedule: WorkSchedule, dirty: Bool) async -> Bool {
+    private func refreshBusy(store: ReminderStore, schedule: WorkSchedule, dirty: Bool) async throws -> Bool {
         let ids = schedule.busyCalendarIds
         guard !isDemo, ids.isEmpty || calendarSync.hasAccess else { return false }
         let now = Date()
@@ -58,7 +92,8 @@ extension AppModel {
             intervals = read
         }
         // Unchanged intervals only restamp the age, and the replan then reuses the last stamp.
-        return (try? store.replaceBusy(intervals, at: now)) != nil
+        try store.replaceBusy(intervals, at: now)
+        return true
     }
 
     private func notifyNewConflicts(_ conflicts: [ScheduleConflict], store: ReminderStore) async {

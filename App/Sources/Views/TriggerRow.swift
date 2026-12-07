@@ -8,12 +8,22 @@ struct TriggerRow: View {
 
     var body: some View {
         if reminder.status == .open, let trigger = reminder.trigger {
-            HStack(spacing: 8) {
-                Label("Waiting for: \(trigger)", systemImage: "hourglass")
-                Spacer()
-                Button("Stop Waiting") { model.setTrigger(reminder.id, nil) }
-                    .buttonStyle(.link)
-                    .help("Keep the reminder at its date, without the event")
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    Label("Waiting for: \(trigger)", systemImage: "hourglass")
+                    Spacer()
+                    Button("Stop Waiting") { model.setTrigger(reminder.id, nil) }
+                        .buttonStyle(.link)
+                        .help("Keep the reminder at its date, without the event")
+                }
+                // #30: a link of a disabled tool is never fetched, so say why the reminder may wait until its date.
+                let disabled = disabledTools
+                if !disabled.isEmpty {
+                    Label(
+                        "\(disabled) is off in Settings › Live Status: its links are not checked",
+                        systemImage: "exclamationmark.triangle"
+                    )
+                }
             }
             .font(.callout)
             .foregroundStyle(.secondary)
@@ -22,5 +32,12 @@ struct TriggerRow: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }
+    }
+
+    private var disabledTools: String {
+        let trigger = reminder.parsedTrigger
+        let links = model.links(of: reminder).filter { trigger?.supports($0.kind) == true }
+        let reach = LiveReach(enabledTools: model.preferences.enabledTools, gitlabHosts: [])
+        return reach.disabledTools(links).map(\.rawValue).joined(separator: ", ")
     }
 }
