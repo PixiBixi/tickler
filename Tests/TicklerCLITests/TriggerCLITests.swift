@@ -125,6 +125,16 @@ struct TriggerCLITests {
         #expect((cleared["links"] as? [[String: Any]])?.isEmpty == true)
     }
 
+    @Test func editNotesKeepsAnExplicitLinkTheOldNotesAlsoHad() throws {
+        let cli = CLIHarness()
+        let id = try #require(cli.run("add", "rebase", "--notes", "see \(mr)", "--link", mr, "--when", "merged", "--json")
+            .jsonObject()["id"] as? String)
+        let edited = cli.run("edit", id, "--notes", "done", "--json")
+        #expect(edited.code == 0, "\(edited.err)")
+        let links = try edited.jsonObject()["links"] as? [[String: Any]]
+        #expect(links?.compactMap { $0["url"] as? String } == [mr])
+    }
+
     @Test func editRefusesAnUnsupportedTriggerWithoutTouchingTheTitle() throws {
         let cli = CLIHarness()
         let id = try #require(cli.run("add", "rebase", "--link", mr, "--at", "2026-10-02 10:00", "--json").jsonObject()["id"] as? String)

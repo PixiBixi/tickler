@@ -50,5 +50,16 @@ struct LinkExtractorTests {
         )
         #expect(links.map(\.label) == ["OPS-9", "r #1"])
         #expect(links.map(\.position) == [0, 1])
+        #expect(links.map(\.explicit) == [true, true])
+    }
+
+    @Test func anExplicitLinkTheOldNotesAlsoHadSurvivesANotesChange() {
+        let mr = "https://gitlab.com/acme/app/-/merge_requests/412"
+        let jira = "https://acme.atlassian.net/browse/OPS-9"
+        let current = LinkExtractor.links(reminderId: "abc123", notes: "see \(mr) and \(jira)", explicit: [mr])
+        #expect(current.map(\.explicit) == [true, false])
+        let after = LinkExtractor.linksAfterNotesChange(reminderId: "abc123", newNotes: "done", current: current)
+        #expect(after.map(\.url) == [mr])
+        #expect(after.map(\.explicit) == [true])
     }
 }

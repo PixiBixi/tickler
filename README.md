@@ -107,6 +107,7 @@ tickler hook install
 - Completion: add `source <(tickler completion zsh)` to `~/.zshrc`; `tickler rm <Tab>` then lists open reminders as `id -- date title`.
 - `--session` defaults to `CLAUDE_CODE_SESSION_ID`, and `--cwd` to the current directory when a session is known (a relative or `~` path is stored absolute).
 - `--when` refuses a link Tickler cannot query (a Jira key not in capitals, a partial MR path) and a GitLab host `glab` has no login for: the reminder would otherwise wait until its deadline. `edit --notes` on a waiting reminder makes the same check on the links the new notes leave; pass `--when ""` with it to drop the trigger.
+- Links come from the notes and from `--link`: `edit --notes` replaces the notes' links and keeps every `--link` one, even one the old notes also contained. Links saved by Tickler 0.14 or earlier count as `--link` ones.
 - `edit` applies all its flags at once or none: a refused flag leaves the reminder untouched.
 - Dates on the CLI take only the strict local formats `YYYY-MM-DD HH:MM` and `YYYY-MM-DD`.
 - In a terminal, `list` prints a table grouped by Overdue, Today, Tomorrow, Later, and each id is a link that opens the reminder in the app (⌘-click in WezTerm, Ghostty or iTerm2). Piped, or with `NO_COLOR`, it prints one plain line per reminder.

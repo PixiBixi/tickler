@@ -60,7 +60,7 @@ public extension ReminderStore {
             let after = try Self.applying(changes, to: before)
             let current = try ReminderLink.filter(Column("reminderId") == id).order(Column("position")).fetchAll(db)
             let links = after.notes == before.notes ? current : LinkExtractor.linksAfterNotesChange(
-                reminderId: id, oldNotes: before.notes, newNotes: after.notes, current: current
+                reminderId: id, newNotes: after.notes, current: current
             )
             try validate(after, links)
             guard after != before || links != current else { return (before, false) }

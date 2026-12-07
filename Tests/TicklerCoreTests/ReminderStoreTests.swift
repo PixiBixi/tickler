@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import Testing
 @testable import TicklerCore
 
@@ -181,6 +182,30 @@ struct ReminderStoreTests {
         ))
         _ = try store.update(added.id, notes: "new https://acme.atlassian.net/browse/OPS-2")
         #expect(try store.links(for: added.id).map(\.label) == ["OPS-2", "r #1"])
+    }
+
+    @Test func aLinkStoredBeforeTheExplicitFlagSurvivesANotesChange() throws {
+        let path = Fixture.temporaryDatabasePath()
+        try FileManager.default.createDirectory(atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+        let queue = try DatabaseQueue(path: path)
+        try TicklerDatabase.migrator.migrate(queue, upTo: "v6-schedule")
+        let mr = "https://gitlab.com/acme/app/-/merge_requests/412"
+        try queue.write { db in
+            try db.execute(sql: """
+            INSERT INTO reminder (id, title, notes, dueAt, originalDueAt, rescheduleCount, status, source, createdAt, updatedAt)
+            VALUES ('abc234', 'old', 'see \(mr)', '2026-10-02 08:00:00.000', '2026-10-02 08:00:00.000', 0, 'open', 'human',
+                    '2026-10-01 08:00:00.000', '2026-10-01 08:00:00.000')
+            """)
+            try db.execute(
+                sql: "INSERT INTO link (reminderId, position, url, kind, label) VALUES ('abc234', 0, ?, 'gitlabMR', 'app !412')",
+                arguments: [mr]
+            )
+        }
+        try queue.close()
+        let store = try Fixture.store(path: path)
+        #expect(try store.links(for: "abc234").map(\.explicit) == [true])
+        _ = try store.update("abc234", notes: "done")
+        #expect(try store.links(for: "abc234").map(\.url) == [mr])
     }
 
     @Test func notifiesOnEveryWrite() throws {
