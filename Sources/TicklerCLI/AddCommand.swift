@@ -58,6 +58,9 @@ struct AddCommand: TicklerSubcommand {
         }
         let minutes = try duration.map { try context.parseDurationMinutes($0, schedule: checkSchedule) }
         let latest = try deadline.map { try context.parseScheduleDate($0, flag: "--deadline", dayTime: checkSchedule.end).date }
+        if let latest, let start = asked?.date ?? (trigger == nil ? context.now() : nil) {
+            try context.requireDeadline(latest, notBefore: start)
+        }
         let noteText = notes.map(context.readNotes) ?? ""
         if let trigger {
             try requireSupportedLink(

@@ -113,6 +113,13 @@ public struct CLIContext: Sendable {
         return try openStore(options).schedule()
     }
 
+    /// A deadline before the start makes a reminder late from the first second (#96).
+    func requireDeadline(_ deadline: Date, notBefore start: Date) throws {
+        guard deadline >= start else {
+            throw CLIError.usage("--deadline is before the start (\(scheduleStamp(start)))")
+        }
+    }
+
     /// `--duration`: minutes, positive, at most the working day.
     func parseDurationMinutes(_ value: String, schedule: WorkSchedule) throws -> Int {
         guard let minutes = WorkSchedule.parseDuration(value) else {
