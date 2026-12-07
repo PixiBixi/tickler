@@ -84,8 +84,7 @@ final class NotificationService: NSObject {
             deliveredIds: delivered,
             reminders: reminders
         ))
-        let shown = Set(delivered)
-        return reminders.filter { $0.notifiedAt == nil && shown.contains(NotificationPlanner.requestId(for: $0)) }.map(\.id)
+        return NotificationPlanner.deliveredUnrecorded(deliveredIds: delivered, reminders: reminders)
     }
 
     /// Returns the ids of the reminders it notified, for the model to record.
@@ -102,9 +101,10 @@ final class NotificationService: NSObject {
         case let .summaryAndIndividual(summarized, single): (summary, individual) = (summarized, single)
         }
         for reminder in individual {
-            let category = NotificationCategory.for(links: links[reminder.id] ?? [])
+            let reminderLinks = links[reminder.id] ?? []
+            let category = NotificationCategory.for(links: reminderLinks)
             let request = UNNotificationRequest(
-                identifier: NotificationPlanner.requestId(for: reminder),
+                identifier: NotificationPlanner.requestId(for: reminder, links: reminderLinks),
                 content: content(for: reminder, category: category),
                 trigger: nil
             )
@@ -189,7 +189,7 @@ final class NotificationService: NSObject {
             content.threadIdentifier = "tickler"
             content.userInfo = ["reminderId": reminder.id]
             let request = UNNotificationRequest(
-                identifier: NotificationPlanner.conflictRequestId(reminderId: reminder.id, start: conflict.interval.start),
+                identifier: NotificationPlanner.conflictRequestId(for: reminder, start: conflict.interval.start),
                 content: content,
                 trigger: nil
             )
@@ -231,15 +231,13 @@ final class NotificationService: NSObject {
         let content = UNMutableNotificationContent()
         content.title = reminder.title
         content.subtitle = [Format.time(reminder.dueAt), reminder.project].compactMap(\.self).joined(separator: " · ")
-        // The reason leads only on the firing itself; a later reschedule notifies like any reminder.
+        // NotificationPlanner.requestId hashes what this shows: a new field here goes into its content tag too (#89).
         let lead: String? = if let trigger = reminder.trigger {
             String(localized: "Still waiting: \(trigger)")
-        } else if let reason = reminder.firedReason, reminder.firedAt == reminder.dueAt {
-            reason
         } else {
-            nil
+            reminder.firedLead
         }
-        content.body = [lead, Format.preview(reminder.notes)].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: "\n")
+        content.body = [lead, Reminder.preview(reminder.notes)].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: "\n")
         content.sound = .default
         content.categoryIdentifier = category.rawValue
         content.threadIdentifier = "tickler"

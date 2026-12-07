@@ -82,17 +82,47 @@ public enum NotificationPlanner {
     public static let pendingLimit = 64
     public static let individualCatchUpLimit = 3
 
-    /// `<id>@<trigger tag>@<due epoch>`: changes with the due date and the trigger, so a rescheduled or re-armed reminder
-    /// gets a fresh request instead of a stale one.
-    public static func requestId(for reminder: Reminder) -> String {
+    /// `<id>@<trigger tag>@<content tag>@<due epoch>`: changes with the due date, the trigger and the text and actions
+    /// the notification shows, so an edited reminder gets a fresh request instead of a stale one (#89).
+    public static func requestId(for reminder: Reminder, links: [ReminderLink]) -> String {
+        let content = contentTag(reminder, category: .for(links: links))
+        return "\(reminder.id)@\(triggerTag(reminder.trigger))@\(content)@\(Int(reminder.dueAt.timeIntervalSince1970))"
+    }
+
+    /// `<id>@<trigger tag>@<due epoch>`: which firing a request stands for, whatever its text. It is also the whole id
+    /// written before the content tag existed, so banners from an older version still match their reminder.
+    private static func slot(of reminder: Reminder) -> String {
         "\(reminder.id)@\(triggerTag(reminder.trigger))@\(Int(reminder.dueAt.timeIntervalSince1970))"
     }
 
-    /// "-" without a trigger, else a stable FNV-1a hash of it (`hashValue` changes per launch).
+    /// Nil for the ids that are not a due notification: run and conflict banners, summaries, announcements.
+    private static func slot(ofRequestId requestId: String) -> String? {
+        guard !requestId.contains(runMarker), !requestId.contains(conflictMarker),
+              !requestId.hasPrefix(NotificationCategory.summaryIdentifier),
+              !requestId.hasPrefix(NotificationCategory.announcementPrefix) else { return nil }
+        let parts = requestId.split(separator: "@", omittingEmptySubsequences: false)
+        switch parts.count {
+        case 3: return requestId
+        case 4: return [parts[0], parts[1], parts[3]].joined(separator: "@")
+        default: return nil
+        }
+    }
+
+    /// Everything `NotificationService.content(for:category:)` shows besides the trigger and the due date,
+    /// which have their own segments. The time zone and the language are left out: they are not the reminder's.
+    private static func contentTag(_ reminder: Reminder, category: NotificationCategory) -> String {
+        let fields = [reminder.title, reminder.project ?? "", reminder.firedLead ?? "", Reminder.preview(reminder.notes), category.rawValue]
+        return stableHash(fields.joined(separator: "\u{1F}"))
+    }
+
+    /// "-" without a trigger, else a stable hash of it.
     private static func triggerTag(_ trigger: String?) -> String {
-        guard let trigger else { return "-" }
-        let hash = trigger.utf8.reduce(UInt32(2_166_136_261)) { ($0 ^ UInt32($1)) &* 16_777_619 }
-        return String(hash, radix: 16)
+        trigger.map(stableHash) ?? "-"
+    }
+
+    /// FNV-1a: the id outlives the process, and `hashValue` changes per launch.
+    private static func stableHash(_ text: String) -> String {
+        String(text.utf8.reduce(UInt32(2_166_136_261)) { ($0 ^ UInt32($1)) &* 16_777_619 }, radix: 16)
     }
 
     /// `<id>@run@<runId>`: the banner of a finished background run, kept while its reminder is open.
@@ -103,9 +133,17 @@ public enum NotificationPlanner {
     private static let runMarker = "@run@"
     private static let conflictMarker = "@conflict@"
 
-    /// `<id>@conflict@<start epoch>`: the banner of a fixed reminder over a meeting, kept while its reminder is open.
-    public static func conflictRequestId(reminderId: String, start: Date) -> String {
-        "\(reminderId)\(conflictMarker)\(Int(start.timeIntervalSince1970))"
+    /// `<id>@conflict@<meeting start epoch>@<due epoch>`: the banner of a fixed reminder over a meeting, kept while
+    /// its reminder is open at the time the banner names (#98).
+    public static func conflictRequestId(for reminder: Reminder, start: Date) -> String {
+        "\(reminder.id)\(conflictMarker)\(Int(start.timeIntervalSince1970))@\(Int(reminder.dueAt.timeIntervalSince1970))"
+    }
+
+    /// An id without the due epoch, from an older version, cannot tell a move: it counts as stale.
+    private static func isCurrentConflict(_ requestId: String, open: [String: Reminder]) -> Bool {
+        let parts = requestId.split(separator: "@", omittingEmptySubsequences: false)
+        guard parts.count == 4, let reminder = open[String(parts[0])] else { return false }
+        return parts[3] == "\(Int(reminder.dueAt.timeIntervalSince1970))"
     }
 
     public static func isRunRequestId(_ requestId: String) -> Bool {
@@ -133,10 +171,14 @@ public enum NotificationPlanner {
             .filter { $0.status == .open && $0.dueAt > now }
             .sorted { $0.dueAt < $1.dueAt }
             .prefix(limit)
-            .map { PlannedNotification(id: requestId(for: $0), reminder: $0, category: .for(links: links[$0.id] ?? [])) }
-        // A pending request already past due is about to fire (Mac waking up): keep it while it still matches its reminder.
-        let current = Set(reminders.filter { $0.status == .open }.map(requestId(for:)))
-        let keep = Set(wanted.map(\.id)).union(pendingIds.filter { current.contains($0) && !isFuture($0, now: now) })
+            .map {
+                let links = links[$0.id] ?? []
+                return PlannedNotification(id: requestId(for: $0, links: links), reminder: $0, category: .for(links: links))
+            }
+        // A pending request already past due is about to fire (Mac waking up): keep it while it is still for that firing,
+        // even with older text, since replacing it now would leave the notification to the next catch-up.
+        let current = currentSlots(reminders)
+        let keep = Set(wanted.map(\.id)).union(pendingIds.filter { isCurrent($0, in: current) && !isFuture($0, now: now) })
         return (
             add: wanted.filter { !pendingIds.contains($0.id) },
             remove: pendingIds.subtracting(keep).filter { !isRunRequestId($0) && !$0.contains(conflictMarker) }.sorted()
@@ -144,16 +186,34 @@ public enum NotificationPlanner {
     }
 
     /// Delivered banners that no longer match an open reminder at its current time: done, deleted or rescheduled.
+    /// An edit of the text keeps the banner: it was shown already, and removing it would lose the notification.
     public static func staleDelivered(deliveredIds: [String], reminders: [Reminder]) -> [String] {
-        let current = Set(reminders.filter { $0.status == .open }.map(requestId(for:)))
-        let open = Set(reminders.filter { $0.status == .open }.map(\.id))
+        let current = currentSlots(reminders)
+        let open = Dictionary(reminders.filter { $0.status == .open }.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return deliveredIds.filter {
-            if $0.contains(runMarker) || $0.contains(conflictMarker) {
-                return !open.contains(reminderId(fromRequestId: $0))
+            if $0.contains(runMarker) {
+                return open[reminderId(fromRequestId: $0)] == nil
+            }
+            if $0.contains(conflictMarker) {
+                return !isCurrentConflict($0, open: open)
             }
             return !$0.hasPrefix(NotificationCategory.summaryIdentifier) && !$0.hasPrefix(NotificationCategory.announcementPrefix)
-                && !current.contains($0)
+                && !isCurrent($0, in: current)
         }
+    }
+
+    /// Open reminders whose banner is on screen but not yet recorded as notified: the app was in the background.
+    public static func deliveredUnrecorded(deliveredIds: [String], reminders: [Reminder]) -> [String] {
+        let shown = Set(deliveredIds.compactMap(slot(ofRequestId:)))
+        return reminders.filter { $0.status == .open && $0.notifiedAt == nil && shown.contains(slot(of: $0)) }.map(\.id)
+    }
+
+    private static func currentSlots(_ reminders: [Reminder]) -> Set<String> {
+        Set(reminders.filter { $0.status == .open }.map(slot(of:)))
+    }
+
+    private static func isCurrent(_ requestId: String, in slots: Set<String>) -> Bool {
+        slot(ofRequestId: requestId).map(slots.contains) ?? false
     }
 
     /// Reminders that appeared since the last look, added outside the app (Claude or the CLI): what the banner announces.
@@ -161,9 +221,10 @@ public enum NotificationPlanner {
         reminders.filter { $0.status == .open && !previousIds.contains($0.id) }
     }
 
-    /// Whether a notification response still speaks for the reminder as it is now.
+    /// Whether a notification response still speaks for the reminder as it is now: same firing, older text allowed,
+    /// since the actions apply to the reminder and read its links when they run.
     public static func isCurrent(requestId: String, reminder: Reminder) -> Bool {
-        reminder.status == .open && requestId == self.requestId(for: reminder)
+        reminder.status == .open && slot(ofRequestId: requestId) == slot(of: reminder)
     }
 
     private static func isFuture(_ requestId: String, now: Date) -> Bool {
@@ -174,8 +235,9 @@ public enum NotificationPlanner {
     /// Overdue reminders nobody was told about (Mac asleep or app not running at due time).
     /// `alreadyShownIds` holds pending and delivered request ids: those fire or already fired on their own.
     public static func catchUp(reminders: [Reminder], alreadyShownIds: Set<String>, now: Date) -> CatchUp {
+        let shown = Set(alreadyShownIds.compactMap(slot(ofRequestId:)))
         let missed = notifiable(reminders)
-            .filter { $0.status == .open && $0.dueAt <= now && $0.notifiedAt == nil && !alreadyShownIds.contains(requestId(for: $0)) }
+            .filter { $0.status == .open && $0.dueAt <= now && $0.notifiedAt == nil && !shown.contains(slot(of: $0)) }
             .sorted { $0.dueAt < $1.dueAt }
         if missed.isEmpty {
             return .none

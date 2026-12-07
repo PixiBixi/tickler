@@ -36,7 +36,7 @@ struct NotificationPlannerTests {
 
     @Test func keepsAlreadyPendingAndRemovesStale() {
         let current = reminder("keep01", at: "2026-10-01 11:00")
-        let keepId = NotificationPlanner.requestId(for: current)
+        let keepId = NotificationPlanner.requestId(for: current, links: [])
         let plan = NotificationPlanner.plan(
             reminders: [current], links: [:], pendingIds: [keepId, "gone01@1790000000"], now: Fixture.now
         )
@@ -49,10 +49,10 @@ struct NotificationPlannerTests {
         var after = before
         after.dueAt = Fixture.date("2026-10-01 12:00")
         let plan = NotificationPlanner.plan(
-            reminders: [after], links: [:], pendingIds: [NotificationPlanner.requestId(for: before)], now: Fixture.now
+            reminders: [after], links: [:], pendingIds: [NotificationPlanner.requestId(for: before, links: [])], now: Fixture.now
         )
-        #expect(plan.add.map(\.id) == [NotificationPlanner.requestId(for: after)])
-        #expect(plan.remove == [NotificationPlanner.requestId(for: before)])
+        #expect(plan.add.map(\.id) == [NotificationPlanner.requestId(for: after, links: [])])
+        #expect(plan.remove == [NotificationPlanner.requestId(for: before, links: [])])
     }
 
     @Test func capsToTheNearest() {
@@ -85,7 +85,7 @@ struct NotificationPlannerTests {
         let future = reminder("futu01", at: "2026-10-01 12:00")
         let result = NotificationPlanner.catchUp(
             reminders: [shown, pending, missed, future],
-            alreadyShownIds: [NotificationPlanner.requestId(for: pending)],
+            alreadyShownIds: [NotificationPlanner.requestId(for: pending, links: [])],
             now: Fixture.now
         )
         #expect(result == .individual([missed]))
@@ -206,13 +206,13 @@ struct CalendarPlannerTests {
 struct NotificationPlannerReviewTests {
     @Test func aTriggerChangeYieldsANewRequestId() {
         var waiting = reminder("wait01", at: "2026-10-08 09:30")
-        let none = NotificationPlanner.requestId(for: waiting)
+        let none = NotificationPlanner.requestId(for: waiting, links: [])
         waiting.trigger = "merged"
-        let merged = NotificationPlanner.requestId(for: waiting)
+        let merged = NotificationPlanner.requestId(for: waiting, links: [])
         waiting.trigger = "approved"
-        let approved = NotificationPlanner.requestId(for: waiting)
+        let approved = NotificationPlanner.requestId(for: waiting, links: [])
         #expect(Set([none, merged, approved]).count == 3)
-        #expect(NotificationPlanner.requestId(for: waiting) == approved)
+        #expect(NotificationPlanner.requestId(for: waiting, links: []) == approved)
         #expect(NotificationPlanner.reminderId(fromRequestId: merged) == "wait01")
         #expect(NotificationPlanner.isCurrent(requestId: approved, reminder: waiting))
         #expect(!NotificationPlanner.isCurrent(requestId: merged, reminder: waiting))
@@ -235,7 +235,7 @@ struct NotificationPlannerReviewTests {
 
     @Test func keepsAPendingRequestThatIsAboutToFire() {
         let due = reminder("wake01", at: "2026-10-01 10:44")
-        let id = NotificationPlanner.requestId(for: due)
+        let id = NotificationPlanner.requestId(for: due, links: [])
         let plan = NotificationPlanner.plan(reminders: [due], links: [:], pendingIds: [id], now: Fixture.now)
         #expect(plan.remove.isEmpty)
         #expect(plan.add.isEmpty)
@@ -246,25 +246,30 @@ struct NotificationPlannerReviewTests {
         let plan = NotificationPlanner.plan(
             reminders: [due],
             links: [:],
-            pendingIds: [NotificationPlanner.requestId(for: due)],
+            pendingIds: [NotificationPlanner.requestId(for: due, links: [])],
             now: Fixture.now
         )
-        #expect(plan.remove == [NotificationPlanner.requestId(for: due)])
+        #expect(plan.remove == [NotificationPlanner.requestId(for: due, links: [])])
     }
 
     @Test func staleDeliveredBanners() {
         let open = reminder("open01", at: "2026-10-01 10:00")
         var moved = reminder("move01", at: "2026-10-01 10:00")
-        let oldId = NotificationPlanner.requestId(for: moved)
+        let oldId = NotificationPlanner.requestId(for: moved, links: [])
         moved.dueAt = Fixture.date("2026-10-01 12:00")
         let done = reminder("done01", at: "2026-10-01 09:00", status: .done)
-        let delivered = [NotificationPlanner.requestId(for: open), oldId, NotificationPlanner.requestId(for: done), "reminder.summary@1"]
+        let delivered = [
+            NotificationPlanner.requestId(for: open, links: []),
+            oldId,
+            NotificationPlanner.requestId(for: done, links: []),
+            "reminder.summary@1",
+        ]
         #expect(NotificationPlanner.staleDelivered(deliveredIds: delivered, reminders: [open, moved, done]) == [
             oldId,
-            NotificationPlanner.requestId(for: done),
+            NotificationPlanner.requestId(for: done, links: []),
         ])
         #expect(!NotificationPlanner.isCurrent(requestId: oldId, reminder: moved))
-        #expect(NotificationPlanner.isCurrent(requestId: NotificationPlanner.requestId(for: open), reminder: open))
+        #expect(NotificationPlanner.isCurrent(requestId: NotificationPlanner.requestId(for: open, links: []), reminder: open))
     }
 }
 
@@ -293,7 +298,7 @@ struct AutoRunNotificationTests {
 
     @Test func autoRunNotScheduled() {
         let item = auto("auto01", at: "2026-10-01 11:00")
-        let pending = NotificationPlanner.requestId(for: item)
+        let pending = NotificationPlanner.requestId(for: item, links: [])
         let plan = NotificationPlanner.plan(reminders: [item], links: [:], pendingIds: [], now: Fixture.now)
         #expect(plan.add.isEmpty)
         let stale = NotificationPlanner.plan(reminders: [item], links: [:], pendingIds: [pending], now: Fixture.now)
@@ -312,7 +317,7 @@ struct AutoRunNotificationTests {
         #expect(NotificationPlanner.staleDelivered(deliveredIds: [id], reminders: [item]).isEmpty)
         #expect(NotificationPlanner.reminderId(fromRequestId: id) == "auto01")
         #expect(NotificationPlanner.isRunRequestId(id))
-        #expect(!NotificationPlanner.isRunRequestId(NotificationPlanner.requestId(for: item)))
+        #expect(!NotificationPlanner.isRunRequestId(NotificationPlanner.requestId(for: item, links: [])))
     }
 
     @Test func runBannerIsNeverRemoved() {
@@ -324,21 +329,39 @@ struct AutoRunNotificationTests {
 
     @Test func conflictBannerKeptWhileReminderOpen() {
         let item = reminder("conf01", at: "2026-10-02 14:00")
-        let id = NotificationPlanner.conflictRequestId(reminderId: "conf01", start: Fixture.now)
+        let id = NotificationPlanner.conflictRequestId(for: item, start: Fixture.now)
         #expect(NotificationPlanner.staleDelivered(deliveredIds: [id], reminders: [item]).isEmpty)
     }
 
     @Test func conflictBannerDroppedWhenReminderClosed() {
         var item = reminder("conf01", at: "2026-10-02 14:00")
         item.status = .done
-        let id = NotificationPlanner.conflictRequestId(reminderId: "conf01", start: Fixture.now)
+        let id = NotificationPlanner.conflictRequestId(for: item, start: Fixture.now)
         #expect(NotificationPlanner.staleDelivered(deliveredIds: [id], reminders: [item]) == [id])
         #expect(NotificationPlanner.staleDelivered(deliveredIds: [id], reminders: []) == [id])
     }
 
+    /// #98: the banner names the reminder's time, so a move makes it wrong.
+    @Test func conflictBannerDroppedWhenReminderMoves() {
+        var item = reminder("conf01", at: "2026-10-02 14:00")
+        let meeting = Fixture.date("2026-10-02 13:30")
+        let id = NotificationPlanner.conflictRequestId(for: item, start: meeting)
+        item.dueAt = Fixture.date("2026-10-02 16:00")
+        #expect(NotificationPlanner.staleDelivered(deliveredIds: [id], reminders: [item]) == [id])
+        #expect(NotificationPlanner.plan(reminders: [item], links: [:], pendingIds: [id], now: Fixture.now).remove.isEmpty)
+    }
+
+    /// #98: an id from before the reminder's time was in it cannot tell a move, so it goes.
+    @Test func legacyConflictBannerIsDropped() {
+        let item = reminder("conf01", at: "2026-10-02 14:00")
+        let legacy = "conf01@conflict@\(Int(Fixture.date("2026-10-02 13:30").timeIntervalSince1970))"
+        #expect(NotificationPlanner.staleDelivered(deliveredIds: [legacy], reminders: [item]) == [legacy])
+    }
+
     @Test func reminderIdParsesConflictId() {
-        let id = NotificationPlanner.conflictRequestId(reminderId: "conf01", start: Fixture.now)
-        #expect(id.hasPrefix("conf01@conflict@"))
+        let item = reminder("conf01", at: "2026-10-02 14:00")
+        let id = NotificationPlanner.conflictRequestId(for: item, start: Fixture.now)
+        #expect(id == "conf01@conflict@\(Int(Fixture.now.timeIntervalSince1970))@\(Int(item.dueAt.timeIntervalSince1970))")
         #expect(NotificationPlanner.reminderId(fromRequestId: id) == "conf01")
     }
 
@@ -349,3 +372,121 @@ struct AutoRunNotificationTests {
         #expect(NotificationPlanner.staleDelivered(deliveredIds: [id], reminders: []) == [id])
     }
 }
+
+/// #89: the request id covers everything baked into the notification content.
+struct NotificationContentIdTests {
+    private let ticket = link("cont01", "https://acme.atlassian.net/browse/OPS-1")
+
+    private func id(_ item: Reminder, _ links: [ReminderLink] = []) -> String {
+        NotificationPlanner.requestId(for: item, links: links)
+    }
+
+    @Test func aTitleEditReplacesThePendingRequest() {
+        let before = reminder("cont01", at: "2026-10-02 09:30", title: "Old")
+        var after = before
+        after.title = "New"
+        let plan = NotificationPlanner.plan(reminders: [after], links: [:], pendingIds: [id(before)], now: Fixture.now)
+        #expect(plan.add.map(\.id) == [id(after)])
+        #expect(plan.remove == [id(before)])
+    }
+
+    @Test func idFollowsEverythingTheContentShows() {
+        let base = reminder("cont01", at: "2026-10-02 09:30")
+        var notes = base
+        notes.notes = "first line"
+        var project = base
+        project.cwd = "/Users/me/src/tickler"
+        var sameProject = base
+        sameProject.cwd = "/tmp/tickler"
+        var fired = base
+        fired.firedAt = fired.dueAt
+        fired.firedReason = "MR !412 merged"
+        let ids = [id(base), id(notes), id(project), id(fired), id(base, [ticket])]
+        #expect(Set(ids).count == ids.count)
+        #expect(id(sameProject) == id(project))
+    }
+
+    @Test func idIgnoresWhatTheContentDoesNotShow() {
+        var base = reminder("cont01", at: "2026-10-02 09:30")
+        base.notes = "one\ntwo"
+        var third = base
+        third.notes = "one\n\n  two  \nthree"
+        var oldFire = base
+        oldFire.firedAt = Fixture.now
+        oldFire.firedReason = "MR !412 merged"
+        let second = link("cont01", "https://acme.atlassian.net/browse/OPS-2")
+        #expect(id(third) == id(base))
+        #expect(id(oldFire) == id(base))
+        #expect(id(base, [ticket, second]) == id(base, [ticket]))
+    }
+
+    @Test func idIsStableAcrossLaunches() {
+        let item = reminder("cont01", at: "2026-10-02 09:30")
+        #expect(id(item) == "cont01@-@\(contentTagOfTheFixture)@\(Int(item.dueAt.timeIntervalSince1970))")
+        #expect(NotificationPlanner.reminderId(fromRequestId: id(item)) == "cont01")
+    }
+
+    @Test func anEditKeepsTheDeliveredBannerAndItsActions() {
+        let before = reminder("cont01", at: "2026-10-01 10:00", title: "Old")
+        var after = before
+        after.title = "New"
+        #expect(NotificationPlanner.staleDelivered(deliveredIds: [id(before)], reminders: [after]).isEmpty)
+        #expect(NotificationPlanner.isCurrent(requestId: id(before), reminder: after))
+        #expect(NotificationPlanner.catchUp(reminders: [after], alreadyShownIds: [id(before)], now: Fixture.now) == .none)
+    }
+
+    @Test func aPendingRequestAboutToFireIsKeptAfterAnEdit() {
+        let before = reminder("cont01", at: "2026-10-01 10:44", title: "Old")
+        var after = before
+        after.title = "New"
+        let plan = NotificationPlanner.plan(reminders: [after], links: [:], pendingIds: [id(before)], now: Fixture.now)
+        #expect(plan.remove.isEmpty)
+        #expect(plan.add.isEmpty)
+    }
+
+    @Test func deliveredUnrecordedMatchesTheReminderTime() {
+        let shown = reminder("cont01", at: "2026-10-01 10:00")
+        let recorded = reminder("cont02", at: "2026-10-01 10:00", notified: true)
+        var moved = reminder("cont03", at: "2026-10-01 10:00")
+        let movedId = id(moved)
+        moved.dueAt = Fixture.date("2026-10-01 10:30")
+        let delivered = [id(shown), id(recorded), movedId]
+        #expect(NotificationPlanner.deliveredUnrecorded(deliveredIds: delivered, reminders: [shown, recorded, moved]) == ["cont01"])
+    }
+}
+
+/// #89: ids written before the content tag existed, `<id>@<trigger tag>@<due epoch>`, still around after an upgrade.
+struct NotificationLegacyIdTests {
+    private let item = reminder("lega01", at: "2026-10-01 10:00")
+    private var legacy: String {
+        "lega01@-@\(Int(item.dueAt.timeIntervalSince1970))"
+    }
+
+    @Test func aLegacyBannerStaysAndCountsAsShown() {
+        #expect(NotificationPlanner.staleDelivered(deliveredIds: [legacy], reminders: [item]).isEmpty)
+        #expect(NotificationPlanner.isCurrent(requestId: legacy, reminder: item))
+        #expect(NotificationPlanner.catchUp(reminders: [item], alreadyShownIds: [legacy], now: Fixture.now) == .none)
+        #expect(NotificationPlanner.deliveredUnrecorded(deliveredIds: [legacy], reminders: [item]) == ["lega01"])
+    }
+
+    @Test func aLegacyBannerOfAMovedReminderIsStale() {
+        var moved = item
+        moved.dueAt = Fixture.date("2026-10-01 12:00")
+        #expect(NotificationPlanner.staleDelivered(deliveredIds: [legacy], reminders: [moved]) == [legacy])
+        #expect(!NotificationPlanner.isCurrent(requestId: legacy, reminder: moved))
+    }
+
+    @Test func aLegacyPendingRequestIsReplacedOrLeftToFire() {
+        let future = reminder("lega02", at: "2026-10-02 09:30")
+        let futureLegacy = "lega02@-@\(Int(future.dueAt.timeIntervalSince1970))"
+        let plan = NotificationPlanner.plan(reminders: [future], links: [:], pendingIds: [futureLegacy], now: Fixture.now)
+        #expect(plan.add.map(\.id) == [NotificationPlanner.requestId(for: future, links: [])])
+        #expect(plan.remove == [futureLegacy])
+        let due = NotificationPlanner.plan(reminders: [item], links: [:], pendingIds: [legacy], now: Fixture.now)
+        #expect(due.remove.isEmpty)
+        #expect(due.add.isEmpty)
+    }
+}
+
+/// FNV-1a of "t", three empty fields and "reminder.none.none" joined by U+001F, computed outside Swift.
+private let contentTagOfTheFixture = "c4dff3d"

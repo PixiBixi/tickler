@@ -61,8 +61,7 @@ enum Format {
 
     /// The first lines of the notes, for rows and notifications.
     static func preview(_ notes: String, lines: Int = 2) -> String {
-        notes.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-            .prefix(lines).joined(separator: " ")
+        Reminder.preview(notes, lines: lines)
     }
 }
 
