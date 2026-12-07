@@ -16,6 +16,38 @@ public enum GitLabHosts {
         return hosts
     }
 
+    /// glab reads these before any per-host login, whatever `--hostname` says, for every host it trusts.
+    static let tokenVariables = ["GITLAB_TOKEN", "GITLAB_ACCESS_TOKEN", "OAUTH_TOKEN"]
+    /// glab's default host variables, in its order.
+    static let hostVariables = ["GITLAB_HOST", "GITLAB_URI", "GL_HOST"]
+
+    /// The one host an environment token is meant for: glab's default host from the environment, else gitlab.com.
+    /// Nil when that variable is set but unreadable, so the token reaches no host.
+    public static func tokenHost(environment: [String: String]) -> String? {
+        guard let raw = hostVariables.lazy.compactMap({ environment[$0] }).first(where: { !$0.isEmpty }) else { return defaultHost }
+        return hostName(raw)
+    }
+
+    /// `environment` without the token variables when `glab` targets another host than `tokenHost`: glab then falls
+    /// back to its own login for that host instead of sending it a token meant for another one.
+    public static func environment(_ environment: [String: String], tool: String, arguments: [String]) -> [String: String] {
+        guard tool == "glab", let host = targetHost(arguments), host != tokenHost(environment: environment) else { return environment }
+        return environment.filter { !tokenVariables.contains($0.key) }
+    }
+
+    /// The `--hostname` value of a glab command line, empty when it is not a host name so that it matches no host.
+    static func targetHost(_ arguments: [String]) -> String? {
+        for (index, argument) in arguments.enumerated() {
+            if argument == "--hostname", index + 1 < arguments.count {
+                return hostName(arguments[index + 1]) ?? ""
+            }
+            if argument.hasPrefix("--hostname=") {
+                return hostName(String(argument.dropFirst("--hostname=".count))) ?? ""
+            }
+        }
+        return nil
+    }
+
     /// glab's own lookup order: GLAB_CONFIG_DIR, then XDG_CONFIG_HOME, then ~/.config.
     static func configFile(environment: [String: String]) -> URL {
         if let directory = environment["GLAB_CONFIG_DIR"], !directory.isEmpty {
