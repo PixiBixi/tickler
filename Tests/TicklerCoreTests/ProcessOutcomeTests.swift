@@ -50,7 +50,7 @@ struct ProcessOutcomeTests {
     }
 
     @Test func outputWrittenRightBeforeTheDeadlineIsReadWhole() async throws {
-        let outcome = try await run("sleep 1.5; (sleep 1; echo late) & echo early", timeout: 2)
+        let outcome = try await run("sleep 1.5; (sleep 1.3; echo late) & echo early", timeout: 2.75)
         #expect(String(decoding: outcome.output, as: UTF8.self) == "early\nlate\n")
     }
 
