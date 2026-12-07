@@ -24,6 +24,16 @@
         }
       }
     },
+    "%@ is off in Settings › Live Status: its links are not checked": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est désactivé dans Réglages › Statut en direct : ses liens ne sont pas vérifiés"
+          }
+        }
+      }
+    },
     "%@ will merge when the pipeline passes": {
       "localizations": {
         "fr": {

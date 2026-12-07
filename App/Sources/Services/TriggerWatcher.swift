@@ -31,16 +31,19 @@ final class TriggerWatcher {
         checking = true
         Task {
             // Only the links the trigger reads: a Jira link on a `merged` reminder is not worth a fetch.
+            let reach = model.liveStatus.reach()
             let statuses = await model.liveStatus.fetchNow(waiting.flatMap { reminder in
                 model.links(of: reminder).filter { link in reminder.parsedTrigger?.supports(link.kind) == true }
-            })
+            }, reach: reach)
             let checked = Set(waiting.map(\.id))
             var fired = false
             var failure: String?
             // The current reminders, not the snapshot: a trigger edited or cleared during the fetch must not fire.
             for reminder in model.open where reminder.isWaiting && checked.contains(reminder.id) {
                 guard let trigger = reminder.parsedTrigger,
-                      case let .fired(reason) = TriggerEvaluator.evaluate(trigger, links: model.links(of: reminder), statuses: statuses)
+                      case let .fired(reason) = TriggerEvaluator.evaluate(
+                          trigger, links: model.links(of: reminder), statuses: statuses, reach: reach
+                      )
                 else { continue }
                 do {
                     fired = try store.fire(reminder.id, expected: trigger, reason: reason, at: Date()) || fired

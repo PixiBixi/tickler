@@ -54,6 +54,11 @@ final class LiveStatusStore {
         return links.filter { LiveTarget(link: $0).map { enabled.contains($0.tool) } ?? false }
     }
 
+    /// What `fetchNow` asks about; the trigger evaluator must use the same one (#30).
+    func reach() -> LiveReach {
+        LiveReach(enabledTools: AppModel.shared.preferences.enabledTools, gitlabHosts: GitLabHosts.current())
+    }
+
     /// Demo recordings show fixed statuses instead of calling glab, jira or gh.
     func setDemoStatus(_ status: LiveStatus, for url: String) {
         entries[url] = Entry(status: status, error: nil, fetchedAt: Date(), loading: false)
@@ -84,15 +89,16 @@ final class LiveStatusStore {
         return statuses
     }
 
-    /// Fetches every supported link now, in parallel, updates the cards, and returns what answered, by URL.
-    func fetchNow(_ links: [ReminderLink]) async -> [String: LiveStatus] {
+    /// Fetches every link `reach` can ask about now, in parallel, updates the cards, and returns what answered, by URL.
+    func fetchNow(_ links: [ReminderLink], reach: LiveReach) async -> [String: LiveStatus] {
         var targets: [String: LiveTarget] = [:]
         var started: [String: Int] = [:]
-        for link in supported(links) {
-            targets[link.url] = LiveTarget(link: link)
+        for link in links {
+            guard let target = LiveTarget(link: link), reach.canAsk(target) else { continue }
+            targets[link.url] = target
             started[link.url] = nextGeneration(link.url)
         }
-        let fetcher = fetcher
+        let fetcher = LiveStatusFetcher(runner: runner, gitlabHosts: reach.gitlabHosts)
         // Not a TaskGroup: on macOS 26 the group was freed while a child still ran (SIGSEGV in TaskGroup::offer,
         // crash loop at launch with several waiting MRs). Do not switch back without reproducing that case.
         let tasks = targets.map { url, target in

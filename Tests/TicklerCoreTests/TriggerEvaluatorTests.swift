@@ -173,3 +173,32 @@ struct TriggerEvaluatorTests {
         #expect(TriggerEvaluator.evaluate(.merged, links: [], statuses: [:]) == .waiting)
     }
 }
+
+struct TriggerReachTests {
+    private let reach = LiveReach(enabledTools: [.glab, .jira], gitlabHosts: ["gitlab.com"])
+
+    @Test func aLinkOfADisabledToolDoesNotHoldTheOthers() {
+        let links = [link(mrURL), link(prURL)]
+        #expect(TriggerEvaluator.evaluate(.merged, links: links, statuses: [mrURL: mr(state: "merged")], reach: reach)
+            == .fired(reason: "MR !412 merged"))
+    }
+
+    @Test func aMergeRequestOnAHostGlabHasNoLoginForDoesNotHoldTheOthers() {
+        let foreign = "https://gitlab.example.com/acme/app/-/merge_requests/7"
+        let links = [link(mrURL), link(foreign)]
+        #expect(TriggerEvaluator.evaluate(.merged, links: links, statuses: [mrURL: mr(state: "merged")], reach: reach)
+            == .fired(reason: "MR !412 merged"))
+    }
+
+    @Test func onlyUnreachableLinksKeepWaiting() {
+        #expect(TriggerEvaluator.evaluate(.merged, links: [link(prURL)], statuses: [prURL: pr(state: "MERGED")], reach: reach) == .waiting)
+    }
+
+    @Test func reachMatchesTheFetchRules() {
+        #expect(reach.canAsk(.gitlabMR(host: "gitlab.com", project: "acme/app", iid: 1)))
+        #expect(!reach.canAsk(.gitlabMR(host: "gitlab.example.com", project: "acme/app", iid: 1)))
+        #expect(reach.canAsk(.jira(host: "acme.atlassian.net", key: "PE-1")))
+        #expect(!reach.canAsk(.githubPR(owner: "octo", repo: "tool", number: 1)))
+        #expect(reach.disabledTools([link(mrURL), link(prURL), link(jiraURL)]) == [.gh])
+    }
+}
