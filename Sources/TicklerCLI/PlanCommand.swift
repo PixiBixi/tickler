@@ -23,14 +23,27 @@ struct PlanCommand: TicklerSubcommand {
         var late = false
     }
 
+    /// The `--json` item; `fixed` and `late` are the text output's marks and only exist on a reminder (#119).
+    private struct PlanItem: Encodable {
+        let start: String
+        let end: String
+        let kind: String
+        let title: String?
+        let fixed: Bool?
+        let late: Bool?
+    }
+
     func execute(_ context: CLIContext) throws {
         let day = try parseDay(context)
         let store = try context.openStore(options)
         let blocks = try blocks(on: day, context: context, store: store)
         if json {
             let items = blocks.map { block in
-                ["start": context.clock(block.start), "end": context.clock(block.end), "kind": block.kind.rawValue]
-                    .merging(block.title.map { ["title": $0] } ?? [:]) { first, _ in first }
+                PlanItem(
+                    start: context.clock(block.start), end: context.clock(block.end), kind: block.kind.rawValue,
+                    title: block.title, fixed: block.kind == .reminder ? block.fixed : nil,
+                    late: block.kind == .reminder ? block.late : nil
+                )
             }
             try context.stdout.line(context.encodeJSON(items))
             return

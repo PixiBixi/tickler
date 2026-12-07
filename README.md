@@ -92,7 +92,7 @@ tickler hook install
 | `tickler snooze <id> --for 1h` | Pushes it back from now: `15m`, `1h`, `2d`. Or `--to "YYYY-MM-DD HH:MM"` |
 | `tickler edit <id>` | `--title`, `--at` (also date-only), `--duration`, `--fixed` or `--no-fixed`, `--deadline` (`none` removes it; not on a fixed reminder, and not before the start), `--notes <text>` or `--notes -`, `--prompt <text>` (`""` removes it), `--when <event>` (`""` removes it), `--auto-run <read\|write\|off>`, `--fresh` or `--no-fresh` |
 | `tickler rm <id>` | Deletes it |
-| `tickler plan [YYYY-MM-DD]` | Shows a day (default today): busy blocks without titles, reminders with times and durations, fixed ones marked, free gaps. `--json` |
+| `tickler plan [YYYY-MM-DD]` | Shows a day (default today): busy blocks without titles, reminders with times and durations, fixed ones marked, free gaps. `--json` items are `{start, end, kind, title}` with `kind` `busy`, `reminder` or `free`; a reminder also has `fixed` and `late` |
 | `tickler slot` | Prints where a new reminder would go, creates nothing. `--duration <15m\|1h>`, `--day YYYY-MM-DD`, `--json` |
 | `tickler config` | Shows the schedule settings. `config set <key> <value>`: `scheduling` (`auto`, `place-only`, `off`), `working-days` (`mon-fri`, `mon,wed,fri`), `working-hours` (`09:30-19:30`), `default-duration` (`15m`, at most the working day), `lunch` (`off`, `45m@12:00-14:00`) |
 | `tickler resume <id>` | Focuses the tab of the reminder's Claude session in WezTerm, Ghostty or iTerm2, or reopens it with `claude --resume` in the reminder's folder. A session of the Claude desktop app opens in the app instead, through its `claude://code/continue` link, which carries no prompt. A resume prompt is sent as the first message of a reopened session, and typed without Return into a running one (WezTerm, iTerm2). A `--fresh` reminder skips all of this and starts a new session in its folder with `claude -- <prompt>`. `TICKLER_TERMINAL=wezterm\|ghostty\|iterm` picks where new tabs open |
@@ -114,7 +114,7 @@ tickler hook install
 
 ### JSON
 
-`list --json` prints an array, the other commands one object:
+`list --json`, `status --json` and `plan --json` print an array, the other commands one object. A reminder looks like this:
 
 ```json
 {
@@ -136,6 +136,7 @@ tickler hook install
   "source": "claude",
   "sessionId": "5b26f281-1806-47aa-8842-0e264f7b9d35",
   "cwd": "/Users/you/src/platform-services",
+  "resumePrompt": null,
   "project": "platform-services",
   "overdue": false,
   "trigger": null,

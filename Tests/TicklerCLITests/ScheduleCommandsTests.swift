@@ -130,6 +130,22 @@ struct ScheduleCommandsTests {
         #expect(lines.first == "09:30-11:00 free")
     }
 
+    @Test func planJSONMarksFixedAndLateReminders() throws {
+        let cli = try freshHarness()
+        _ = cli.run("add", "Pinned", "--at", "2026-10-01 11:00", "--fixed")
+        let due = try #require(StrictDate.parse("2026-10-01 14:00", calendar: CLIHarness.calendar))
+        let deadline = try #require(StrictDate.parse("2026-10-01 13:00", calendar: CLIHarness.calendar))
+        _ = try cli.store().add(ReminderDraft(title: "Overdue plan", dueAt: due, deadline: deadline))
+        let items = try cli.run("plan", "2026-10-01", "--json").jsonArray()
+        let pinned = try #require(items.first { $0["title"] as? String == "Pinned" })
+        #expect(pinned["fixed"] as? Bool == true)
+        #expect(pinned["late"] as? Bool == false)
+        let late = try #require(items.first { $0["title"] as? String == "Overdue plan" })
+        #expect(late["late"] as? Bool == true)
+        let free = try #require(items.first { $0["kind"] as? String == "free" })
+        #expect(free["fixed"] == nil && free["late"] == nil)
+    }
+
     @Test func planDefaultsToTodayAndJson() throws {
         let cli = try freshHarness()
         #expect(try cli.run("plan", "--json").jsonArray().first?["kind"] as? String == "free")
