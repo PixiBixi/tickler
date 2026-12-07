@@ -118,12 +118,12 @@ struct EditCommand: TicklerSubcommand {
     }
 
     /// One write: the store checks the merged reminder, the trigger is checked against the links it leaves (#27).
+    /// New notes can drop the link a kept trigger watches, so they are checked too (#79).
     private func apply(_ changes: ReminderChanges, store: ReminderStore, gitlabHosts: Set<String>) throws {
         do {
-            try store.edit(id, changes) { _, links in
-                if case let .some(trigger?) = changes.trigger {
-                    try requireSupportedLink(trigger, links, gitlabHosts: gitlabHosts)
-                }
+            try store.edit(id, changes) { target, links in
+                guard changes.trigger != nil || changes.notes != nil, let trigger = target.parsedTrigger else { return }
+                try requireSupportedLink(trigger, links, gitlabHosts: gitlabHosts)
             }
         } catch let error as StoreError {
             switch error {
