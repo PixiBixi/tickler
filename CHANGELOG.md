@@ -4,7 +4,51 @@ All notable changes to Tickler, generated from the commits by [cocogitto](https:
 
 - - -
 
-## [v0.14.1](https://github.com/PixiBixi/tickler/compare/v0.14.0..v0.14.1) - 2026-11-28
+## [v0.14.2](https://github.com/PixiBixi/tickler/compare/v0.14.1..v0.14.2) - 2026-12-07
+#### Bug Fixes
+- (**app**) log scheduler and notification errors - ([1d25b30](https://github.com/PixiBixi/tickler/commit/1d25b30f53fb4d5e0487ba4823c4d93a7c8e43be)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**app**) demo mode removes the mirrored calendar events - ([591fb4b](https://github.com/PixiBixi/tickler/commit/591fb4bb5aa01f77055aa0cf2bc603bdcf9eddc5)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**app**) show a database that failed to open - ([96b7cf9](https://github.com/PixiBixi/tickler/commit/96b7cf95df0d7d52945d8f4c151b515bfcf9ae60)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**app**) stop background runs when the app quits - ([74bf000](https://github.com/PixiBixi/tickler/commit/74bf0003755740cc24a91db44b4049938aef6e4b)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**app**) a waiting reminder on a disabled tool stays silent - ([f0b01a2](https://github.com/PixiBixi/tickler/commit/f0b01a2b2683e2fc2a2a85946be77e856a16ed95)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**auto-run**) cap concurrent background runs - ([447c3d6](https://github.com/PixiBixi/tickler/commit/447c3d6e3d37216732e8a5ff18e02e420a11e08e)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**auto-run**) recheck the due date before reserving an automatic run - ([99ef585](https://github.com/PixiBixi/tickler/commit/99ef58587ae2791f8d3f54011971cccd630ef568)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**calendar**) read the authorization status when syncing - ([615e1eb](https://github.com/PixiBixi/tickler/commit/615e1ebdaa7590e309118b9d7c37a7c6e6315c2b)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**cli**) print tool text through the display-safe filter - ([098cb90](https://github.com/PixiBixi/tickler/commit/098cb907aec28b98f576bfffbd416f06c625b3b3)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**cli**) refuse --fixed with --deadline on edit, and a deadline before the start - ([45320e9](https://github.com/PixiBixi/tickler/commit/45320e934cdd9ac2103743254cea4b7f27944296)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**cli**) bound config set default-duration by the working day - ([db89b98](https://github.com/PixiBixi/tickler/commit/db89b98321fb4b33af6a12ec002a55c606593678)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**cli**) store --cwd as an absolute path - ([8b524a3](https://github.com/PixiBixi/tickler/commit/8b524a3d60025ddd1a139a027a25c1f961f413db)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**cli**) refuse a bare date of today that resolves to a past time - ([53f23c1](https://github.com/PixiBixi/tickler/commit/53f23c13d97ce70cc7e3ba8677e6540fc45611c9)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**dates**) keep the wall-clock time in "in N days" and resolve February 29 - ([1ca9ceb](https://github.com/PixiBixi/tickler/commit/1ca9cebc897fa35e0577cf3335e22504f05a753b)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**deps**) update dependency astro to v7.4.14 - ([c4b57d0](https://github.com/PixiBixi/tickler/commit/c4b57d0b4b1886663d0a3c54e4c0fa905f761cd2)) - renovate[bot]
+- (**deps**) update dependency groue/grdb.swift to from: "7.12.1" - ([35564f3](https://github.com/PixiBixi/tickler/commit/35564f3c7dd028c1787d5555f37a59f9b374653e)) - renovate[bot]
+- (**deps**) update dependency astro to v7.4.13 - ([c6377c8](https://github.com/PixiBixi/tickler/commit/c6377c8ba8e4ad5284fce9b3899cefff227ef5b3)) - renovate[bot]
+- (**hook**) edit the last duplicate key in the settings file - ([beebe5f](https://github.com/PixiBixi/tickler/commit/beebe5f9dbbb7567d90b6e21aa1298094d3d8a5b)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**links**) keep an explicit link that the old notes also contained - ([2bd0a55](https://github.com/PixiBixi/tickler/commit/2bd0a552203fdd2bbdfbc9e53b697d4da011ba04)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**live**) bound concurrent status fetches and skip the duplicate check on wake - ([be9839b](https://github.com/PixiBixi/tickler/commit/be9839b973c5c5b93d7d554bd8a212365526b7d3)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**live**) run the login shell fallback in zsh under a non-POSIX shell - ([dcfd127](https://github.com/PixiBixi/tickler/commit/dcfd1277e69bcbaedc4280934e91545e32baf0a2)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**live**) end the whole process group on timeout - ([2e292e1](https://github.com/PixiBixi/tickler/commit/2e292e142bb53f1341fc94d042b73ace1ec6c3cb)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**live**) query a Jira link only on the configured server - ([6bac5fe](https://github.com/PixiBixi/tickler/commit/6bac5feac8fb8fa4ec860b70eb380ab44f544924)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**live**) keep an environment token on its own GitLab host - ([f2b06b1](https://github.com/PixiBixi/tickler/commit/f2b06b14eb31ea0f29ea0b18bf8e4e471b8b00c6)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**notifications**) drop a conflict banner when its reminder moves - ([1591ef9](https://github.com/PixiBixi/tickler/commit/1591ef99c047a18182f1b425392cc9bef8e13463)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**notifications**) replace a pending request when the title, notes or links change - ([c9fcf80](https://github.com/PixiBixi/tickler/commit/c9fcf80a783e97af3d13ce5d1b54cb1a8a03cf97)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**renovate**) remove invalid runner manager - ([34aa6a1](https://github.com/PixiBixi/tickler/commit/34aa6a1b32efd26d2b1e5c75378d878f11837cc0)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**store**) edit writes in up to three transactions - ([9493e77](https://github.com/PixiBixi/tickler/commit/9493e774e0d1cae48637fdf1588a8cf320fd9463)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**triggers**) take the merge request and pull request number from the link - ([1b032f7](https://github.com/PixiBixi/tickler/commit/1b032f7eadfc3077550c231a75954babd128b4ce)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**triggers**) validate the remaining links after editing notes - ([75748ba](https://github.com/PixiBixi/tickler/commit/75748bae2c71ac793ed2a994a08ce22c4cb66bdb)) - [@PixiBixi](https://github.com/PixiBixi)
+- run osascript and brew with a timeout and drained pipes - ([590e116](https://github.com/PixiBixi/tickler/commit/590e11666dc89e1c944a03b2d982fd6f15d0a9c5)) - [@PixiBixi](https://github.com/PixiBixi)
+#### Performance Improvements
+- (**app**) debounce external changes - ([c0df349](https://github.com/PixiBixi/tickler/commit/c0df34970224c865f171723d99a61097ad092115)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**app**) reuse the island view and tick by the minute - ([126882d](https://github.com/PixiBixi/tickler/commit/126882dbdcd82984b2d81a6e1d94afd6d4c64cd0)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**app**) popover grouping and a database read in a row body - ([cdd0cd3](https://github.com/PixiBixi/tickler/commit/cdd0cd396eee3536d73ae8905480c733926d591e)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**app**) assign reloaded state only when it changed - ([36c79dc](https://github.com/PixiBixi/tickler/commit/36c79dc2680e98c1fcb8cda02c14f45fedcaeaff)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**cli**) open the database once in add, slot and config set - ([90f44fe](https://github.com/PixiBixi/tickler/commit/90f44fe3c96762533f79089390f9e3b5742459e6)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**schedule**) write the plan stamp before posting the change - ([1bd6403](https://github.com/PixiBixi/tickler/commit/1bd6403b60c22498e083ef53d1291203ff71b639)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**store**) load only the newest run of each reminder - ([7437435](https://github.com/PixiBixi/tickler/commit/74374353ecee025b2f7a7eeaf644578482270c3e)) - [@PixiBixi](https://github.com/PixiBixi)
+
+- - -
+
+## [v0.14.1](https://github.com/PixiBixi/tickler/compare/v0.14.0..v0.14.1) - 2026-11-30
 #### Bug Fixes
 - (**deps**) update dependency astro to v7.4.10 - ([aef6f48](https://github.com/PixiBixi/tickler/commit/aef6f487d22b76189c0227d205dcb7add43b78d9)) - renovate[bot]
 - (**deps**) update dependency astro to v7.4.8 - ([cd27e9d](https://github.com/PixiBixi/tickler/commit/cd27e9d0386bede1988025289ca00a20b75a1217)) - renovate[bot]
