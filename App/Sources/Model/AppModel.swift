@@ -207,9 +207,19 @@ final class AppModel {
     }
 
     /// A write from outside the app (Claude, the CLI): new reminders are announced if the user wants it.
+    /// #113: the first post opens a short window that absorbs the rest of a burst, so it ends in one reload and one banner.
     private func externalChange() {
-        let before = Set((open + done).map(\.id))
-        let waitingBefore = Set(open.filter(\.isWaiting).map(\.id))
+        guard pendingExternal == nil else { return }
+        pendingExternal = (Set((open + done).map(\.id)), Set(open.filter(\.isWaiting).map(\.id)))
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            flushExternalChange()
+        }
+    }
+
+    private func flushExternalChange() {
+        guard let (before, waitingBefore) = pendingExternal else { return }
+        pendingExternal = nil
         reload()
         if preferences.announceNewReminders, !isDemo {
             let added = NotificationPlanner.newlyAdded(previousIds: before, reminders: open)
@@ -284,6 +294,7 @@ final class AppModel {
     }
 
     private var sessionScanGeneration = 0
+    private var pendingExternal: (before: Set<String>, waitingBefore: Set<String>)?
 
     /// Off the main actor: it walks the process table.
     private func refreshSessions() {
