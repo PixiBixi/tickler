@@ -53,27 +53,30 @@ public enum LinkExtractor {
     }
 
     /// Links of a reminder: those found in its notes first, then the explicit ones, each URL once.
+    /// A notes URL also passed explicitly is marked explicit, so a later notes change keeps it.
     public static func links(reminderId: String, notes: String, explicit: [String]) -> [ReminderLink] {
         var urls = extract(from: notes)
         var seen = Set(urls.map(\.absoluteString))
+        var typed = Set<String>()
         for raw in explicit {
             guard let url = URL(string: raw.trimmingCharacters(in: .whitespaces)), url.scheme?.hasPrefix("http") == true else { continue }
+            typed.insert(url.absoluteString)
             if seen.insert(url.absoluteString).inserted {
                 urls.append(url)
             }
         }
         return urls.enumerated().map { position, url in
             let (kind, label) = classify(url)
-            return ReminderLink(reminderId: reminderId, position: position, url: url.absoluteString, kind: kind, label: label)
+            return ReminderLink(
+                reminderId: reminderId, position: position, url: url.absoluteString, kind: kind, label: label,
+                explicit: typed.contains(url.absoluteString)
+            )
         }
     }
 
-    /// Links left after the notes change: explicit ones stay, those found in the old notes go, the new notes' are added.
-    public static func linksAfterNotesChange(
-        reminderId: String, oldNotes: String, newNotes: String, current: [ReminderLink]
-    ) -> [ReminderLink] {
-        let fromOldNotes = Set(extract(from: oldNotes).map(\.absoluteString))
-        let explicit = current.sorted { $0.position < $1.position }.map(\.url).filter { !fromOldNotes.contains($0) }
+    /// Links left after the notes change: explicit ones stay, the others go, the new notes' are added.
+    public static func linksAfterNotesChange(reminderId: String, newNotes: String, current: [ReminderLink]) -> [ReminderLink] {
+        let explicit = current.sorted { $0.position < $1.position }.filter(\.explicit).map(\.url)
         return links(reminderId: reminderId, notes: newNotes, explicit: explicit)
     }
 }

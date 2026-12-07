@@ -128,24 +128,13 @@ public final class ReminderStore: Sendable {
         }
     }
 
-    /// Moves the due date. Clears `notifiedAt` so the new time gets its own notification.
-    /// A flexible reminder also gets `notBefore`, so the planner keeps it from sliding earlier.
+    /// Moves the due date, even to the same one; see `rescheduled`.
     @discardableResult
     public func reschedule(_ id: String, to dueAt: Date) throws -> Reminder {
-        try mutate(id) { reminder, _ in
-            if !reminder.holdsItsTime {
-                reminder.notBefore = dueAt
-            }
-            reminder.dueAt = dueAt
-            reminder.rescheduleCount += 1
-            reminder.notifiedAt = nil
-            if reminder.status == .done {
-                reminder.status = .open; reminder.doneAt = nil
-            }
-        }
+        try mutate(id) { reminder, _ in Self.rescheduled(&reminder, to: dueAt) }
     }
 
-    /// Edits title and notes; a changed date goes through `reschedule`. Notes rebuild the links, explicit ones stay.
+    /// Edits title and notes; a changed date is a reschedule. Notes rebuild the links, explicit ones stay.
     /// `resumePrompt`: nil leaves it, an empty string clears it.
     @discardableResult
     public func update(
@@ -155,38 +144,7 @@ public final class ReminderStore: Sendable {
         dueAt: Date? = nil,
         resumePrompt: String? = nil
     ) throws -> Reminder {
-        if let dueAt, try require(id).dueAt != dueAt {
-            try reschedule(id, to: dueAt)
-        }
-        guard title != nil || notes != nil || resumePrompt != nil else { return try require(id) }
-        if let resumePrompt {
-            var current = try require(id)
-            if current.autoRun != nil {
-                current.resumePrompt = Self.normalized(resumePrompt)
-                try Self.requireRunnable(current)
-            }
-        }
-        return try mutate(id) { reminder, _ in
-            if let resumePrompt {
-                reminder.resumePrompt = Self.normalized(resumePrompt)
-            }
-            if let title {
-                reminder.title = title
-            }
-            if let notes {
-                reminder.notes = notes
-            }
-        } afterSave: { db, before, after in
-            guard before.notes != after.notes else { return }
-            let current = try ReminderLink.filter(Column("reminderId") == id).order(Column("position")).fetchAll(db)
-            let kept = LinkExtractor.linksAfterNotesChange(
-                reminderId: id, oldNotes: before.notes, newNotes: after.notes, current: current
-            )
-            try ReminderLink.filter(Column("reminderId") == id).deleteAll(db)
-            for link in kept {
-                try link.insert(db)
-            }
-        }
+        try edit(id, ReminderChanges(title: title, notes: notes, dueAt: dueAt, resumePrompt: resumePrompt))
     }
 
     /// One line, no control or format characters, trimmed; nothing left means no prompt.
@@ -207,34 +165,19 @@ public final class ReminderStore: Sendable {
     /// Sets, replaces or (nil) removes the trigger. A new trigger forgets the previous firing.
     @discardableResult
     public func setTrigger(_ id: String, _ trigger: Trigger?) throws -> Reminder {
-        try mutate(id) { reminder, _ in
-            reminder.trigger = trigger?.rawValue
-            if trigger != nil {
-                reminder.firedAt = nil
-                reminder.firedReason = nil
-            }
-        }
+        try edit(id, ReminderChanges(trigger: .some(trigger)))
     }
 
     /// Sets or (nil) removes the background run. A mode needs a resume prompt and a session folder to run in.
     @discardableResult
     public func setAutoRun(_ id: String, _ mode: AutoRunMode?) throws -> Reminder {
-        if mode != nil {
-            try Self.requireRunnable(require(id))
-        }
-        return try mutate(id) { reminder, _ in reminder.autoRun = mode?.rawValue }
+        try edit(id, ReminderChanges(autoRun: .some(mode)))
     }
 
     /// Whether Resume (and a background run) starts a new session in the folder instead of reopening the creating one.
     @discardableResult
     public func setFresh(_ id: String, _ fresh: Bool) throws -> Reminder {
-        try mutate(id) { reminder, _ in reminder.fresh = fresh }
-    }
-
-    /// A background run needs a resume prompt and a session folder; shared by `setAutoRun` and `update`.
-    private static func requireRunnable(_ reminder: Reminder) throws {
-        guard reminder.resumePrompt != nil else { throw StoreError.autoRunNeedsPrompt }
-        guard let cwd = reminder.cwd, !cwd.isEmpty else { throw StoreError.autoRunNeedsFolder }
+        try edit(id, ReminderChanges(fresh: fresh))
     }
 
     /// Makes a waiting reminder due at `date`. Only an open reminder still waiting for `trigger` changes, so a second firing
@@ -294,9 +237,14 @@ public final class ReminderStore: Sendable {
     }
 
     /// Opens a run for the reminder as it is now; nil when one is already running or the reminder is gone.
-    public func startRun(_ reminderId: String, at date: Date) throws -> AutoRun? {
+    /// An automatic run passes the due date it was decided on: nil unless the reminder is still open, auto-run
+    /// and due then, checked in the reserving write so a snooze meanwhile is never run early (#76).
+    public func startRun(_ reminderId: String, at date: Date, expectingDueAt expected: Date? = nil) throws -> AutoRun? {
         let run = try database.pool.write { db -> AutoRun? in
             guard let reminder = try Reminder.fetchOne(db, key: reminderId) else { throw StoreError.notFound(reminderId) }
+            if let expected, reminder.status != .open || reminder.autoRun == nil || reminder.dueAt != expected {
+                return nil
+            }
             let running = try AutoRun
                 .filter(Column("reminderId") == reminderId && Column("state") == AutoRun.State.running.rawValue)
                 .fetchCount(db)
@@ -398,19 +346,13 @@ public final class ReminderStore: Sendable {
     }
 
     @discardableResult
-    private func mutate(
-        _ id: String,
-        _ change: (inout Reminder, Date) -> Void,
-        afterSave: ((Database, Reminder, Reminder) throws -> Void)? = nil
-    ) throws -> Reminder {
+    private func mutate(_ id: String, _ change: (inout Reminder, Date) -> Void) throws -> Reminder {
         let stamp = now()
         let updated = try database.pool.write { db in
             guard var reminder = try Reminder.fetchOne(db, key: id) else { throw StoreError.notFound(id) }
-            let before = reminder
             change(&reminder, stamp)
             reminder.updatedAt = stamp
             try reminder.update(db)
-            try afterSave?(db, before, reminder)
             return reminder
         }
         onChange()

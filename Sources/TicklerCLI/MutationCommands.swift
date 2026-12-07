@@ -105,53 +105,33 @@ struct EditCommand: TicklerSubcommand {
         let minutes = try duration.map { try context.parseDurationMinutes($0, schedule: schedule) }
         let latest = try parseDeadline(context, schedule: schedule)
         try requireDeadlineFits(context, existing: existing, asked: asked?.date, latest: latest)
-        let newNotes = notes.map(context.readNotes)
-        let trigger = when.flatMap(Trigger.init)
-        // Checked before any write, against the links the edit leaves.
-        if let trigger {
-            let current = try store.links(for: id)
-            let links = newNotes.map {
-                LinkExtractor.linksAfterNotesChange(reminderId: id, oldNotes: existing.notes, newNotes: $0, current: current)
-            } ?? current
-            try requireSupportedLink(trigger, links, gitlabHosts: GitLabHosts.current(environment: context.environment))
-        }
-        // Pinning first, so that --at below moves the right field; a refusal leaves everything untouched.
-        if let fixed {
-            do {
-                _ = try store.setFixed(id, fixed)
-            } catch let error as StoreError {
-                guard case .invalid = error else { throw error }
-                throw CLIError.usage("\(error)")
-            }
-        }
-        do {
-            _ = try store.update(id, title: title, notes: newNotes, dueAt: asked?.date, resumePrompt: prompt)
-        } catch let error as StoreError where error == .autoRunNeedsPrompt || error == .autoRunNeedsFolder {
-            throw CLIError.usage("--auto-run: \(error)")
-        }
-        if when != nil {
-            _ = try store.setTrigger(id, trigger)
-        }
-        if let fresh {
-            _ = try store.setFresh(id, fresh)
-        }
-        if let autoRun {
-            do {
-                _ = try store.setAutoRun(id, autoRun.mode)
-            } catch let error as StoreError where error != .notFound(id) {
-                throw CLIError.usage("--auto-run: \(error)")
-            }
-        }
-        if let minutes {
-            _ = try store.setDuration(id, minutes: minutes)
-        }
-        if deadline != nil {
-            _ = try store.setDeadline(id, latest)
-        }
+        let changes = ReminderChanges(
+            title: title, notes: notes.map(context.readNotes), dueAt: asked?.date, resumePrompt: prompt,
+            trigger: when.map { Trigger($0) }, autoRun: autoRun.map(\.mode), fresh: fresh, fixed: fixed,
+            durationMinutes: minutes, deadline: deadline.map { _ in latest }
+        )
+        try apply(changes, store: store, gitlabHosts: GitLabHosts.current(environment: context.environment))
         let outcome = try context.runSchedule(store, cause: .routine, touched: id)
         let shown = try store.require(id)
         let typed = asked.flatMap { $0.hasTime && !shown.holdsItsTime ? $0.date : nil }
         try printSchedule(outcome, placed: shown, asked: typed, context: context, store: store, json: json)
+    }
+
+    /// One write: the store checks the merged reminder, the trigger is checked against the links it leaves (#27).
+    /// New notes can drop the link a kept trigger watches, so they are checked too (#79).
+    private func apply(_ changes: ReminderChanges, store: ReminderStore, gitlabHosts: Set<String>) throws {
+        do {
+            try store.edit(id, changes) { target, links in
+                guard changes.trigger != nil || changes.notes != nil, let trigger = target.parsedTrigger else { return }
+                try requireSupportedLink(trigger, links, gitlabHosts: gitlabHosts)
+            }
+        } catch let error as StoreError {
+            switch error {
+            case .notFound: throw error
+            case .autoRunNeedsPrompt, .autoRunNeedsFolder: throw CLIError.usage("--auto-run: \(error)")
+            case .invalid: throw CLIError.usage("\(error)")
+            }
+        }
     }
 
     /// The checks `validate()` cannot make: they need the reminder as it is stored (#96).

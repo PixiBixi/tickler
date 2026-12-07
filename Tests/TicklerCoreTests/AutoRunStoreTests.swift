@@ -77,6 +77,29 @@ struct AutoRunStoreTests {
         #expect(try store.startRun(created.id, at: Fixture.now) == nil)
     }
 
+    @Test func anAutomaticRunIsNotReservedForAReminderChangedSinceTheDecision() throws {
+        let store = try Fixture.store()
+        let snoozed = try reminder(store)
+        _ = try store.reschedule(snoozed.id, to: Fixture.date("2026-10-07 09:30"))
+        #expect(try store.startRun(snoozed.id, at: Fixture.now, expectingDueAt: snoozed.dueAt) == nil)
+        let stopped = try reminder(store)
+        _ = try store.setAutoRun(stopped.id, nil)
+        #expect(try store.startRun(stopped.id, at: Fixture.now, expectingDueAt: stopped.dueAt) == nil)
+        let closed = try reminder(store)
+        _ = try store.markDone(closed.id)
+        #expect(try store.startRun(closed.id, at: Fixture.now, expectingDueAt: closed.dueAt) == nil)
+        #expect(try store.runs(for: snoozed.id).isEmpty && store.runs(for: stopped.id).isEmpty && store.runs(for: closed.id).isEmpty)
+        let due = try reminder(store)
+        #expect(try store.startRun(due.id, at: Fixture.now, expectingDueAt: due.dueAt)?.forDueAt == due.dueAt)
+    }
+
+    @Test func aManualRunStartsWhateverTheDueDate() throws {
+        let store = try Fixture.store()
+        let created = try reminder(store)
+        let moved = try store.reschedule(created.id, to: Fixture.date("2026-10-07 09:30"))
+        #expect(try store.startRun(created.id, at: Fixture.now)?.forDueAt == moved.dueAt)
+    }
+
     @Test func startRunCopiesDueAt() throws {
         let store = try Fixture.store()
         let created = try reminder(store, mode: .write)

@@ -37,6 +37,10 @@ struct CLIHarness {
     var folderExists: @Sendable (String) -> Bool = { _ in true }
 
     func run(_ arguments: String...) -> CLIResult {
+        run(arguments)
+    }
+
+    func run(_ arguments: [String]) -> CLIResult {
         let out = Output()
         let err = Output()
         let input = stdin

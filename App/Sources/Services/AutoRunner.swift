@@ -95,7 +95,7 @@ final class AutoRunner {
 
     private func apply(_ decision: AutoRunDecision) {
         switch decision {
-        case let .start(reminder): launch(reminder)
+        case let .start(reminder): launch(reminder, automatic: true)
         case let .skip(reminder): skip(reminder)
         }
     }
@@ -136,7 +136,7 @@ final class AutoRunner {
                 model.showError(String(localized: "The session is open in a terminal: continue there"))
                 return
             }
-            launch(reminder)
+            launch(reminder, automatic: false)
             model.reload()
         }
     }
@@ -149,12 +149,15 @@ final class AutoRunner {
     // MARK: Running
 
     /// Reads the reminder again: the snapshot the decision was made on may be out of date.
-    private func launch(_ decided: Reminder) {
+    /// An automatic run is only reserved while the reminder is still due at the decided date (#76).
+    private func launch(_ decided: Reminder, automatic: Bool) {
         guard let store = model.store, running[decided.id] == nil,
               let reminder = try? store.get(decided.id), reminder.status == .open, reminder.autoRunMode != nil
         else { return }
         let key = reminder.continuedSessionId ?? reminder.id
-        guard !runningSessions.contains(key), let run = try? store.startRun(reminder.id, at: Date()) else { return }
+        let expected = automatic ? decided.dueAt : nil
+        guard !runningSessions.contains(key),
+              let run = try? store.startRun(reminder.id, at: Date(), expectingDueAt: expected) else { return }
         guard let cwd = reminder.cwd, !cwd.isEmpty, let prompt = reminder.resumeMessage, !prompt.isEmpty else {
             finish(run, reminder: reminder, result: RunResult(state: .failed, error: "No folder or resume prompt to run"))
             return

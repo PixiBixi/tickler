@@ -40,6 +40,12 @@ public final class TicklerDatabase: Sendable {
             }
             try Self.migrateSchedule(db, now: now, calendar: calendar)
         }
+        // Additive, true by default: an older CLI still writes this table, and an existing row cannot tell (#99).
+        migrator.registerMigration("v7-explicit-link") { db in
+            try db.alter(table: "link") { table in
+                table.add(column: "explicit", .boolean).notNull().defaults(to: true)
+            }
+        }
         return migrator
     }
 

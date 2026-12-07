@@ -48,9 +48,9 @@ Three products share one library, `Sources/TicklerCore`:
 
 ## Keeping two paths in sync
 
-- A check made before a write must reuse the code the write runs: the `edit --when` link check and `ReminderStore.update` share `LinkExtractor.linksAfterNotesChange`.
+- A check made before a write must reuse the code the write runs: `ReminderStore.edit` checks the merged reminder and hands the links `LinkExtractor.linksAfterNotesChange` leaves to the caller's check (the `edit` trigger check), inside the same transaction. The other setters are one-field edits.
 - A notification request id must change whenever anything baked into its content changes (due date, trigger), or macOS keeps showing the stale text: see `NotificationPlanner.requestId`.
-- A conditional write decided on data read earlier must filter on that data: `ReminderStore.fire` takes the trigger it evaluated.
+- A conditional write decided on data read earlier must filter on that data: `ReminderStore.fire` takes the trigger it evaluated, an automatic `startRun` the due date it was decided on.
 
 ## Swift 6 and processes
 

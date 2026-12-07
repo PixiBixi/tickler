@@ -104,6 +104,37 @@ struct TriggerCLITests {
         #expect(object["trigger"] is NSNull)
     }
 
+    @Test func editRefusesNotesThatDropTheOnlyLinkTheTriggerWatches() throws {
+        let cli = CLIHarness()
+        let id = try #require(cli.run("add", "rebase", "--notes", "see \(mr)", "--when", "merged", "--json").jsonObject()["id"] as? String)
+        let refused = cli.run("edit", id, "--notes", "no link")
+        #expect(refused.code == 2)
+        #expect(refused.err.contains("--when merged needs"))
+        let object = try cli.run("show", id, "--json").jsonObject()
+        #expect(object["notes"] as? String == "see \(mr)")
+        #expect(object["trigger"] as? String == "merged")
+    }
+
+    @Test func editAcceptsNotesThatClearTheTriggerOrKeepAnotherLink() throws {
+        let cli = CLIHarness()
+        let other = "https://gitlab.com/acme/prober/-/merge_requests/9"
+        let id = try #require(cli.run("add", "rebase", "--notes", "see \(mr)", "--when", "merged", "--json").jsonObject()["id"] as? String)
+        #expect(cli.run("edit", id, "--notes", "now \(other)").code == 0)
+        let cleared = try cli.run("edit", id, "--notes", "no link", "--when", "", "--json").jsonObject()
+        #expect(cleared["trigger"] is NSNull)
+        #expect((cleared["links"] as? [[String: Any]])?.isEmpty == true)
+    }
+
+    @Test func editNotesKeepsAnExplicitLinkTheOldNotesAlsoHad() throws {
+        let cli = CLIHarness()
+        let id = try #require(cli.run("add", "rebase", "--notes", "see \(mr)", "--link", mr, "--when", "merged", "--json")
+            .jsonObject()["id"] as? String)
+        let edited = cli.run("edit", id, "--notes", "done", "--json")
+        #expect(edited.code == 0, "\(edited.err)")
+        let links = try edited.jsonObject()["links"] as? [[String: Any]]
+        #expect(links?.compactMap { $0["url"] as? String } == [mr])
+    }
+
     @Test func editRefusesAnUnsupportedTriggerWithoutTouchingTheTitle() throws {
         let cli = CLIHarness()
         let id = try #require(cli.run("add", "rebase", "--link", mr, "--at", "2026-10-02 10:00", "--json").jsonObject()["id"] as? String)
