@@ -288,8 +288,11 @@ final class AppModel {
             try? store.markNotified(notified.compactMap { decided[$0] }, at: Date())
             reload()
         }
-        // Demo recordings never touch the user's real calendar.
-        await calendarSync.reconcile(store: store, calendarId: isDemo ? nil : preferences.calendarId)
+        // Demo recordings never touch the user's real calendar. Skipped, not a nil calendar id: nil means sync off,
+        // which removes every mirrored event (#97).
+        if !isDemo {
+            await calendarSync.reconcile(store: store, calendarId: preferences.calendarId)
+        }
         autoRunner.reconcile()
     }
 
