@@ -110,7 +110,7 @@ struct EditCommand: TicklerSubcommand {
             trigger: when.map { Trigger($0) }, autoRun: autoRun.map(\.mode), fresh: fresh, fixed: fixed,
             durationMinutes: minutes, deadline: deadline.map { _ in latest }
         )
-        try apply(changes, store: store, gitlabHosts: GitLabHosts.current(environment: context.environment))
+        try apply(changes, store: store, environment: context.environment)
         let outcome = try context.runSchedule(store, cause: .routine, touched: id)
         let shown = try store.require(id)
         let typed = asked.flatMap { $0.hasTime && !shown.holdsItsTime ? $0.date : nil }
@@ -119,11 +119,11 @@ struct EditCommand: TicklerSubcommand {
 
     /// One write: the store checks the merged reminder, the trigger is checked against the links it leaves (#27).
     /// New notes can drop the link a kept trigger watches, so they are checked too (#79).
-    private func apply(_ changes: ReminderChanges, store: ReminderStore, gitlabHosts: Set<String>) throws {
+    private func apply(_ changes: ReminderChanges, store: ReminderStore, environment: [String: String]) throws {
         do {
             try store.edit(id, changes) { target, links in
                 guard changes.trigger != nil || changes.notes != nil, let trigger = target.parsedTrigger else { return }
-                try requireSupportedLink(trigger, links, gitlabHosts: gitlabHosts)
+                try requireSupportedLink(trigger, links, environment: environment)
             }
         } catch let error as StoreError {
             switch error {

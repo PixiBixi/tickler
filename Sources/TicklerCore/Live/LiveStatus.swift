@@ -3,7 +3,7 @@ import Foundation
 /// A link Tickler knows how to ask about. Every part is checked against a strict pattern: they end up as CLI arguments.
 public enum LiveTarget: Hashable, Sendable {
     case gitlabMR(host: String, project: String, iid: Int)
-    case jira(key: String)
+    case jira(host: String, key: String)
     case githubPR(owner: String, repo: String, number: Int)
 
     public init?(link: ReminderLink) {
@@ -18,7 +18,7 @@ public enum LiveTarget: Hashable, Sendable {
         case .jira:
             guard let index = parts.firstIndex(of: "browse"), index + 1 < parts.count,
                   parts[index + 1].wholeMatch(of: /[A-Z][A-Z0-9_]*-[0-9]+/) != nil else { return nil }
-            self = .jira(key: parts[index + 1])
+            self = .jira(host: host, key: parts[index + 1])
         case .githubPR:
             guard parts.count >= 4, parts[2] == "pull", let number = Int(parts[3]),
                   parts[0].wholeMatch(of: segment) != nil, parts[1].wholeMatch(of: segment) != nil else { return nil }
@@ -156,6 +156,7 @@ public enum LiveError: Error, Equatable, CustomStringConvertible {
     case unreadable(String)
     case unsupported
     case unknownHost(String)
+    case otherJiraServer(String)
 
     public var description: String {
         switch self {
@@ -165,6 +166,7 @@ public enum LiveError: Error, Equatable, CustomStringConvertible {
         case let .unreadable(what): "unexpected answer for \(what)"
         case .unsupported: "only GitLab merge requests can be approved or merged"
         case let .unknownHost(host): "glab has no login for \(host): Tickler only asks GitLab hosts glab is logged in to"
+        case let .otherJiraServer(host): "jira is set up for another server than \(host): Tickler only asks jira's own server"
         }
     }
 

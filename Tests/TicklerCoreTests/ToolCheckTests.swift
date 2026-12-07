@@ -36,7 +36,7 @@ struct ToolCheckTests {
 
     @Test func eachTargetNamesItsTool() {
         #expect(LiveTarget.gitlabMR(host: "gitlab.com", project: "a/b", iid: 1).tool == .glab)
-        #expect(LiveTarget.jira(key: "OPS-1").tool == .jira)
+        #expect(LiveTarget.jira(host: "acme.atlassian.net", key: "OPS-1").tool == .jira)
         #expect(LiveTarget.githubPR(owner: "o", repo: "r", number: 1).tool == .gh)
     }
 

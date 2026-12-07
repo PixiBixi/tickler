@@ -43,6 +43,15 @@ struct TriggerCLITests {
         #expect(result.err.contains("glab has no login for gitlab.attacker.example"))
     }
 
+    @Test func addRefusesAJiraLinkToAnotherServer() {
+        var cli = CLIHarness()
+        cli.environment["JIRA_SERVER"] = "https://acme.atlassian.net"
+        let other = cli.run("add", "ship", "--link", "https://jira.other.example/browse/OPS-12", "--when", "jira:done")
+        #expect(other.code == 2)
+        #expect(other.err.contains("another server than jira.other.example"))
+        #expect(cli.run("add", "ship", "--link", "https://acme.atlassian.net/browse/OPS-12", "--when", "jira:done").code == 0)
+    }
+
     @Test func addRefusesALinkTheWatcherCannotQuery() {
         let lowercase = CLIHarness().run("add", "ship", "--link", "https://acme.atlassian.net/browse/ops-12", "--when", "jira:done")
         #expect(lowercase.code == 2)

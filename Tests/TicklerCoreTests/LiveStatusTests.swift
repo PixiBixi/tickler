@@ -13,7 +13,7 @@ struct LiveTargetTests {
             == .gitlabMR(host: "gitlab.com", project: "acme/infra/monitoring/prober", iid: 221))
         #expect(LiveTarget(link: link("https://git.example.org/team/app/-/merge_requests/7/diffs"))
             == .gitlabMR(host: "git.example.org", project: "team/app", iid: 7))
-        #expect(LiveTarget(link: link("https://acme.atlassian.net/browse/OPS-42")) == .jira(key: "OPS-42"))
+        #expect(LiveTarget(link: link("https://acme.atlassian.net/browse/OPS-42")) == .jira(host: "acme.atlassian.net", key: "OPS-42"))
         #expect(LiveTarget(link: link("https://github.com/octo/tool/pull/12")) == .githubPR(owner: "octo", repo: "tool", number: 12))
         #expect(LiveTarget(link: link("https://grafana.example.org/d/abc")) == nil)
     }
@@ -152,14 +152,20 @@ final class StallingRunner: CommandRunning, @unchecked Sendable {
 struct LiveStatusFetcherReadTimeoutTests {
     @Test func aStalledReadIsTriedOnceMoreWithTheShortTimeout() async throws {
         let runner = StallingRunner(stalls: 1)
-        _ = try await LiveStatusFetcher(runner: runner, readTimeout: 15).fetch(.jira(key: "PE-1"))
+        _ = try await LiveStatusFetcher(runner: runner, jiraHost: nil, readTimeout: 15).fetch(.jira(
+            host: "acme.atlassian.net",
+            key: "PE-1"
+        ))
         #expect(runner.timeouts == [15, 15])
     }
 
     @Test func aReadStalledTwiceFails() async {
         let runner = StallingRunner(stalls: 2)
         await #expect(throws: LiveError.timedOut(tool: "jira", seconds: 15)) {
-            try await LiveStatusFetcher(runner: runner, readTimeout: 15).fetch(.jira(key: "PE-1"))
+            try await LiveStatusFetcher(runner: runner, jiraHost: nil, readTimeout: 15).fetch(.jira(
+                host: "acme.atlassian.net",
+                key: "PE-1"
+            ))
         }
         #expect(runner.timeouts.count == 2)
     }
@@ -201,6 +207,15 @@ struct LiveStatusFetcherTests {
         #expect(runner.calls.isEmpty)
     }
 
+    @Test func aJiraLinkToAnotherServerIsNeverQueried() async throws {
+        let runner = FakeRunner()
+        let fetcher = LiveStatusFetcher(runner: runner, jiraHost: "acme.atlassian.net")
+        await #expect(throws: LiveError.otherJiraServer("other.example.org")) {
+            try await fetcher.fetch(.jira(host: "other.example.org", key: "OPS-1"))
+        }
+        #expect(runner.calls.isEmpty)
+    }
+
     @Test func approvePostsToTheApproveEndpoint() async throws {
         let runner = FakeRunner()
         try await LiveStatusFetcher(runner: runner).approve(.gitlabMR(host: "gitlab.com", project: "acme/app", iid: 9))
@@ -213,8 +228,8 @@ struct LiveStatusFetcherTests {
             "--raw": #"{"key":"OPS-1","fields":{"summary":"s","status":{"name":"To Do","statusCategory":{"key":"new"}},"assignee":null}}"#,
             "statusCheckRollup,url": #"{"number":1,"title":"t","state":"MERGED","isDraft":false,"reviewDecision":"APPROVED","url":"u","statusCheckRollup":[]}"#,
         ]
-        let fetcher = LiveStatusFetcher(runner: runner)
-        _ = try await fetcher.fetch(.jira(key: "OPS-1"))
+        let fetcher = LiveStatusFetcher(runner: runner, jiraHost: "acme.atlassian.net")
+        _ = try await fetcher.fetch(.jira(host: "acme.atlassian.net", key: "OPS-1"))
         _ = try await fetcher.fetch(.githubPR(owner: "octo", repo: "tool", number: 1))
         #expect(runner.calls == [
             ["jira", "issue", "view", "OPS-1", "--raw"],
@@ -254,7 +269,7 @@ struct LiveStatusFetcherTests {
 
     @Test func approvingAnythingButAnMRIsRefused() async {
         await #expect(throws: LiveError.unsupported) {
-            try await LiveStatusFetcher(runner: FakeRunner()).approve(.jira(key: "OPS-1"))
+            try await LiveStatusFetcher(runner: FakeRunner()).approve(.jira(host: "acme.atlassian.net", key: "OPS-1"))
         }
     }
 

@@ -77,7 +77,7 @@ public enum TriggerEvaluator {
 
     private static func ticketReason(_ trigger: Trigger, _ ticket: TicketStatus, link: ReminderLink) -> String? {
         // The reason is the resume message sent to Claude: the key comes from the validated link, never from the response.
-        guard case let .jira(key)? = LiveTarget(link: link) else { return nil }
+        guard case let .jira(_, key)? = LiveTarget(link: link) else { return nil }
         switch trigger {
         case .jiraDone: return ticket.category == .done ? "\(key) is done" : nil
         case let .jiraStatus(name):

@@ -68,13 +68,18 @@ public struct LiveStatusFetcher: Sendable {
     /// Status reads answer in about 1.5 s: past this, a call has stalled (network, VPN) and is tried once more.
     let readTimeout: TimeInterval
 
+    /// The server jira asks whatever the link says: a Jira link to another host is refused. Nil checks nothing.
+    let jiraHost: String?
+
     public init(
         runner: CommandRunning = LoginShellRunner(),
         gitlabHosts: Set<String> = GitLabHosts.current(),
+        jiraHost: String? = JiraServer.current(),
         readTimeout: TimeInterval = 15
     ) {
         self.runner = runner
         self.gitlabHosts = gitlabHosts
+        self.jiraHost = jiraHost
         self.readTimeout = readTimeout
     }
 
@@ -86,7 +91,10 @@ public struct LiveStatusFetcher: Sendable {
             async let request = read("glab", ["api", "--hostname", host, path])
             async let approvals = read("glab", ["api", "--hostname", host, path + "/approvals"])
             return try await .mergeRequest(LiveStatusParser.mergeRequest(mr: request, approvals: approvals))
-        case let .jira(key):
+        case let .jira(host, key):
+            if let jiraHost, host != jiraHost {
+                throw LiveError.otherJiraServer(host)
+            }
             return try await .ticket(LiveStatusParser.ticket(read("jira", ["issue", "view", key, "--raw"])))
         case let .githubPR(owner, repo, number):
             let data = try await read("gh", [
