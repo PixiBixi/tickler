@@ -61,8 +61,9 @@ public enum ToolCheck {
     }
 
     /// Runs `brew install` for the missing tools and returns its last output lines, for the user to read.
-    public static func install(_ tools: [ExternalTool], brew: URL) async throws -> String {
-        try await Task.detached {
+    /// #26: a stalled download or a prompt must not hang the app forever; 10 minutes covers a slow install.
+    public static func install(_ tools: [ExternalTool], brew: URL, timeout: TimeInterval = 600) async throws -> String {
+        let result = try await ProcessOutcome.runDetached(tool: "brew", timeout: timeout) {
             let process = Process()
             process.executableURL = brew
             process.arguments = installArguments(for: tools)
@@ -70,16 +71,16 @@ public enum ToolCheck {
             environment["HOMEBREW_NO_AUTO_UPDATE"] = "1"
             environment["NONINTERACTIVE"] = "1"
             process.environment = environment
-            let pipe = Pipe()
-            process.standardOutput = pipe
-            process.standardError = pipe
-            process.standardInput = FileHandle.nullDevice
-            try process.run()
-            let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-            process.waitUntilExit()
-            let tail = output.split(whereSeparator: \.isNewline).suffix(3).joined(separator: "\n")
-            guard process.terminationStatus == 0 else { throw LiveError.failed(tool: "brew", message: tail) }
-            return tail
-        }.value
+            return process
+        }
+        guard result.status == 0 else {
+            let errors = LiveError.failureMessage(result.errors)
+            throw LiveError.failed(tool: "brew", message: errors.isEmpty ? tail(result.output) : errors)
+        }
+        return tail(result.output)
+    }
+
+    private static func tail(_ output: Data) -> String {
+        String(decoding: output, as: UTF8.self).split(whereSeparator: \.isNewline).suffix(3).joined(separator: "\n")
     }
 }

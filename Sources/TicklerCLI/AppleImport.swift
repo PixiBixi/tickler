@@ -68,22 +68,28 @@ enum AppleRemindersSource {
     }
     """
 
-    static func fetch(list: String) throws -> Data {
+    /// #26: the first run waits on the Automation consent prompt; unanswered, the timeout ends it instead of hanging.
+    static func fetch(
+        list: String,
+        osascript: URL = URL(fileURLWithPath: "/usr/bin/osascript"),
+        timeout: TimeInterval = 60
+    ) throws -> Data {
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        process.executableURL = osascript
         process.arguments = ["-l", "JavaScript", "-e", script, list]
-        let out = Pipe()
-        let err = Pipe()
-        process.standardOutput = out
-        process.standardError = err
-        do { try process.run() } catch { throw CLIError.runtime("cannot run osascript: \(error.localizedDescription)") }
-        let output = out.fileHandleForReading.readDataToEndOfFile()
-        let errors = err.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else {
-            let message = String(decoding: errors, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-            throw CLIError.runtime("cannot read the \"\(list)\" list of Reminders: \(message)")
+        let result: ProcessOutcome
+        do {
+            result = try ProcessOutcome.run(process, tool: "osascript", timeout: timeout)
+        } catch let error as LiveError {
+            throw CLIError.runtime(
+                "\(error): allow the terminal to control Reminders (System Settings > Privacy & Security > Automation)"
+            )
+        } catch {
+            throw CLIError.runtime("cannot run osascript: \(error.localizedDescription)")
         }
-        return output
+        guard result.status == 0 else {
+            throw CLIError.runtime("cannot read the \"\(list)\" list of Reminders: \(LiveError.failureMessage(result.errors))")
+        }
+        return result.output
     }
 }

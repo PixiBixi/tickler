@@ -2,6 +2,36 @@ import Foundation
 import Testing
 @testable import TicklerCLI
 
+struct AppleRemindersSourceTests {
+    private func fakeOsascript(_ body: String) throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("osascript-\(UUID().uuidString)")
+        try "#!/bin/sh\n\(body)\n".write(to: url, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        return url
+    }
+
+    @Test func anUnansweredConsentPromptTimesOut() throws {
+        let hung = try fakeOsascript("exec sleep 10")
+        defer { try? FileManager.default.removeItem(at: hung) }
+        let start = Date()
+        #expect(throws: CLIError.self) { try AppleRemindersSource.fetch(list: "Work", osascript: hung, timeout: 0.5) }
+        #expect(Date().timeIntervalSince(start) < 6)
+    }
+
+    @Test func aLargeErrorOutputDoesNotStallTheRead() throws {
+        let noisy = try fakeOsascript("yes x | head -c 300000 >&2; echo '[]'; echo 'last line' >&2; exit 1")
+        defer { try? FileManager.default.removeItem(at: noisy) }
+        let error = #expect(throws: CLIError.self) { try AppleRemindersSource.fetch(list: "Work", osascript: noisy, timeout: 10) }
+        #expect(error?.description == "cannot read the \"Work\" list of Reminders: last line")
+    }
+
+    @Test func returnsTheScriptOutput() throws {
+        let ok = try fakeOsascript("echo \"[\\\"$5\\\"]\"")
+        defer { try? FileManager.default.removeItem(at: ok) }
+        #expect(try String(decoding: AppleRemindersSource.fetch(list: "Work", osascript: ok, timeout: 10), as: UTF8.self) == "[\"Work\"]\n")
+    }
+}
+
 struct ImportAppleTests {
     static let session = "6e077b7d-ca93-41cd-9fe9-c2af0815fc60"
     static let footer = "Session Claude : \(session)\\nReprendre : claude-resume.sh \(session) '/work/git/x'"

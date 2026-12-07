@@ -2,10 +2,10 @@ import Foundation
 import os
 
 /// What a finished tool left: exit status and both outputs.
-struct ProcessOutcome: Sendable {
-    let status: Int32
-    let output: Data
-    let errors: Data
+public struct ProcessOutcome: Sendable {
+    public let status: Int32
+    public let output: Data
+    public let errors: Data
 
     /// After the tool exits, how long its pipes may stay open: a daemon started by a shell profile inherits them
     /// and never closes them.
@@ -13,7 +13,7 @@ struct ProcessOutcome: Sendable {
 
     /// `run` on a GCD thread: it blocks for up to `timeout`, and a few hung tools on the cooperative pool would
     /// stall every other task in the process. `make` builds the process on that thread, as `Process` is not Sendable.
-    static func runDetached(
+    public static func runDetached(
         tool: String,
         timeout: TimeInterval,
         _ make: @escaping @Sendable () -> Process
@@ -27,7 +27,7 @@ struct ProcessOutcome: Sendable {
 
     /// Blocking: reads both pipes while the tool runs, so a large output cannot fill a pipe and stall it.
     /// Past `timeout` the tool's process group is terminated, killed if it ignores that, and the call throws `LiveError.timedOut`.
-    static func run(_ process: Process, tool: String, timeout: TimeInterval) throws -> ProcessOutcome {
+    public static func run(_ process: Process, tool: String, timeout: TimeInterval) throws -> ProcessOutcome {
         let out = Pipe()
         let err = Pipe()
         process.standardInput = FileHandle.nullDevice
