@@ -70,6 +70,26 @@ struct AutoRunCLITests {
         #expect(try cli.run("show", id, "--json").jsonObject()["resumePrompt"] as? String == "p")
     }
 
+    @Test func editRefusedForAutoRunLeavesTheTitle() throws {
+        let cli = CLIHarness()
+        let id = try #require(cli.run("add", "check", "--at", "2026-10-02 10:00", "--json").jsonObject()["id"] as? String)
+        let result = cli.run("edit", id, "--title", "New", "--auto-run", "read")
+        #expect(result.code == 2)
+        #expect(result.err.contains("--auto-run: auto-run needs a resume prompt"))
+        #expect(try cli.run("show", id, "--json").jsonObject()["title"] as? String == "check")
+    }
+
+    @Test(arguments: [["--prompt", "", "--auto-run", "off"], ["--auto-run", "off", "--prompt", ""], ["--no-fixed", "--auto-run", "off"]])
+    func editAcceptsAValidCombinationInAnyOrder(_ flags: [String]) throws {
+        let cli = CLIHarness()
+        let id = try #require(cli.run(
+            "add", "check", "--at", "2026-10-02 10:00", "--prompt", "p", "--cwd", "/w", "--auto-run", "read", "--json"
+        ).jsonObject()["id"] as? String)
+        let result = cli.run(["edit", id] + flags + ["--json"])
+        #expect(result.code == 0, "\(result.err)")
+        #expect(try result.jsonObject()["autoRun"] is NSNull)
+    }
+
     @Test func addAutoRunRefusesABlankPrompt() {
         let result = CLIHarness().run(
             "add", "check", "--at", "2026-10-02 10:00", "--session", "s1", "--prompt", "   ", "--auto-run", "read"

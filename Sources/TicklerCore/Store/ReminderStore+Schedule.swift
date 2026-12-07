@@ -101,29 +101,20 @@ public extension ReminderStore {
         onChange()
     }
 
+    /// Unpinning is refused while auto-run or a fired trigger holds the time; see `edit`.
     @discardableResult
     func setFixed(_ id: String, _ fixed: Bool) throws -> Reminder {
-        let current = try require(id)
-        if !fixed {
-            if current.autoRun != nil {
-                throw StoreError.invalid("fixed by auto-run")
-            }
-            if current.firedAt != nil {
-                throw StoreError.invalid("fixed by its fired trigger")
-            }
-        }
-        return try mutateSchedule(id) { $0.fixed = fixed }
+        try edit(id, ReminderChanges(fixed: fixed))
     }
 
     @discardableResult
     func setDuration(_ id: String, minutes: Int) throws -> Reminder {
-        guard minutes > 0 else { throw StoreError.invalid("duration must be positive") }
-        return try mutateSchedule(id) { $0.durationMinutes = minutes }
+        try edit(id, ReminderChanges(durationMinutes: minutes))
     }
 
     @discardableResult
     func setDeadline(_ id: String, _ deadline: Date?) throws -> Reminder {
-        try mutateSchedule(id) { $0.deadline = deadline }
+        try edit(id, ReminderChanges(deadline: .some(deadline)))
     }
 
     /// Returns only the conflicts never recorded before (key: reminder, start, end).
@@ -145,18 +136,5 @@ public extension ReminderStore {
         try database.pool.read { db in
             try Set(String.fetchAll(db, sql: #"SELECT DISTINCT reminderId FROM scheduleConflict WHERE "end" > ?"#, arguments: [date]))
         }
-    }
-
-    private func mutateSchedule(_ id: String, _ change: (inout Reminder) -> Void) throws -> Reminder {
-        let stamp = now()
-        let updated = try database.pool.write { db in
-            guard var reminder = try Reminder.fetchOne(db, key: id) else { throw StoreError.notFound(id) }
-            change(&reminder)
-            reminder.updatedAt = stamp
-            try reminder.update(db)
-            return reminder
-        }
-        onChange()
-        return updated
     }
 }
