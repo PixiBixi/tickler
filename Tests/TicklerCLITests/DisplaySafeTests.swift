@@ -53,6 +53,44 @@ struct DisplaySafeTests {
         #expect(output.contains("lab\u{FFFD}el x"))
     }
 
+    @Test func statusLinesEscapeWhatTheToolsReturned() {
+        let bad = Self.hostile
+        let mr = MergeRequestStatus(
+            iid: 1, title: bad, state: bad, draft: false, pipeline: nil, pipelineURL: nil, approvalsRequired: 0, approvalsGiven: 0,
+            approvedBy: [], userHasApproved: false, userCanApprove: false, mergeStatus: bad, hasConflicts: false,
+            discussionsResolved: true, webURL: "u"
+        )
+        let ticket = TicketStatus(key: "OPS-1", summary: bad, status: bad, category: .toDo, assignee: bad)
+        let pr = PullRequestStatus(
+            number: 1, title: bad, state: bad, draft: false, reviewDecision: bad, checks: .init(passed: 0, failed: 0, pending: 0), url: "u"
+        )
+        let entries = [
+            LinkStatusJSON(kind: "gitlab", label: bad, url: "u", mergeRequest: mr),
+            LinkStatusJSON(kind: "jira", label: bad, url: "u", ticket: ticket),
+            LinkStatusJSON(kind: "github", label: bad, url: "u", pullRequest: pr),
+            LinkStatusJSON(kind: "jira", label: bad, url: "u", error: bad),
+            LinkStatusJSON(kind: "other", label: bad, url: "u"),
+        ]
+        for entry in entries {
+            let line = StatusCommand.line(entry)
+            #expect(!line.contains("\u{1B}") && !line.contains("\u{9B}") && !line.contains("\u{7}") && !line.contains("\n"))
+        }
+    }
+
+    @Test func completionCandidatesEscapeTheTitle() throws {
+        let date = try #require(StrictDate.parse("2026-10-02 09:00", calendar: CLIHarness.calendar))
+        let reminder = Reminder(
+            id: "abc234", title: "a\tb" + Self.hostile, notes: "", dueAt: date, originalDueAt: date, rescheduleCount: 0,
+            status: .open, sessionId: nil, cwd: nil, source: .human, externalRef: nil, notifiedAt: nil, doneAt: nil,
+            createdAt: date, updatedAt: date
+        )
+        for shell in ["zsh", "fish"] {
+            let candidate = IDCompletion.candidate(reminder, shell: shell)
+            #expect(!candidate.contains("\u{1B}") && !candidate.contains("\u{9B}") && !candidate.contains("\n"))
+        }
+        #expect(IDCompletion.candidate(reminder, shell: "fish").filter { $0 == "\t" }.count == 1)
+    }
+
     @Test func jsonOutputKeepsTheStoredTextUntouched() throws {
         let cli = CLIHarness()
         let added = cli.run("add", Self.hostile, "--at", "2026-10-02 09:00", "--json")

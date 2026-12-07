@@ -17,7 +17,8 @@ enum IDCompletion {
 
     /// zsh `_describe` reads "value:description", fish "value<TAB>description", bash takes the bare value.
     static func candidate(_ reminder: Reminder, shell: String?) -> String {
-        let description = "\(StrictDate.format(reminder.dueAt)) \(reminder.title)"
+        // displaySafeLine also turns tabs into spaces: fish splits the candidate on the first tab.
+        let description = "\(StrictDate.format(reminder.dueAt)) \(reminder.title.displaySafeLine)"
         switch shell {
         case "zsh": return "\(reminder.id):\(description.replacingOccurrences(of: ":", with: "\\:"))"
         case "fish": return "\(reminder.id)\t\(description)"

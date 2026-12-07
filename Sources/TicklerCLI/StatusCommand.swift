@@ -64,7 +64,12 @@ struct StatusCommand: TicklerSubcommand {
         return entry
     }
 
+    /// Filtered whole: every field but the counts is text from glab, jira or gh, or a stored label.
     static func line(_ entry: LinkStatusJSON) -> String {
+        unfilteredLine(entry).displaySafeLine
+    }
+
+    private static func unfilteredLine(_ entry: LinkStatusJSON) -> String {
         let head = "\(entry.label)"
         if let error = entry.error {
             return "\(head)  error: \(error)"
