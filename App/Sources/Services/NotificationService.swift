@@ -189,7 +189,7 @@ final class NotificationService: NSObject {
             content.threadIdentifier = "tickler"
             content.userInfo = ["reminderId": reminder.id]
             let request = UNNotificationRequest(
-                identifier: NotificationPlanner.conflictRequestId(reminderId: reminder.id, start: conflict.interval.start),
+                identifier: NotificationPlanner.conflictRequestId(for: reminder, start: conflict.interval.start),
                 content: content,
                 trigger: nil
             )

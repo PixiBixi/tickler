@@ -329,21 +329,39 @@ struct AutoRunNotificationTests {
 
     @Test func conflictBannerKeptWhileReminderOpen() {
         let item = reminder("conf01", at: "2026-10-02 14:00")
-        let id = NotificationPlanner.conflictRequestId(reminderId: "conf01", start: Fixture.now)
+        let id = NotificationPlanner.conflictRequestId(for: item, start: Fixture.now)
         #expect(NotificationPlanner.staleDelivered(deliveredIds: [id], reminders: [item]).isEmpty)
     }
 
     @Test func conflictBannerDroppedWhenReminderClosed() {
         var item = reminder("conf01", at: "2026-10-02 14:00")
         item.status = .done
-        let id = NotificationPlanner.conflictRequestId(reminderId: "conf01", start: Fixture.now)
+        let id = NotificationPlanner.conflictRequestId(for: item, start: Fixture.now)
         #expect(NotificationPlanner.staleDelivered(deliveredIds: [id], reminders: [item]) == [id])
         #expect(NotificationPlanner.staleDelivered(deliveredIds: [id], reminders: []) == [id])
     }
 
+    /// #98: the banner names the reminder's time, so a move makes it wrong.
+    @Test func conflictBannerDroppedWhenReminderMoves() {
+        var item = reminder("conf01", at: "2026-10-02 14:00")
+        let meeting = Fixture.date("2026-10-02 13:30")
+        let id = NotificationPlanner.conflictRequestId(for: item, start: meeting)
+        item.dueAt = Fixture.date("2026-10-02 16:00")
+        #expect(NotificationPlanner.staleDelivered(deliveredIds: [id], reminders: [item]) == [id])
+        #expect(NotificationPlanner.plan(reminders: [item], links: [:], pendingIds: [id], now: Fixture.now).remove.isEmpty)
+    }
+
+    /// #98: an id from before the reminder's time was in it cannot tell a move, so it goes.
+    @Test func legacyConflictBannerIsDropped() {
+        let item = reminder("conf01", at: "2026-10-02 14:00")
+        let legacy = "conf01@conflict@\(Int(Fixture.date("2026-10-02 13:30").timeIntervalSince1970))"
+        #expect(NotificationPlanner.staleDelivered(deliveredIds: [legacy], reminders: [item]) == [legacy])
+    }
+
     @Test func reminderIdParsesConflictId() {
-        let id = NotificationPlanner.conflictRequestId(reminderId: "conf01", start: Fixture.now)
-        #expect(id.hasPrefix("conf01@conflict@"))
+        let item = reminder("conf01", at: "2026-10-02 14:00")
+        let id = NotificationPlanner.conflictRequestId(for: item, start: Fixture.now)
+        #expect(id == "conf01@conflict@\(Int(Fixture.now.timeIntervalSince1970))@\(Int(item.dueAt.timeIntervalSince1970))")
         #expect(NotificationPlanner.reminderId(fromRequestId: id) == "conf01")
     }
 

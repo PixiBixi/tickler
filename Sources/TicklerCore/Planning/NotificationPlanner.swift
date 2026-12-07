@@ -133,9 +133,17 @@ public enum NotificationPlanner {
     private static let runMarker = "@run@"
     private static let conflictMarker = "@conflict@"
 
-    /// `<id>@conflict@<start epoch>`: the banner of a fixed reminder over a meeting, kept while its reminder is open.
-    public static func conflictRequestId(reminderId: String, start: Date) -> String {
-        "\(reminderId)\(conflictMarker)\(Int(start.timeIntervalSince1970))"
+    /// `<id>@conflict@<meeting start epoch>@<due epoch>`: the banner of a fixed reminder over a meeting, kept while
+    /// its reminder is open at the time the banner names (#98).
+    public static func conflictRequestId(for reminder: Reminder, start: Date) -> String {
+        "\(reminder.id)\(conflictMarker)\(Int(start.timeIntervalSince1970))@\(Int(reminder.dueAt.timeIntervalSince1970))"
+    }
+
+    /// An id without the due epoch, from an older version, cannot tell a move: it counts as stale.
+    private static func isCurrentConflict(_ requestId: String, open: [String: Reminder]) -> Bool {
+        let parts = requestId.split(separator: "@", omittingEmptySubsequences: false)
+        guard parts.count == 4, let reminder = open[String(parts[0])] else { return false }
+        return parts[3] == "\(Int(reminder.dueAt.timeIntervalSince1970))"
     }
 
     public static func isRunRequestId(_ requestId: String) -> Bool {
@@ -181,10 +189,13 @@ public enum NotificationPlanner {
     /// An edit of the text keeps the banner: it was shown already, and removing it would lose the notification.
     public static func staleDelivered(deliveredIds: [String], reminders: [Reminder]) -> [String] {
         let current = currentSlots(reminders)
-        let open = Set(reminders.filter { $0.status == .open }.map(\.id))
+        let open = Dictionary(reminders.filter { $0.status == .open }.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return deliveredIds.filter {
-            if $0.contains(runMarker) || $0.contains(conflictMarker) {
-                return !open.contains(reminderId(fromRequestId: $0))
+            if $0.contains(runMarker) {
+                return open[reminderId(fromRequestId: $0)] == nil
+            }
+            if $0.contains(conflictMarker) {
+                return !isCurrentConflict($0, open: open)
             }
             return !$0.hasPrefix(NotificationCategory.summaryIdentifier) && !$0.hasPrefix(NotificationCategory.announcementPrefix)
                 && !isCurrent($0, in: current)
