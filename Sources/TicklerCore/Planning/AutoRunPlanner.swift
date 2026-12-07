@@ -13,32 +13,39 @@ public enum AutoRunPlanner {
         return lastRun.state == .running || lastRun.forDueAt == reminder.dueAt
     }
 
+    /// #102: each run holds a thread for up to 30 minutes; after days with the app closed, every due run would start
+    /// together. The pass that follows a finished run starts the next ones.
+    public static let maxConcurrentRuns = 2
+
+    /// `running` holds the reminder ids of runs in progress, scheduled or manual: they fill slots and are not decided again.
     public static func decide(
         reminders: [Reminder],
         lastRuns: [String: AutoRun],
         terminalSessions: Set<String>,
         autoRunSessions: Set<String>,
+        running: Set<String> = [],
         now: Date
     ) -> [AutoRunDecision] {
         let candidates = reminders
-            .filter { isCandidate($0, lastRuns: lastRuns) && $0.dueAt <= now }
+            .filter { isCandidate($0, lastRuns: lastRuns) && $0.dueAt <= now && !running.contains($0.id) }
             .sorted { ($0.dueAt, $0.id) < ($1.dueAt, $1.id) }
+        var slots = maxConcurrentRuns - running.count
         var claimed = Set<String>()
         var decisions: [AutoRunDecision] = []
         for reminder in candidates {
-            guard let session = reminder.continuedSessionId else {
-                decisions.append(.start(reminder))
+            let session = reminder.continuedSessionId
+            if let session, autoRunSessions.contains(session) || claimed.contains(session) {
                 continue
             }
-            if autoRunSessions.contains(session) || claimed.contains(session) {
-                continue
-            }
-            if terminalSessions.contains(session) {
+            if let session, terminalSessions.contains(session) {
                 decisions.append(.skip(reminder))
-            } else {
+            } else if slots > 0 {
                 decisions.append(.start(reminder))
+                slots -= 1
             }
-            claimed.insert(session)
+            if let session {
+                claimed.insert(session)
+            }
         }
         return decisions
     }

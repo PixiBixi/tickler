@@ -150,7 +150,7 @@ tickler hook install
 }
 ```
 
-`due` is the planned time of a flexible reminder and the exact time of a fixed one; `notBefore` is the earliest time asked, `deadline` the latest start or null, `late` is true when no slot fits before the deadline. `trigger` is the awaited event; once it fires, `firedReason` says why (`MR !412 merged`) and the reminder is due at `firedAt`. `autoRun` is `read`, `write` or null; `fresh` is true when Resume, and an auto-run, start a new session in `cwd` instead of continuing `sessionId`; `lastRun` is null or `{state, verdict, headline, figures, nextStep, denials, startedAt, endedAt}`. Runs happen in Tickler.app only, never from the CLI. `read` runs only what your Claude Code allow rules already permit (`dontAsk`), so a broad allowlist widens it.
+`due` is the planned time of a flexible reminder and the exact time of a fixed one; `notBefore` is the earliest time asked, `deadline` the latest start or null, `late` is true when no slot fits before the deadline. `trigger` is the awaited event; once it fires, `firedReason` says why (`MR !412 merged`) and the reminder is due at `firedAt`. `autoRun` is `read`, `write` or null; `fresh` is true when Resume, and an auto-run, start a new session in `cwd` instead of continuing `sessionId`; `lastRun` is null or `{state, verdict, headline, figures, nextStep, denials, startedAt, endedAt}`. Runs happen in Tickler.app only, never from the CLI; at most two start on their own at a time, the others wait for one to end (Run now is not held back). `read` runs only what your Claude Code allow rules already permit (`dontAsk`), so a broad allowlist widens it.
 
 Link kinds: `gitlabMR`, `jira`, `grafana`, `slack`, `githubPR`, `other`.
 

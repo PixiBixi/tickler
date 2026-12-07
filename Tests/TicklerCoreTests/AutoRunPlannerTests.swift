@@ -112,6 +112,45 @@ struct AutoRunPlannerTests {
         #expect(decide([one, two]) == [.start(one), .start(two)])
     }
 
+    /// #102: after a weekend with the app closed, every due run would start at once.
+    @Test func startsAtMostTheCap() {
+        let reminders = ["a", "b", "c"].map { autoReminder($0, session: nil) }
+        #expect(AutoRunPlanner.maxConcurrentRuns == 2)
+        #expect(decide(reminders) == [.start(reminders[0]), .start(reminders[1])])
+    }
+
+    @Test func runningRunsTakeTheirSlots() {
+        let reminders = ["a", "b", "c"].map { autoReminder($0, session: nil) }
+        let decided = AutoRunPlanner.decide(
+            reminders: reminders, lastRuns: [:], terminalSessions: [], autoRunSessions: [], running: ["x"], now: Fixture.now
+        )
+        #expect(decided == [.start(reminders[0])])
+        let full = AutoRunPlanner.decide(
+            reminders: reminders, lastRuns: [:], terminalSessions: [], autoRunSessions: [], running: ["x", "y"], now: Fixture.now
+        )
+        #expect(full.isEmpty)
+    }
+
+    /// The reminder of a run in progress is never decided again, even before its run is reloaded.
+    @Test func aRunningReminderIsNotDecidedAgain() {
+        let reminders = ["a", "b"].map { autoReminder($0, session: nil) }
+        let decided = AutoRunPlanner.decide(
+            reminders: reminders, lastRuns: [:], terminalSessions: [], autoRunSessions: [], running: ["a"], now: Fixture.now
+        )
+        #expect(decided == [.start(reminders[1])])
+    }
+
+    /// A skip starts nothing: it is not held back by the cap.
+    @Test func skipsAreNotCapped() {
+        let busy = autoReminder("a", session: "s1")
+        let others = ["b", "c"].map { autoReminder($0, session: nil) }
+        let decided = AutoRunPlanner.decide(
+            reminders: [busy] + others, lastRuns: [:], terminalSessions: ["s1"], autoRunSessions: [], running: ["x", "y"],
+            now: Fixture.now
+        )
+        #expect(decided == [.skip(busy)])
+    }
+
     @Test func nextDueIgnoresRan() {
         let ran = autoReminder("a", at: "2026-10-01 11:00")
         let later = autoReminder("b", at: "2026-10-01 12:00")

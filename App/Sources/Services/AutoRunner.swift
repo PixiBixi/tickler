@@ -86,14 +86,9 @@ final class AutoRunner {
             lastRuns: model.lastRuns,
             terminalSessions: terminalSessions,
             autoRunSessions: runningSessions,
+            running: Set(running.keys),
             now: Date()
-        ).filter { running[reminder(of: $0).id] == nil }
-    }
-
-    private func reminder(of decision: AutoRunDecision) -> Reminder {
-        switch decision {
-        case let .start(reminder), let .skip(reminder): reminder
-        }
+        )
     }
 
     private func apply(_ decision: AutoRunDecision) {
