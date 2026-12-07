@@ -49,6 +49,10 @@ extension ReminderStore {
     }
 
     func markScheduleMigrated() throws {
-        try database.pool.write { db in try Self.setSetting(Self.migratedKey, "1", in: db) }
+        try database.pool.write { db in try Self.markScheduleMigrated(in: db) }
+    }
+
+    static func markScheduleMigrated(in db: Database) throws {
+        try setSetting(migratedKey, "1", in: db)
     }
 }

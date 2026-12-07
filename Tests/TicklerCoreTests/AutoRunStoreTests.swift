@@ -198,4 +198,27 @@ struct AutoRunStoreTests {
         #expect(finished[first.id]?.id == early.id)
         #expect(finished[other.id] == nil)
     }
+
+    /// #111: same answer as keeping the first row of the full history, ties on startedAt broken by rowid.
+    @Test func lastRunsMatchesTheFullHistory() throws {
+        let store = try Fixture.store()
+        let reminders = try (0 ..< 3).map { _ in try reminder(store) }
+        for created in reminders {
+            for step in 0 ..< 4 {
+                let at = Fixture.now.addingTimeInterval(Double(step / 2) * 600)
+                let run = try #require(try store.startRun(created.id, at: at))
+                try store.finishRun(run.id, success(), at: at)
+            }
+        }
+        let last = try store.lastRuns(for: reminders.map(\.id))
+        for created in reminders {
+            let expected = try store.database.pool.read { db in
+                try AutoRun.filter(Column("reminderId") == created.id)
+                    .order(Column("startedAt").desc, Column("rowid").desc).fetchOne(db)
+            }
+            #expect(last[created.id] == expected)
+        }
+        #expect(try store.lastRuns(for: []).isEmpty)
+        #expect(try store.lastRuns(for: [reminders[0].id])[reminders[1].id] == nil)
+    }
 }

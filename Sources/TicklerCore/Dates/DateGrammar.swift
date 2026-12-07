@@ -47,7 +47,7 @@ struct VocabularyGrammar: DateGrammar {
     func parse(_ input: String, now: Date, calendar: Calendar) -> Date? {
         var text = Self.normalize(input)
         guard !text.isEmpty else { return nil }
-        if let date = relative(text, now: now) {
+        if let date = relative(text, now: now, calendar: calendar) {
             return date
         }
         for (phrase, hour) in words.periods {
@@ -104,12 +104,8 @@ struct VocabularyGrammar: DateGrammar {
         let startOfToday = calendar.startOfDay(for: now)
         var day: Date
         if let monthDay = parts.monthDay {
-            var components = calendar.dateComponents([.year], from: now)
-            components.month = monthDay.month
-            components.day = monthDay.day
-            guard let candidate = calendar.date(from: components),
-                  calendar.component(.day, from: candidate) == monthDay.day else { return nil }
-            day = candidate < startOfToday ? calendar.date(byAdding: .year, value: 1, to: candidate)! : candidate
+            guard let candidate = Self.nextMonthDay(monthDay, from: startOfToday, calendar: calendar) else { return nil }
+            day = candidate
         } else if let weekday = parts.weekday {
             let ahead = (weekday - calendar.component(.weekday, from: now) + 7) % 7
             day = calendar.date(byAdding: .day, value: ahead == 0 ? 7 : ahead, to: startOfToday)!
@@ -125,7 +121,24 @@ struct VocabularyGrammar: DateGrammar {
         return result
     }
 
-    private func relative(_ text: String, now: Date) -> Date? {
+    /// First real occurrence of the month and day on or after `start`; February 29 skips to the next leap year (#92).
+    private static func nextMonthDay(_ monthDay: (month: Int, day: Int), from start: Date, calendar: Calendar) -> Date? {
+        let year = calendar.component(.year, from: start)
+        for candidateYear in year ... year + 8 {
+            var components = DateComponents(year: candidateYear, month: monthDay.month, day: monthDay.day)
+            components.calendar = calendar
+            if let candidate = calendar.date(from: components),
+               calendar.component(.day, from: candidate) == monthDay.day,
+               calendar.component(.month, from: candidate) == monthDay.month,
+               candidate >= start
+            {
+                return candidate
+            }
+        }
+        return nil
+    }
+
+    private func relative(_ text: String, now: Date, calendar: Calendar) -> Date? {
         let prefix = NSRegularExpression.escapedPattern(for: words.relativePrefix)
         let pattern = "^\(prefix) (\\d+) ?([a-z]+)(?: (\\d+) ?([a-z]*))?$"
         guard let regex = try? NSRegularExpression(pattern: pattern),
@@ -145,7 +158,8 @@ struct VocabularyGrammar: DateGrammar {
         } else if words.minuteUnits.contains(unit), group(3) == nil {
             seconds = Double(amount) * 60
         } else if words.dayUnits.contains(unit), group(3) == nil {
-            seconds = Double(amount) * 86400
+            // #92: calendar days keep the wall-clock time across a DST change.
+            return amount > 0 ? calendar.date(byAdding: .day, value: amount, to: now) : nil
         } else {
             return nil
         }

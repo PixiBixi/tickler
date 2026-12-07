@@ -19,6 +19,9 @@ public enum StoreError: Error, Equatable, CustomStringConvertible {
 
 /// Every read and write of reminders goes through here, from the CLI and from the app.
 public final class ReminderStore: Sendable {
+    /// Done reminders the app lists; `pruneScheduleLogs` keeps the last run of each.
+    public static let shownDoneLimit = 100
+
     public let database: TicklerDatabase
     let calendar: Calendar
     let now: @Sendable () -> Date
@@ -230,10 +233,14 @@ public final class ReminderStore: Sendable {
     }
 
     public func lastRuns(for ids: [String]) throws -> [String: AutoRun] {
-        let all = try database.pool.read { db in
-            try AutoRun.filter(ids.contains(Column("reminderId"))).order(Column("startedAt").desc, Column("rowid").desc).fetchAll(db)
+        // #111: the newest row per reminder is picked in SQL, so older outputs are never read.
+        let newest = """
+        rowid = (SELECT r.rowid FROM run r WHERE r.reminderId = run.reminderId ORDER BY r.startedAt DESC, r.rowid DESC LIMIT 1)
+        """
+        let latest = try database.pool.read { db in
+            try AutoRun.filter(ids.contains(Column("reminderId"))).filter(sql: newest).fetchAll(db)
         }
-        return Dictionary(all.map { ($0.reminderId, $0) }, uniquingKeysWith: { newest, _ in newest })
+        return Dictionary(uniqueKeysWithValues: latest.map { ($0.reminderId, $0) })
     }
 
     /// The newest run of each reminder that is not in progress.

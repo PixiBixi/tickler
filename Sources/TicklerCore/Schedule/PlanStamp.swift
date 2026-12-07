@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import GRDB
 
 /// What the last full-scope run left: the planner inputs it converged on and until when they plan the same way.
 /// Kept in the `setting` table so the app skips the replan the CLI just did.
@@ -67,7 +68,11 @@ extension ReminderStore {
 
     /// Posts nothing: the stamp is not a change other processes must react to.
     func setPlanStamp(_ stamp: PlanStamp) throws {
+        try database.pool.write { db in try Self.setPlanStamp(stamp, in: db) }
+    }
+
+    static func setPlanStamp(_ stamp: PlanStamp, in db: Database) throws {
         let json = try String(decoding: JSONEncoder().encode(stamp), as: UTF8.self)
-        try database.pool.write { db in try Self.setSetting(PlanStamp.key, json, in: db) }
+        try setSetting(PlanStamp.key, json, in: db)
     }
 }

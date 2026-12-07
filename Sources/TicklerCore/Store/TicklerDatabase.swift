@@ -46,6 +46,11 @@ public final class TicklerDatabase: Sendable {
                 table.add(column: "explicit", .boolean).notNull().defaults(to: true)
             }
         }
+        // #118: additive, a released CLI that does not know it still opens the file.
+        migrator.registerMigration("v8-schedule-log-index") { db in
+            try db.create(index: "scheduleConflict_on_end", on: "scheduleConflict", columns: ["end", "reminderId"])
+            try db.create(index: "run_on_reminderId_startedAt", on: "run", columns: ["reminderId", "startedAt"])
+        }
         return migrator
     }
 

@@ -5,11 +5,13 @@ public extension ReminderStore {
     /// One transaction. A row whose `dueAt` is not `from`, or that is no longer open, is skipped.
     /// `reason` nil writes the placement without a move row. `rescheduleCount` is never touched.
     /// `expecting` is the reminders the planner read: a row whose planning fields changed since is skipped.
+    /// `alongside` runs in the same transaction, so readers see it with the placements (#117).
     @discardableResult
     func place(
         _ placements: [Placement],
         expecting: [String: Reminder] = [:],
         reason: (Placement) -> MoveReason?,
+        alongside: (Database) throws -> Void = { _ in },
         at date: Date
     ) throws -> [ScheduleMove] {
         let (moves, wrote) = try database.pool.write { db in
@@ -26,6 +28,7 @@ public extension ReminderStore {
                 let move = ScheduleMove(reminderId: placement.reminderId, from: placement.from, to: placement.to, reason: why, at: date)
                 try inserted.append(move.inserted(db))
             }
+            try alongside(db)
             return (inserted, wrote)
         }
         if wrote {
@@ -131,10 +134,35 @@ public extension ReminderStore {
         }
     }
 
+    /// Deletes the schedule logs and runs older than `cutoff`, keeping what is still read: unseen moves, conflicts that
+    /// have not ended, a running run, and the last run of each open reminder or of those in the done list the app shows.
+    func pruneScheduleLogs(olderThan cutoff: Date) throws {
+        try database.pool.write { db in try Self.pruneScheduleLogs(olderThan: cutoff, in: db) }
+    }
+
+    static func pruneScheduleLogs(olderThan cutoff: Date, in db: Database) throws {
+        try db.execute(sql: "DELETE FROM scheduleMove WHERE seen = 1 AND at < ?", arguments: [cutoff])
+        try db.execute(sql: #"DELETE FROM scheduleConflict WHERE "end" < ?"#, arguments: [cutoff])
+        try db.execute(
+            sql: """
+            DELETE FROM run WHERE startedAt < :cutoff AND state != 'running' AND rowid NOT IN (
+                SELECT (SELECT r.rowid FROM run r WHERE r.reminderId = listed.id ORDER BY r.startedAt DESC, r.rowid DESC LIMIT 1)
+                FROM (
+                    SELECT id FROM reminder WHERE status = 'open'
+                    UNION
+                    SELECT id FROM (SELECT id FROM reminder WHERE status = 'done' ORDER BY doneAt DESC, createdAt LIMIT :shown)
+                ) AS listed
+                WHERE EXISTS (SELECT 1 FROM run r WHERE r.reminderId = listed.id)
+            )
+            """,
+            arguments: ["cutoff": cutoff, "shown": shownDoneLimit]
+        )
+    }
+
     /// Ids of reminders with a recorded conflict whose interval ends after `date`.
     func conflictedReminderIds(endingAfter date: Date) throws -> Set<String> {
         try database.pool.read { db in
-            try Set(String.fetchAll(db, sql: #"SELECT DISTINCT reminderId FROM scheduleConflict WHERE "end" > ?"#, arguments: [date]))
+            try Set(String.fetchAll(db, sql: #"SELECT reminderId FROM scheduleConflict WHERE "end" > ?"#, arguments: [date]))
         }
     }
 }

@@ -174,7 +174,7 @@ final class AppModel {
         guard let store else { return }
         do {
             let newOpen = try store.list(ReminderFilter(due: .all))
-            let newDone = try store.list(ReminderFilter(due: .all, status: .done, limit: 100))
+            let newDone = try store.list(ReminderFilter(due: .all, status: .done, limit: ReminderStore.shownDoneLimit))
             let ids = (newOpen + newDone).map(\.id)
             let newLinks = try store.links(for: ids)
             let newLastRuns = try store.lastRuns(for: ids)
