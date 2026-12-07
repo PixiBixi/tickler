@@ -32,14 +32,16 @@ public indirect enum OrderedJSON: Equatable, Sendable {
         return value
     }
 
+    /// #109: a duplicate key means its last occurrence, as JSON.parse and so Claude Code read it.
     public subscript(key: String) -> OrderedJSON? {
         guard case let .object(members) = self else { return nil }
-        return members.first { $0.key == key }?.value
+        return members.last { $0.key == key }?.value
     }
 
+    /// Edits the last occurrence of a duplicate key, the one Claude Code reads (#109).
     public func setting(_ key: String, to value: OrderedJSON) -> OrderedJSON {
         guard case var .object(members) = self else { return self }
-        if let index = members.firstIndex(where: { $0.key == key }) {
+        if let index = members.lastIndex(where: { $0.key == key }) {
             members[index].value = value
         } else {
             members.append(Member(key: key, value: value))
