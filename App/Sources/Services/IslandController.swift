@@ -8,7 +8,17 @@ final class IslandController {
     private static let width: CGFloat = 360
     private static let rowHeight: CGFloat = 32
 
+    /// What the pill shows; the view is rebuilt only when it changes.
+    private struct Shown: Equatable {
+        let reminder: Reminder
+        let others: Int
+        let topInset: CGFloat
+        let reviewLink: ReminderLink?
+    }
+
     private var panel: NSPanel?
+    private var hosting: NSHostingView<IslandView>?
+    private var shown: Shown?
     private var timer: Timer?
     /// Reminders clicked away, keyed by due date so a reschedule shows them again; kept in memory only.
     private var dismissed: Set<String> = []
@@ -56,23 +66,37 @@ final class IslandController {
         let reviewLink = (model.links[reminder.id] ?? [])
             .sorted { $0.position < $1.position }
             .first { $0.kind == .gitlabMR || $0.kind == .githubPR }
-        let view = IslandView(
-            reminder: reminder, others: others, topInset: notch, rowHeight: Self.rowHeight,
-            reviewLink: reviewLink, canResume: reminder.canResume
-        ) { action in
-            AppModel.shared.island.dismiss(reminder)
-            switch action {
-            case .reveal: AppModel.shared.reveal(reminder.id)
-            case let .openLink(link): AppModel.shared.open(link)
-            case .resume: AppModel.shared.resume(reminder)
-            }
-        }
         let panel = panel ?? makePanel()
-        panel.contentView = NSHostingView(rootView: view)
+        // #114: one hosting view, updated only when what it shows changes (canResume follows the reminder).
+        let content = Shown(reminder: reminder, others: others, topInset: notch, reviewLink: reviewLink)
+        if content != shown || hosting == nil {
+            let view = IslandView(
+                reminder: reminder, others: others, topInset: notch, rowHeight: Self.rowHeight,
+                reviewLink: reviewLink, canResume: reminder.canResume
+            ) { action in
+                AppModel.shared.island.dismiss(reminder)
+                switch action {
+                case .reveal: AppModel.shared.reveal(reminder.id)
+                case let .openLink(link): AppModel.shared.open(link)
+                case .resume: AppModel.shared.resume(reminder)
+                }
+            }
+            if let hosting {
+                hosting.rootView = view
+            } else {
+                let hosting = NSHostingView(rootView: view)
+                panel.contentView = hosting
+                self.hosting = hosting
+            }
+            shown = content
+        }
         let height = notch + Self.rowHeight
         // With a notch the pill starts at the screen top and reads as its extension; without, it sits under the menu bar.
         let top = notch > 0 ? screen.frame.maxY : screen.visibleFrame.maxY - 6
-        panel.setFrame(NSRect(x: screen.frame.midX - Self.width / 2, y: top - height, width: Self.width, height: height), display: true)
+        let frame = NSRect(x: screen.frame.midX - Self.width / 2, y: top - height, width: Self.width, height: height)
+        if panel.frame != frame {
+            panel.setFrame(frame, display: true)
+        }
         panel.orderFrontRegardless()
         self.panel = panel
     }

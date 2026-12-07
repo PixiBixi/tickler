@@ -14,7 +14,8 @@ struct IslandView: View {
 
     var body: some View {
         // A tap gesture rather than a Button: the inner buttons win over it, nested Buttons do not.
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        // #114: the text shows whole minutes, so the view redraws only when they change.
+        TimelineView(MinuteSchedule(due: reminder.dueAt)) { context in
             row(now: context.date)
         }
         .padding(.top, topInset)
@@ -33,7 +34,7 @@ struct IslandView: View {
     }
 
     private func row(now: Date) -> some View {
-        let minutes = Int((reminder.dueAt.timeIntervalSince(now) / 60).rounded(.up))
+        let minutes = IslandPlanner.minutesLeft(until: reminder.dueAt, now: now)
         return HStack(spacing: 8) {
             Image(systemName: "alarm")
                 .foregroundStyle(minutes > 0 ? Theme.accent : Theme.overdue)
@@ -85,4 +86,17 @@ enum IslandAction {
     case reveal
     case openLink(ReminderLink)
     case resume
+}
+
+/// Ticks at the instants the countdown text changes, never between them.
+private struct MinuteSchedule: TimelineSchedule {
+    let due: Date
+
+    func entries(from start: Date, mode _: Mode) -> some Sequence<Date> {
+        var next: Date? = start
+        return AnyIterator<Date> {
+            defer { next = next.flatMap { IslandPlanner.nextMinuteChange(until: due, after: $0) } }
+            return next
+        }
+    }
 }

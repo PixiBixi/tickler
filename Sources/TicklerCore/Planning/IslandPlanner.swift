@@ -37,4 +37,16 @@ public enum IslandPlanner {
             nextChange: (exits + entries.prefix(1)).min()
         )
     }
+
+    /// The countdown shown on the pill: whole minutes, rounded up; 0 or less reads "now".
+    public static func minutesLeft(until due: Date, now: Date) -> Int {
+        Int((due.timeIntervalSince(now) / 60).rounded(.up))
+    }
+
+    /// The next instant after `date` at which `minutesLeft` changes; nil once the due date has passed.
+    public static func nextMinuteChange(until due: Date, after date: Date) -> Date? {
+        let minutes = minutesLeft(until: due, now: date)
+        guard minutes > 0 else { return nil }
+        return due.addingTimeInterval(-TimeInterval(minutes - 1) * 60)
+    }
 }
