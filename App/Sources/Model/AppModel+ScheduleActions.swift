@@ -8,8 +8,9 @@ extension AppModel {
         let since = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: Date())) ?? Date()
         let moves = (try? store.moves(since: since, includeMigration: false)) ?? []
         // Moves come oldest first: the last one of a reminder wins.
-        unseenMoves = Dictionary(moves.filter { !$0.seen }.map { ($0.reminderId, $0) }, uniquingKeysWith: { _, last in last })
-        conflictedIds = (try? store.conflictedReminderIds(endingAfter: Date())) ?? []
+        let unseen = moves.filter { !$0.seen }.map { ($0.reminderId, $0) }
+        assignIfChanged(\.unseenMoves, Dictionary(unseen, uniquingKeysWith: { _, last in last }))
+        assignIfChanged(\.conflictedIds, (try? store.conflictedReminderIds(endingAfter: Date())) ?? [])
     }
 
     func currentSchedule() -> WorkSchedule {

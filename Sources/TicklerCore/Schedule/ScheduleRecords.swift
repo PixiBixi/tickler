@@ -13,7 +13,7 @@ public enum MoveReason: String, Codable, Sendable {
     case replanned
 }
 
-public struct ScheduleMove: Codable, Sendable, FetchableRecord, PersistableRecord {
+public struct ScheduleMove: Codable, Hashable, Sendable, FetchableRecord, PersistableRecord {
     public static let databaseTableName = "scheduleMove"
 
     public var id: Int64?
