@@ -95,7 +95,10 @@ struct EditCommand: TicklerSubcommand {
         let store = try context.openStore(options)
         let existing = try context.loadReminder(id, from: store)
         let schedule = try store.schedule()
-        let asked = try at.map { try context.parseScheduleDate($0, flag: "--at", dayTime: schedule.start) }
+        let holdsTime = (fixed ?? existing.fixed) || (autoRun.map { $0 != .off } ?? (existing.autoRun != nil))
+        let asked = try at.map {
+            try context.parseScheduleDate($0, flag: "--at", dayTime: schedule.start, startsNow: !holdsTime)
+        }
         let minutes = try duration.map { try context.parseDurationMinutes($0, schedule: schedule) }
         let latest = try parseDeadline(context, schedule: schedule)
         let newNotes = notes.map(context.readNotes)

@@ -44,6 +44,6 @@ struct SlotCommand: TicklerSubcommand {
         guard day.wholeMatch(of: /\d{4}-\d{2}-\d{2}/) != nil else {
             throw CLIError.usage("--day expects YYYY-MM-DD, got \"\(day)\"")
         }
-        return try context.parseScheduleDate(day, flag: "--day", dayTime: schedule.start).date
+        return try context.parseScheduleDate(day, flag: "--day", dayTime: schedule.start, startsNow: true).date
     }
 }

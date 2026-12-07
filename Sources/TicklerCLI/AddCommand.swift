@@ -52,7 +52,10 @@ struct AddCommand: TicklerSubcommand {
     func execute(_ context: CLIContext) throws {
         let trigger = when.flatMap(Trigger.init)
         let checkSchedule = try context.scheduleForChecks(options)
-        let asked = try at.map { try context.parseScheduleDate($0, flag: "--at", dayTime: checkSchedule.start) }
+        let holdsTime = fixed || autoRun != nil
+        let asked = try at.map {
+            try context.parseScheduleDate($0, flag: "--at", dayTime: checkSchedule.start, startsNow: !holdsTime)
+        }
         let minutes = try duration.map { try context.parseDurationMinutes($0, schedule: checkSchedule) }
         let latest = try deadline.map { try context.parseScheduleDate($0, flag: "--deadline", dayTime: checkSchedule.end).date }
         let noteText = notes.map(context.readNotes) ?? ""

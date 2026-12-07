@@ -86,8 +86,11 @@ public struct CLIContext: Sendable {
         return date
     }
 
-    /// "YYYY-MM-DD HH:MM", or a bare day that resolves to `dayTime` on that day. Never in the past.
-    func parseScheduleDate(_ value: String, flag: String, dayTime: TimeOfDay) throws -> (date: Date, hasTime: Bool) {
+    /// "YYYY-MM-DD HH:MM", or a bare day that resolves to `dayTime` on that day. Never in the past, except that a
+    /// `startsNow` bare today already past its `dayTime` means now (#93): a flexible start, unlike a pinned time or a deadline.
+    func parseScheduleDate(
+        _ value: String, flag: String, dayTime: TimeOfDay, startsNow: Bool = false
+    ) throws -> (date: Date, hasTime: Bool) {
         let trimmed = value.trimmingCharacters(in: .whitespaces)
         guard trimmed.wholeMatch(of: /\d{4}-\d{2}-\d{2}/) != nil else {
             return try (parseFutureDate(value, flag: flag), true)
@@ -98,7 +101,9 @@ public struct CLIContext: Sendable {
         guard midnight >= calendar.startOfDay(for: now()) else { throw CLIError.usage("\(flag) \"\(value)\" is in the past") }
         let minutes = min(max(dayTime.minutes, 0), 24 * 60 - 1)
         let date = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: midnight) ?? midnight
-        return (date, false)
+        guard date < now() else { return (date, false) }
+        guard startsNow else { throw CLIError.usage("\(flag) \"\(value)\" is in the past") }
+        return (now(), false)
     }
 
     /// The settings for a usage check made before the store is opened: a usage error must not create the database.

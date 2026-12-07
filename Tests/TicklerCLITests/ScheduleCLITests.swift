@@ -67,6 +67,21 @@ struct ScheduleCLITests {
         #expect(CLIHarness().run("add", "T", "--at", "2026-09-30").code == 2)
     }
 
+    @Test func bareTodayBeforeNowIsRefusedWhenItMustHoldItsTime() {
+        let cli = CLIHarness()
+        #expect(cli.run("add", "T", "--at", "2026-10-01", "--fixed").code == 2)
+        #expect(cli.run("add", "T", "--at", "2026-10-01", "--prompt", "go", "--auto-run", "read", "--cwd", "/work/x").code == 2)
+        #expect(cli.run("config", "set", "working-hours", "08:00-09:00").code == 0)
+        let late = cli.run("add", "T", "--deadline", "2026-10-01")
+        #expect(late.code == 2)
+        #expect(late.err.contains("is in the past"))
+    }
+
+    @Test func bareTodayBeforeNowStartsNowWhenFlexible() throws {
+        let object = try CLIHarness().run("add", "T", "--at", "2026-10-01", "--json").jsonObject()
+        #expect(object["due"] as? String == "2026-10-01 10:45")
+    }
+
     @Test func cannotUnfixAutoRunFromCLI() throws {
         let cli = CLIHarness()
         let id = try #require(cli.run(
