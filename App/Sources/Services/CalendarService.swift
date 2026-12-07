@@ -61,6 +61,14 @@ final class CalendarService {
         return granted
     }
 
+    /// #106: read at each sync, not only at launch and activation. Access revoked while the app stays in the background
+    /// otherwise reads as a deleted calendar, and the busy read is retried every minute.
+    func refreshAccess() {
+        if (EKEventStore.authorizationStatus(for: .event) == .fullAccess) != hasAccess {
+            loadCalendars()
+        }
+    }
+
     func loadCalendars() {
         hasAccess = EKEventStore.authorizationStatus(for: .event) == .fullAccess
         guard hasAccess else {
@@ -90,12 +98,14 @@ final class CalendarService {
     /// Nil when there is no access or none of the chosen calendars resolves: unknown, not "no meetings".
     /// The EventKit query runs on `CalendarSyncer`, off the main actor.
     func busyIntervals(calendarIds: [String], from start: Date, to end: Date) async -> [DateInterval]? {
+        refreshAccess()
         guard hasAccess else { return nil }
         return await syncer.busyIntervals(calendarIds: calendarIds, from: start, to: end)
     }
 
     /// #25: the EventKit and SQLite work runs on `CalendarSyncer`, only the status comes back to the main actor.
     func reconcile(store: ReminderStore, calendarId: String?) async {
+        refreshAccess()
         status = await syncer.reconcile(store: store, calendarId: calendarId, hasAccess: hasAccess)
     }
 }

@@ -278,6 +278,8 @@ final class AppModel {
 
     private func reconcileOnce(catchUp: Bool) async {
         guard let store else { return }
+        // #106: the busy read and the calendar sync below decide on the current authorization, not the launch one.
+        calendarSync.refreshAccess()
         // The decisions below are made on this snapshot; `open` may be reloaded while they await.
         await runScheduler(store: store)
         let snapshot = open
