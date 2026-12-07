@@ -227,7 +227,7 @@ final class AppModel {
         }
         requestReconcile()
         if !Set(open.filter(\.isWaiting).map(\.id)).isSubset(of: waitingBefore) {
-            triggerWatcher.check()
+            triggerWatcher.check(newWaiting: true)
         }
     }
 

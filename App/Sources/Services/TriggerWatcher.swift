@@ -5,10 +5,13 @@ import TicklerCore
 @MainActor
 final class TriggerWatcher {
     static let interval: TimeInterval = 300
+    /// A routine call this soon after a finished check is skipped.
+    static let recentCheck: TimeInterval = 30
 
     private var timer: Timer?
     private var checking = false
     private var pending = false
+    private var lastCompleted: Date?
     private var lastFailure: String?
 
     func start() {
@@ -18,12 +21,17 @@ final class TriggerWatcher {
         check()
     }
 
-    /// One check at a time: a slow glab must not stack fetches of the same links. A call during a run reruns it once after.
-    func check() {
+    /// One check at a time: a slow glab must not stack fetches of the same links. `newWaiting` (a reminder started
+    /// waiting) reruns once after a check in progress; a routine call (timer, wake) is covered by it, or by one that just ended.
+    func check(newWaiting: Bool = false) {
         let model = AppModel.shared
         guard !model.isDemo, let store = model.store else { return }
         if checking {
-            pending = true
+            pending = pending || newWaiting
+            return
+        }
+        // #103: on wake the overdue timer and the wake handler both call in; the second must not refetch everything.
+        if !newWaiting, let lastCompleted, Date().timeIntervalSince(lastCompleted) < Self.recentCheck {
             return
         }
         let waiting = model.open.filter(\.isWaiting)
@@ -52,6 +60,7 @@ final class TriggerWatcher {
                 }
             }
             checking = false
+            lastCompleted = Date()
             report(failure)
             if fired {
                 model.reload()
@@ -60,7 +69,7 @@ final class TriggerWatcher {
             }
             if pending {
                 pending = false
-                check()
+                check(newWaiting: true)
             }
         }
     }
