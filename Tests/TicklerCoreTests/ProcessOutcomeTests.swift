@@ -30,6 +30,27 @@ struct ProcessOutcomeTests {
         #expect(Date().timeIntervalSince(start) < ProcessOutcome.drainGrace + 3)
     }
 
+    /// `terminate()` already signals the group; a child ignoring SIGTERM is only stopped by the group SIGKILL.
+    @Test func aTimeoutStopsWhatTheToolStarted() throws {
+        let pidFile = FileManager.default.temporaryDirectory.appendingPathComponent("pid-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: pidFile) }
+        #expect(throws: LiveError.timedOut(tool: "sh", seconds: 1)) {
+            try ProcessOutcome.run(shell("(trap '' TERM; exec sleep 30) & echo $! > '\(pidFile.path)'; wait"), tool: "sh", timeout: 1)
+        }
+        let pid = try #require(Int32(String(contentsOf: pidFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
+        defer { kill(pid, SIGKILL) }
+        let deadline = Date().addingTimeInterval(3)
+        while kill(pid, 0) == 0, Date() < deadline {
+            usleep(50000)
+        }
+        #expect(kill(pid, 0) != 0, "the background child survived the timeout")
+    }
+
+    @Test func outputWrittenRightBeforeTheDeadlineIsReadWhole() throws {
+        let outcome = try ProcessOutcome.run(shell("sleep 1.5; (sleep 1; echo late) & echo early"), tool: "sh", timeout: 2)
+        #expect(String(decoding: outcome.output, as: UTF8.self) == "early\nlate\n")
+    }
+
     @Test func hungToolsLeaveTheCooperativePoolFree() async throws {
         let runner = DirectRunner(timeout: 10)
         let hung = (0 ..< ProcessInfo.processInfo.activeProcessorCount * 2).map { _ in
