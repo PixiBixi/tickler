@@ -3287,6 +3287,26 @@
         }
       }
     },
+    "Notifications could not be scheduled: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les notifications n'ont pas pu être programmées : %@"
+          }
+        }
+      }
+    },
+    "Planning stopped: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planification interrompue : %@"
+          }
+        }
+      }
+    },
     "Show in Finder": {
       "localizations": {
         "fr": {

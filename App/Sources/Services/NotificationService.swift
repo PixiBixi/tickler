@@ -1,6 +1,9 @@
 import AppKit
+import os
 import TicklerCore
 @preconcurrency import UserNotifications
+
+private let notificationLog = Logger(subsystem: "io.github.pixibixi.tickler", category: "notifications")
 
 /// Applies `NotificationPlanner` to UNUserNotificationCenter and routes notification actions back to the model.
 @MainActor
@@ -21,6 +24,7 @@ final class NotificationService: NSObject {
     }
 
     private let center = UNUserNotificationCenter.current()
+    @ObservationIgnored private var lastFailure: String?
     private(set) var authorized = false
     /// Banner style hides the actions after a few seconds; the window suggests switching to Alerts.
     private(set) var usesBanners = false
@@ -73,7 +77,7 @@ final class NotificationService: NSObject {
                 content: content(for: planned.reminder, category: planned.category),
                 trigger: trigger
             )
-            try? await center.add(request)
+            await add(request)
         }
         let delivered = await center.deliveredNotifications().map(\.request.identifier)
         center.removeDeliveredNotifications(withIdentifiers: NotificationPlanner.staleDelivered(
@@ -104,7 +108,7 @@ final class NotificationService: NSObject {
                 content: content(for: reminder, category: category),
                 trigger: nil
             )
-            try? await center.add(request)
+            await add(request)
         }
         if !summary.isEmpty {
             let content = UNMutableNotificationContent()
@@ -117,7 +121,7 @@ final class NotificationService: NSObject {
                 content: content,
                 trigger: nil
             )
-            try? await center.add(request)
+            await add(request)
         }
         return (individual + summary).map(\.id)
     }
@@ -141,7 +145,7 @@ final class NotificationService: NSObject {
                     content: content,
                     trigger: nil
                 )
-                try? await center.add(request)
+                await add(request)
             }
             return
         }
@@ -151,7 +155,7 @@ final class NotificationService: NSObject {
             identifier: "\(NotificationCategory.announcementPrefix)@batch-\(Int(Date().timeIntervalSince1970))", content: content,
             trigger: nil
         )
-        try? await center.add(request)
+        await add(request)
     }
 
     /// Posted right away when a background run ends or is skipped, under the run's own request id.
@@ -169,7 +173,7 @@ final class NotificationService: NSObject {
             content: content,
             trigger: nil
         )
-        try? await center.add(request)
+        await add(request)
     }
 
     /// One banner per new conflict, under its own id: the text names the reminder and the time, never the meeting.
@@ -189,8 +193,28 @@ final class NotificationService: NSObject {
                 content: content,
                 trigger: nil
             )
-            try? await center.add(request)
+            await add(request)
         }
+    }
+
+    /// #104: a refused request is logged and kept for AppModel to show once; the retry logic stays with the planner (#78).
+    private func add(_ request: UNNotificationRequest) async {
+        do {
+            try await center.add(request)
+        } catch {
+            recordFailure("schedule a notification", error)
+        }
+    }
+
+    func recordFailure(_ step: String, _ error: Error) {
+        notificationLog.error("Could not \(step, privacy: .public): \(String(describing: error), privacy: .public)")
+        lastFailure = error.localizedDescription
+    }
+
+    /// The last failure since the previous call.
+    func takeFailure() -> String? {
+        defer { lastFailure = nil }
+        return lastFailure
     }
 
     private static func truncated(_ title: String, limit: Int = 80) -> String {

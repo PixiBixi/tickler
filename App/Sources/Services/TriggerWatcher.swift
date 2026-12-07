@@ -12,7 +12,7 @@ final class TriggerWatcher {
     private var checking = false
     private var pending = false
     private var lastCompleted: Date?
-    private var lastFailure: String?
+    private var failures = FailureLatch()
 
     func start() {
         timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { _ in
@@ -76,9 +76,8 @@ final class TriggerWatcher {
 
     /// A failed write shows once, not at every check, until a check goes through without one.
     private func report(_ failure: String?) {
-        if let failure, failure != lastFailure {
-            AppModel.shared.showError(failure)
+        if let message = failures.pass(failure) {
+            AppModel.shared.showError(message)
         }
-        lastFailure = failure
     }
 }
