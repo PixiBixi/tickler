@@ -127,7 +127,7 @@ struct DurationChip: View {
     let reminder: Reminder
 
     var body: some View {
-        let limit = max(5, model.currentSchedule().workingMinutes)
+        let limit = model.currentSchedule().maxDurationMinutes
         Menu {
             ForEach(DurationPicker.choices(limit: limit, including: reminder.durationMinutes), id: \.self) { minutes in
                 Button { model.setDuration(reminder.id, minutes: minutes) } label: {

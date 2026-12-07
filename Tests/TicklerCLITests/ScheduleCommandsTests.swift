@@ -25,6 +25,23 @@ struct ScheduleCommandsTests {
         #expect(try cli.store().moves(since: .distantPast, includeMigration: true).isEmpty)
     }
 
+    @Test func defaultDurationLongerThanTheWorkingDayIsRefused() {
+        let cli = CLIHarness()
+        let result = cli.run("config", "set", "default-duration", "12h")
+        #expect(result.code == 2)
+        #expect(result.err.contains("default-duration is longer than the working day (10h)"))
+        #expect(cli.run("config", "set", "default-duration", "10h").code == 0)
+    }
+
+    @Test func shrinkingTheDayBelowTheDefaultDurationIsRefused() {
+        let cli = CLIHarness()
+        let hours = cli.run("config", "set", "working-hours", "09:00-09:10")
+        #expect(hours.code == 2)
+        #expect(hours.err.contains("shorter than default-duration (15m)"))
+        #expect(cli.run("config", "set", "lunch", "595m@09:30-19:30").code == 2)
+        #expect(cli.run("config").out.contains("working-hours 09:30-19:30"))
+    }
+
     @Test func configShowsDefaults() {
         let result = CLIHarness().run("config")
         #expect(result.code == 0)

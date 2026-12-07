@@ -11,7 +11,7 @@ struct ConfigCommand: ParsableCommand {
     )
 }
 
-private func durationText(_ minutes: Int) -> String {
+func durationText(_ minutes: Int) -> String {
     minutes % 60 == 0 ? "\(minutes / 60)h" : "\(minutes)m"
 }
 
@@ -68,12 +68,26 @@ struct ConfigSetCommand: TicklerSubcommand {
     func execute(_ context: CLIContext) throws {
         var schedule = try context.scheduleForChecks(options)
         try apply(to: &schedule)
+        try requireDefaultDurationFits(schedule)
         let store = try context.openStore(options)
         try store.setSchedule(schedule)
         context.notifyChange()
         let outcome = try context.runSchedule(store, cause: .settingsChanged, touched: nil)
         context.stdout.line("\(key) \(value)")
         try printSchedule(outcome, placed: nil, asked: nil, context: context, store: store)
+    }
+
+    /// Any change can break it: a shorter day or a longer lunch leaves a default no day can hold.
+    private func requireDefaultDurationFits(_ schedule: WorkSchedule) throws {
+        let limit = schedule.maxDurationMinutes
+        guard schedule.defaultDurationMinutes > limit else { return }
+        if key == "default-duration" {
+            throw CLIError.usage("default-duration is longer than the working day (\(durationText(limit)))")
+        }
+        let current = durationText(schedule.defaultDurationMinutes)
+        throw CLIError.usage(
+            "\(key) \"\(value)\" leaves a working day of \(durationText(limit)), shorter than default-duration (\(current))"
+        )
     }
 
     private func apply(to schedule: inout WorkSchedule) throws {

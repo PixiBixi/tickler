@@ -118,10 +118,8 @@ public struct CLIContext: Sendable {
         guard let minutes = WorkSchedule.parseDuration(value) else {
             throw CLIError.usage("--duration expects a positive number and a unit m or h (15m, 1h, 90m), got \"\(value)\"")
         }
-        guard minutes <= schedule.workingMinutes else {
-            let day = schedule.workingMinutes
-            let length = day % 60 == 0 ? "\(day / 60)h" : "\(day)m"
-            throw CLIError.usage("--duration is longer than the working day (\(length))")
+        guard minutes <= schedule.maxDurationMinutes else {
+            throw CLIError.usage("--duration is longer than the working day (\(durationText(schedule.maxDurationMinutes)))")
         }
         return minutes
     }

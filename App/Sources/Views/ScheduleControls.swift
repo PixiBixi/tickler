@@ -177,7 +177,7 @@ struct SavesSchedule: ViewModifier {
             lunch.minutes = min(lunch.minutes, room)
             result.lunch = room >= 5 ? lunch : nil
         }
-        result.defaultDurationMinutes = min(result.defaultDurationMinutes, max(5, result.workingMinutes))
+        result.defaultDurationMinutes = min(result.defaultDurationMinutes, result.maxDurationMinutes)
         return result
     }
 }
