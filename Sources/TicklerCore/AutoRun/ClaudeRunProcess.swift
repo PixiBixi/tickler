@@ -54,6 +54,17 @@ public final class ClaudeRunProcess: Sendable {
         Self.stop(process)
     }
 
+    /// SIGKILL to the whole group now, for an app about to quit: the delayed kill of `cancel()` would never run (#90).
+    public func forceStop() {
+        let process: Process? = state.withLock { state in
+            guard !state.finished else { return nil }
+            state.cancelled = true
+            return state.process
+        }
+        guard let process else { return }
+        kill(-process.processIdentifier, SIGKILL)
+    }
+
     /// `Process` starts the child as leader of its own group: signalling the group also stops what the login shell launched.
     private static func stop(_ process: Process) {
         let group = -process.processIdentifier

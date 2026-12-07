@@ -2,7 +2,10 @@ import AppKit
 import TicklerCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var terminationSignal: DispatchSourceSignal?
+
     func applicationDidFinishLaunching(_: Notification) {
+        terminationSignal = Self.quitOnSIGTERM()
         MainActor.assumeIsolated {
             AppModel.shared.preferences.applyAppearance()
             AppModel.shared.start()
@@ -15,6 +18,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DemoDriver.startIfRequested()
             #endif
         }
+    }
+
+    /// #90: `pkill` (as in `make dev`) sends SIGTERM, which kills the app without `applicationShouldTerminate`
+    /// and leaves its background runs going. Route it through a normal quit.
+    private static func quitOnSIGTERM() -> DispatchSourceSignal {
+        signal(SIGTERM, SIG_IGN)
+        let source = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        source.setEventHandler {
+            MainActor.assumeIsolated { NSApp.terminate(nil) }
+        }
+        source.resume()
+        return source
     }
 
     private static func launchedAtLogin() -> Bool {
@@ -42,5 +57,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {
         false
+    }
+
+    /// #90: a background `claude -p` must not outlive the app. Quit waits for `stopAll`, which is bounded.
+    func applicationShouldTerminate(_: NSApplication) -> NSApplication.TerminateReply {
+        MainActor.assumeIsolated {
+            let runner = AppModel.shared.autoRunner
+            // A second quit (SIGTERM again) while stopping waits for the first reply.
+            if runner.terminating {
+                return .terminateLater
+            }
+            guard !runner.running.isEmpty else { return .terminateNow }
+            Task { @MainActor in
+                await runner.stopAll()
+                NSApp.reply(toApplicationShouldTerminate: true)
+            }
+            return .terminateLater
+        }
     }
 }

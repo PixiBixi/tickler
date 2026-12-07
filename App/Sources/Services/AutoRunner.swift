@@ -23,6 +23,8 @@ final class AutoRunner {
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var reconciling = false
     @ObservationIgnored private var reconcileAgain = false
+    /// Set once the app starts quitting: no run starts, and a run that ends is recorded as interrupted.
+    @ObservationIgnored private(set) var terminating = false
 
     private var model: AppModel {
         AppModel.shared
@@ -40,6 +42,7 @@ final class AutoRunner {
 
     /// One pass at a time: two overlapping passes would record the same skip twice.
     func reconcile() {
+        guard !terminating else { return }
         guard !reconciling else {
             reconcileAgain = true
             return
@@ -104,7 +107,7 @@ final class AutoRunner {
     private func armTimer() {
         timer?.invalidate()
         timer = nil
-        guard let next = AutoRunPlanner.nextDue(reminders: model.open, lastRuns: model.lastRuns, now: Date()) else { return }
+        guard !terminating, let next = AutoRunPlanner.nextDue(reminders: model.open, lastRuns: model.lastRuns, now: Date()) else { return }
         let timer = Timer(fire: next.addingTimeInterval(0.5), interval: 0, repeats: false) { _ in
             Task { @MainActor in AppModel.shared.autoRunner.reconcile() }
         }
@@ -146,12 +149,30 @@ final class AutoRunner {
         running[reminderId]?.cancel()
     }
 
+    /// For the app quitting (#90): no child may outlive it. SIGTERM every run, let `finish` record them as interrupted,
+    /// then SIGKILL what is left and mark it in the store, since the app will not be there to see it exit.
+    func stopAll(grace: Duration = .seconds(3)) async {
+        terminating = true
+        timer?.invalidate()
+        timer = nil
+        guard !running.isEmpty else { return }
+        log.notice("Quitting: stopping \(self.running.count, privacy: .public) background runs")
+        running.values.forEach { $0.cancel() }
+        let deadline = ContinuousClock.now + grace
+        while !running.isEmpty, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        guard !running.isEmpty else { return }
+        running.values.forEach { $0.forceStop() }
+        write("mark the stopped runs interrupted") { try model.store?.interruptRunning(at: Date()) }
+    }
+
     // MARK: Running
 
     /// Reads the reminder again: the snapshot the decision was made on may be out of date.
     /// An automatic run is only reserved while the reminder is still due at the decided date (#76).
     private func launch(_ decided: Reminder, automatic: Bool) {
-        guard let store = model.store, running[decided.id] == nil,
+        guard !terminating, let store = model.store, running[decided.id] == nil,
               let reminder = try? store.get(decided.id), reminder.status == .open, reminder.autoRunMode != nil
         else { return }
         let key = reminder.continuedSessionId ?? reminder.id
@@ -189,6 +210,14 @@ final class AutoRunner {
         startTimes[reminder.id] = nil
         runningSessions = Set(sessionKeys.values)
         guard let store = model.store else { return }
+        // #90: stopped by the quit, not by the user. Recorded like the launch-time cleanup, left unnotified so the
+        // reminder still notifies, and nothing new starts.
+        if terminating {
+            write("record the interrupted run") {
+                try store.finishRun(run.id, RunResult(state: .failed, error: "Interrupted"), at: Date())
+            }
+            return
+        }
         if write("finish the run", { try store.finishRun(run.id, result, at: Date()) }) == true {
             // The reminder as it was when the run started: a reschedule meanwhile keeps its own notification.
             var asRun = reminder
