@@ -22,16 +22,18 @@ public enum TriggerEvaluator {
     }
 
     /// Why this status satisfies the trigger, nil when it does not.
+    /// The reason is the resume message sent to Claude: numbers and keys come from the validated link, never from
+    /// the response (#110).
     static func reason(_ trigger: Trigger, _ status: LiveStatus, link: ReminderLink) -> String? {
-        switch status {
-        case let .mergeRequest(mr): mergeRequestReason(trigger, mr)
-        case let .pullRequest(pr): pullRequestReason(trigger, pr)
-        case let .ticket(ticket): ticketReason(trigger, ticket, link: link)
+        switch (status, LiveTarget(link: link)) {
+        case let (.mergeRequest(mr), .gitlabMR(_, _, iid)?): mergeRequestReason(trigger, mr, name: "MR !\(iid)")
+        case let (.pullRequest(pr), .githubPR(_, _, number)?): pullRequestReason(trigger, pr, name: "PR #\(number)")
+        case let (.ticket(ticket), .jira(_, key)?): ticketReason(trigger, ticket, key: key)
+        default: nil
         }
     }
 
-    private static func mergeRequestReason(_ trigger: Trigger, _ mr: MergeRequestStatus) -> String? {
-        let name = "MR !\(mr.iid)"
+    private static func mergeRequestReason(_ trigger: Trigger, _ mr: MergeRequestStatus, name: String) -> String? {
         if mr.state == "merged" {
             return "\(name) merged"
         }
@@ -58,8 +60,7 @@ public enum TriggerEvaluator {
         return rulesMet && mr.approvalsGiven >= 1
     }
 
-    private static func pullRequestReason(_ trigger: Trigger, _ pr: PullRequestStatus) -> String? {
-        let name = "PR #\(pr.number)"
+    private static func pullRequestReason(_ trigger: Trigger, _ pr: PullRequestStatus, name: String) -> String? {
         if pr.state == "MERGED" {
             return "\(name) merged"
         }
@@ -75,14 +76,12 @@ public enum TriggerEvaluator {
         }
     }
 
-    private static func ticketReason(_ trigger: Trigger, _ ticket: TicketStatus, link: ReminderLink) -> String? {
-        // The reason is the resume message sent to Claude: the key comes from the validated link, never from the response.
-        guard case let .jira(key)? = LiveTarget(link: link) else { return nil }
+    private static func ticketReason(_ trigger: Trigger, _ ticket: TicketStatus, key: String) -> String? {
         switch trigger {
-        case .jiraDone: return ticket.category == .done ? "\(key) is done" : nil
+        case .jiraDone: ticket.category == .done ? "\(key) is done" : nil
         case let .jiraStatus(name):
-            return ticket.status.caseInsensitiveCompare(name) == .orderedSame ? "\(key) is \(name)" : nil
-        case .merged, .pipelineGreen, .pipelineFailed, .approved: return nil
+            ticket.status.caseInsensitiveCompare(name) == .orderedSame ? "\(key) is \(name)" : nil
+        case .merged, .pipelineGreen, .pipelineFailed, .approved: nil
         }
     }
 }

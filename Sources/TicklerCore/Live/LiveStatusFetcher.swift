@@ -20,14 +20,29 @@ public struct LoginShellRunner: CommandRunning {
     let shell: String
     let timeout: TimeInterval
 
-    public init(shell: String = ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/zsh", timeout: TimeInterval = 60) {
+    public init(shell: String = LoginShellRunner.posixShell(ProcessInfo.processInfo.environment["SHELL"]), timeout: TimeInterval = 60) {
         self.shell = shell
         self.timeout = timeout
     }
 
-    static func command(shell: String, tool: String, arguments: [String]) -> [String] {
-        [shell, "-lic", #"exec "$0" "$@""#, tool] + arguments
+    /// #108: the script is POSIX (`exec "$0" "$@"`), which fish or nu reject: those users get zsh, the macOS default.
+    public static func posixShell(_ shell: String?) -> String {
+        let posix: Set = ["sh", "bash", "zsh", "ksh", "dash"]
+        guard let shell, shell.hasPrefix("/"), posix.contains(URL(fileURLWithPath: shell).lastPathComponent) else { return "/bin/zsh" }
+        return shell
     }
+
+    static func command(shell: String, tool: String, arguments: [String]) -> [String] {
+        guard tool == "glab", let host = GitLabHosts.targetHost(arguments) else {
+            return [shell, "-lic", #"exec "$0" "$@""#, tool] + arguments
+        }
+        return [shell, "-lic", tokenGuard, tool, host] + arguments
+    }
+
+    /// GitLabHosts.environment, checked after the profile ran: it may export a GitLab token the app never saw.
+    static let tokenGuard = #"h=$1; shift; d=${GITLAB_HOST:-${GITLAB_URI:-${GL_HOST:-gitlab.com}}}; d=${d#*://}; d=${d%%/*}; "#
+        + #"d=$(printf %s "$d" | tr '[:upper:]' '[:lower:]'); "#
+        + #"[ "$d" = "$h" ] || unset GITLAB_TOKEN GITLAB_ACCESS_TOKEN OAUTH_TOKEN; exec "$0" "$@""#
 
     public func run(_ tool: String, _ arguments: [String]) async throws -> Data {
         try await run(tool, arguments, timeout: timeout)
@@ -60,13 +75,18 @@ public struct LiveStatusFetcher: Sendable {
     /// Status reads answer in about 1.5 s: past this, a call has stalled (network, VPN) and is tried once more.
     let readTimeout: TimeInterval
 
+    /// The server jira asks whatever the link says: a Jira link to another host is refused. Nil checks nothing.
+    let jiraHost: String?
+
     public init(
         runner: CommandRunning = LoginShellRunner(),
         gitlabHosts: Set<String> = GitLabHosts.current(),
+        jiraHost: String? = JiraServer.current(),
         readTimeout: TimeInterval = 15
     ) {
         self.runner = runner
         self.gitlabHosts = gitlabHosts
+        self.jiraHost = jiraHost
         self.readTimeout = readTimeout
     }
 
@@ -78,7 +98,10 @@ public struct LiveStatusFetcher: Sendable {
             async let request = read("glab", ["api", "--hostname", host, path])
             async let approvals = read("glab", ["api", "--hostname", host, path + "/approvals"])
             return try await .mergeRequest(LiveStatusParser.mergeRequest(mr: request, approvals: approvals))
-        case let .jira(key):
+        case let .jira(host, key):
+            if let jiraHost, host != jiraHost {
+                throw LiveError.otherJiraServer(host)
+            }
             return try await .ticket(LiveStatusParser.ticket(read("jira", ["issue", "view", key, "--raw"])))
         case let .githubPR(owner, repo, number):
             let data = try await read("gh", [
@@ -133,9 +156,11 @@ public struct LiveStatusFetcher: Sendable {
 /// Runs tools with the caller's own environment: right for the CLI, which already runs in the user's shell.
 public struct DirectRunner: CommandRunning {
     let timeout: TimeInterval
+    let environment: [String: String]
 
-    public init(timeout: TimeInterval = 60) {
+    public init(timeout: TimeInterval = 60, environment: [String: String] = ProcessInfo.processInfo.environment) {
         self.timeout = timeout
+        self.environment = environment
     }
 
     public func run(_ tool: String, _ arguments: [String]) async throws -> Data {
@@ -143,10 +168,12 @@ public struct DirectRunner: CommandRunning {
     }
 
     public func run(_ tool: String, _ arguments: [String], timeout: TimeInterval) async throws -> Data {
+        let environment = GitLabHosts.environment(environment, tool: tool, arguments: arguments)
         let result = try await ProcessOutcome.runDetached(tool: tool, timeout: timeout) {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
             process.arguments = [tool] + arguments
+            process.environment = environment
             return process
         }
         if result.status == 127 {
@@ -220,7 +247,7 @@ public struct AppToolRunner: CommandRunning {
             var environment = ProcessInfo.processInfo.environment
             environment["PATH"] = searchPath.joined(separator: ":")
             environment.merge(extra) { _, new in new }
-            process.environment = environment
+            process.environment = GitLabHosts.environment(environment, tool: tool, arguments: arguments)
             return process
         }
         guard result.status == 0 else {

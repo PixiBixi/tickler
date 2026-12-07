@@ -27,7 +27,11 @@ struct StatusCommand: TicklerSubcommand {
         let store = try context.openStore(options)
         _ = try context.loadReminder(id, from: store)
         let links = try store.links(for: id).filter { LiveTarget(link: $0) != nil }
-        let fetcher = LiveStatusFetcher(runner: context.liveRunner, gitlabHosts: GitLabHosts.current(environment: context.environment))
+        let fetcher = LiveStatusFetcher(
+            runner: context.liveRunner,
+            gitlabHosts: GitLabHosts.current(environment: context.environment),
+            jiraHost: JiraServer.current(environment: context.environment)
+        )
         let results = waitFor {
             await withTaskGroup(of: (Int, LinkStatusJSON).self) { group in
                 for (index, link) in links.enumerated() {
@@ -64,7 +68,12 @@ struct StatusCommand: TicklerSubcommand {
         return entry
     }
 
+    /// Filtered whole: every field but the counts is text from glab, jira or gh, or a stored label.
     static func line(_ entry: LinkStatusJSON) -> String {
+        unfilteredLine(entry).displaySafeLine
+    }
+
+    private static func unfilteredLine(_ entry: LinkStatusJSON) -> String {
         let head = "\(entry.label)"
         if let error = entry.error {
             return "\(head)  error: \(error)"

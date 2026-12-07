@@ -24,6 +24,32 @@ struct ToolCheckTests {
         #expect(ToolCheck.locate(.jira, in: search) == nil)
     }
 
+    private func fakeBrew(_ body: String) throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("brew-\(UUID().uuidString)")
+        try "#!/bin/sh\n\(body)\n".write(to: url, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        return url
+    }
+
+    @Test func installReturnsTheLastLinesOrTheError() async throws {
+        let ok = try fakeBrew("echo one; echo two; echo three; echo four")
+        let failing = try fakeBrew("echo progress; echo 'Error: no formula' >&2; exit 1")
+        defer { try? FileManager.default.removeItem(at: ok) }
+        defer { try? FileManager.default.removeItem(at: failing) }
+        #expect(try await ToolCheck.install([.gh], brew: ok) == "two\nthree\nfour")
+        await #expect(throws: LiveError.failed(tool: "brew", message: "Error: no formula")) {
+            try await ToolCheck.install([.gh], brew: failing)
+        }
+    }
+
+    @Test func installStopsABrewThatNeverReturns() async throws {
+        let hung = try fakeBrew("exec sleep 10")
+        defer { try? FileManager.default.removeItem(at: hung) }
+        await #expect(throws: LiveError.timedOut(tool: "brew", seconds: 0.5)) {
+            try await ToolCheck.install([.gh], brew: hung, timeout: 0.5)
+        }
+    }
+
     @Test func onlyJiraNeedsTheShell() {
         #expect(AppToolRunner.needsShell("jira"))
         #expect(!AppToolRunner.needsShell("glab"))
@@ -36,7 +62,7 @@ struct ToolCheckTests {
 
     @Test func eachTargetNamesItsTool() {
         #expect(LiveTarget.gitlabMR(host: "gitlab.com", project: "a/b", iid: 1).tool == .glab)
-        #expect(LiveTarget.jira(key: "OPS-1").tool == .jira)
+        #expect(LiveTarget.jira(host: "acme.atlassian.net", key: "OPS-1").tool == .jira)
         #expect(LiveTarget.githubPR(owner: "o", repo: "r", number: 1).tool == .gh)
     }
 

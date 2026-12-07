@@ -74,4 +74,10 @@ struct OrderedJSONTests {
         #expect(value.removing("a").printed() == "{\n  \"b\": 2\n}")
         #expect(OrderedJSON.array([]).setting("a", to: .null) == .array([]))
     }
+
+    @Test func aDuplicateKeyReadsAndEditsTheLastOneLikeClaudeCode() throws {
+        let value = try OrderedJSON.parse(#"{"hooks": 1, "b": 2, "hooks": 3}"#)
+        #expect(value["hooks"] == .number("3"))
+        #expect(value.setting("hooks", to: .null).printed() == "{\n  \"hooks\": 1,\n  \"b\": 2,\n  \"hooks\": null\n}")
+    }
 }

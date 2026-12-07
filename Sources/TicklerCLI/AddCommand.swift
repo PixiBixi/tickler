@@ -64,8 +64,7 @@ struct AddCommand: TicklerSubcommand {
         let noteText = notes.map(context.readNotes) ?? ""
         if let trigger {
             try requireSupportedLink(
-                trigger, LinkExtractor.links(reminderId: "", notes: noteText, explicit: links),
-                gitlabHosts: GitLabHosts.current(environment: context.environment)
+                trigger, LinkExtractor.links(reminderId: "", notes: noteText, explicit: links), environment: context.environment
             )
         }
         let envSession = context.environment["CLAUDE_CODE_SESSION_ID"].flatMap { $0.isEmpty ? nil : $0 }
@@ -100,7 +99,7 @@ struct AddCommand: TicklerSubcommand {
 
 /// A trigger needs links it can watch: refused up front rather than waiting forever. The check is the one the
 /// watcher runs (`LiveTarget`), and a trigger waits for every link of a supported kind, so one it cannot query is refused too.
-func requireSupportedLink(_ trigger: Trigger, _ links: [ReminderLink], gitlabHosts: Set<String>) throws {
+func requireSupportedLink(_ trigger: Trigger, _ links: [ReminderLink], environment: [String: String]) throws {
     let candidates = links.filter { trigger.supports($0.kind) }
     guard !candidates.isEmpty else {
         let kinds = trigger.supports(.jira) ? "a Jira issue" : "a GitLab merge request or a GitHub pull request"
@@ -109,7 +108,16 @@ func requireSupportedLink(_ trigger: Trigger, _ links: [ReminderLink], gitlabHos
     if let unwatchable = candidates.first(where: { LiveTarget(link: $0) == nil }) {
         throw CLIError.usage("--when \(trigger.rawValue) cannot watch \(unwatchable.url): not a link Tickler can query")
     }
-    for case let .gitlabMR(host, _, _)? in candidates.map(LiveTarget.init(link:)) where !gitlabHosts.contains(host) {
-        throw CLIError.usage("--when \(trigger.rawValue): \(LiveError.unknownHost(host))")
+    let gitlabHosts = GitLabHosts.current(environment: environment)
+    let jiraHost = JiraServer.current(environment: environment)
+    for target in candidates.compactMap(LiveTarget.init(link:)) {
+        switch target {
+        case let .gitlabMR(host, _, _) where !gitlabHosts.contains(host):
+            throw CLIError.usage("--when \(trigger.rawValue): \(LiveError.unknownHost(host))")
+        case let .jira(host, _) where jiraHost.map { $0 != host } ?? false:
+            throw CLIError.usage("--when \(trigger.rawValue): \(LiveError.otherJiraServer(host))")
+        default:
+            continue
+        }
     }
 }

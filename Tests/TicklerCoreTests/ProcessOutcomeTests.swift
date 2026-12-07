@@ -3,31 +3,55 @@ import Testing
 @testable import TicklerCore
 
 struct ProcessOutcomeTests {
-    private func shell(_ script: String) -> Process {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", script]
-        return process
+    /// On a GCD thread: a blocking run on the cooperative pool stalls every other test for its whole duration.
+    private func run(_ script: String, timeout: TimeInterval) async throws -> ProcessOutcome {
+        try await ProcessOutcome.runDetached(tool: "sh", timeout: timeout) {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/bin/sh")
+            process.arguments = ["-c", script]
+            return process
+        }
     }
 
-    @Test func readsBothOutputs() throws {
-        let outcome = try ProcessOutcome.run(shell("echo out; echo err >&2; exit 3"), tool: "sh", timeout: 10)
+    @Test func readsBothOutputs() async throws {
+        let outcome = try await run("echo out; echo err >&2; exit 3", timeout: 10)
         #expect(outcome.status == 3)
         #expect(String(decoding: outcome.output, as: UTF8.self) == "out\n")
         #expect(String(decoding: outcome.errors, as: UTF8.self) == "err\n")
     }
 
-    @Test func readsAnOutputLargerThanThePipeBuffer() throws {
-        let outcome = try ProcessOutcome.run(shell("head -c 300000 /dev/zero; head -c 300000 /dev/zero >&2"), tool: "sh", timeout: 10)
+    @Test func readsAnOutputLargerThanThePipeBuffer() async throws {
+        let outcome = try await run("head -c 300000 /dev/zero; head -c 300000 /dev/zero >&2", timeout: 10)
         #expect(outcome.output.count == 300_000)
         #expect(outcome.errors.count == 300_000)
     }
 
-    @Test func returnsWhenAChildKeepsThePipeOpen() throws {
+    @Test func returnsWhenAChildKeepsThePipeOpen() async throws {
         let start = Date()
-        let outcome = try ProcessOutcome.run(shell("sleep 8 & echo done"), tool: "sh", timeout: 20)
+        let outcome = try await run("sleep 8 & echo done", timeout: 20)
         #expect(String(decoding: outcome.output, as: UTF8.self) == "done\n")
         #expect(Date().timeIntervalSince(start) < ProcessOutcome.drainGrace + 3)
+    }
+
+    /// `terminate()` already signals the group; a child ignoring SIGTERM is only stopped by the group SIGKILL.
+    @Test func aTimeoutStopsWhatTheToolStarted() async throws {
+        let pidFile = FileManager.default.temporaryDirectory.appendingPathComponent("pid-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: pidFile) }
+        await #expect(throws: LiveError.timedOut(tool: "sh", seconds: 1)) {
+            try await run("(trap '' TERM; exec sleep 30) & echo $! > '\(pidFile.path)'; wait", timeout: 1)
+        }
+        let pid = try #require(Int32(String(contentsOf: pidFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
+        defer { kill(pid, SIGKILL) }
+        let deadline = Date().addingTimeInterval(3)
+        while kill(pid, 0) == 0, Date() < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(kill(pid, 0) != 0, "the background child survived the timeout")
+    }
+
+    @Test func outputWrittenRightBeforeTheDeadlineIsReadWhole() async throws {
+        let outcome = try await run("sleep 1.5; (sleep 1; echo late) & echo early", timeout: 2)
+        #expect(String(decoding: outcome.output, as: UTF8.self) == "early\nlate\n")
     }
 
     @Test func hungToolsLeaveTheCooperativePoolFree() async throws {
@@ -50,9 +74,17 @@ struct ProcessOutcomeTests {
         }
     }
 
-    @Test func terminalCommandTimesOutAsAResumeError() {
-        #expect(throws: ResumeError.terminal("sleep: timed out after 0.5 s")) {
-            try WezTermDriver.execute(URL(fileURLWithPath: "/bin/sleep"), ["5"], timeout: 0.5)
+    @Test func terminalCommandTimesOutAsAResumeError() async {
+        let error = await withCheckedContinuation { continuation in
+            DispatchQueue.global().async {
+                do {
+                    try WezTermDriver.execute(URL(fileURLWithPath: "/bin/sleep"), ["5"], timeout: 0.5)
+                    continuation.resume(returning: ResumeError?.none)
+                } catch {
+                    continuation.resume(returning: error as? ResumeError)
+                }
+            }
         }
+        #expect(error == ResumeError.terminal("sleep: timed out after 0.5 s"))
     }
 }

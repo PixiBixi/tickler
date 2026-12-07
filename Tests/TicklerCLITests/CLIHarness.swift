@@ -29,7 +29,8 @@ struct CLIHarness {
 
     var database = FileManager.default.temporaryDirectory
         .appendingPathComponent("tickler-cli-\(UUID().uuidString)/tickler.sqlite").path
-    var environment: [String: String] = [:]
+    /// No jira config: a Jira link is then checked against no server, whatever the machine running the tests has.
+    var environment: [String: String] = ["JIRA_CONFIG_FILE": "/nonexistent/tickler-tests/jira.yml"]
     var stdin = ""
     var fetchApple: @Sendable (String) throws -> Data = { _ in Data("[]".utf8) }
     var liveRunner: CommandRunning = StubRunner(responses: [:])
