@@ -278,6 +278,15 @@ struct LiveStatusFetcherTests {
         #expect(command == ["/bin/zsh", "-lic", #"exec "$0" "$@""#, "jira", "issue", "view", "OPS-1; rm -rf ~"])
     }
 
+    @Test func loginShellFallsBackToZshUnderANonPOSIXShell() {
+        #expect(LoginShellRunner.posixShell("/opt/homebrew/bin/fish") == "/bin/zsh")
+        #expect(LoginShellRunner.posixShell("/opt/homebrew/bin/nu") == "/bin/zsh")
+        #expect(LoginShellRunner.posixShell(nil) == "/bin/zsh")
+        #expect(LoginShellRunner.posixShell("") == "/bin/zsh")
+        #expect(LoginShellRunner.posixShell("/bin/bash") == "/bin/bash")
+        #expect(LoginShellRunner.posixShell("/opt/homebrew/bin/zsh") == "/opt/homebrew/bin/zsh")
+    }
+
     @Test func appRunnerHandsTheToolItsExtraEnvironment() async throws {
         let runner = AppToolRunner { tool in tool == "env" ? ["TICKLER_PROBE": "token-value"] : [:] }
         let output = try await String(decoding: runner.run("env", []), as: UTF8.self)

@@ -20,9 +20,16 @@ public struct LoginShellRunner: CommandRunning {
     let shell: String
     let timeout: TimeInterval
 
-    public init(shell: String = ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/zsh", timeout: TimeInterval = 60) {
+    public init(shell: String = LoginShellRunner.posixShell(ProcessInfo.processInfo.environment["SHELL"]), timeout: TimeInterval = 60) {
         self.shell = shell
         self.timeout = timeout
+    }
+
+    /// #108: the script is POSIX (`exec "$0" "$@"`), which fish or nu reject: those users get zsh, the macOS default.
+    public static func posixShell(_ shell: String?) -> String {
+        let posix: Set = ["sh", "bash", "zsh", "ksh", "dash"]
+        guard let shell, shell.hasPrefix("/"), posix.contains(URL(fileURLWithPath: shell).lastPathComponent) else { return "/bin/zsh" }
+        return shell
     }
 
     static func command(shell: String, tool: String, arguments: [String]) -> [String] {
