@@ -237,9 +237,14 @@ public final class ReminderStore: Sendable {
     }
 
     /// Opens a run for the reminder as it is now; nil when one is already running or the reminder is gone.
-    public func startRun(_ reminderId: String, at date: Date) throws -> AutoRun? {
+    /// An automatic run passes the due date it was decided on: nil unless the reminder is still open, auto-run
+    /// and due then, checked in the reserving write so a snooze meanwhile is never run early (#76).
+    public func startRun(_ reminderId: String, at date: Date, expectingDueAt expected: Date? = nil) throws -> AutoRun? {
         let run = try database.pool.write { db -> AutoRun? in
             guard let reminder = try Reminder.fetchOne(db, key: reminderId) else { throw StoreError.notFound(reminderId) }
+            if let expected, reminder.status != .open || reminder.autoRun == nil || reminder.dueAt != expected {
+                return nil
+            }
             let running = try AutoRun
                 .filter(Column("reminderId") == reminderId && Column("state") == AutoRun.State.running.rawValue)
                 .fetchCount(db)
