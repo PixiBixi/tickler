@@ -95,3 +95,44 @@ struct StrictDateTests {
         #expect(StrictDate.parse(value, calendar: Fixture.calendar) == nil)
     }
 }
+
+/// #92: wall-clock time across DST and real February 29.
+struct DateGrammarCalendarTests {
+    func parse(_ input: String, now: String, locale: String = "fr") -> String? {
+        let calendar = Fixture.calendar
+        return DateParser(preferred: locale).parse(input, now: Fixture.date(now), calendar: calendar)
+            .map { StrictDate.format($0, calendar: calendar) }
+    }
+
+    @Test(arguments: [
+        ("dans 3 jours", "2026-10-24 10:45", "2026-10-27 10:45"),
+        ("dans 1 jour", "2027-03-27 10:45", "2027-03-28 10:45"),
+        ("dans 2 jours", "2027-03-27 10:45", "2027-03-29 10:45"),
+    ])
+    func daysKeepTheWallClock(input: String, now: String, expected: String) {
+        #expect(parse(input, now: now) == expected)
+    }
+
+    @Test func hoursStayElapsedTime() {
+        // 01:30 + 3h elapsed across the 02:00 -> 03:00 jump is 05:30 local.
+        #expect(parse("dans 3h", now: "2027-03-28 01:30") == "2027-03-28 05:30")
+    }
+
+    @Test(arguments: [
+        ("29 février", "2026-10-01 10:45", "2028-02-29 09:00"),
+        ("29 février", "2028-03-05 10:45", "2032-02-29 09:00"),
+        ("29 février", "2028-02-29 08:00", "2028-02-29 09:00"),
+        ("29/2", "2027-03-01 10:45", "2028-02-29 09:00"),
+    ])
+    func leapDay(input: String, now: String, expected: String) {
+        #expect(parse(input, now: now) == expected)
+    }
+
+    @Test func leapDayInEnglish() {
+        #expect(parse("feb 29", now: "2027-03-01 10:45", locale: "en") == "2028-02-29 09:00")
+    }
+
+    @Test func invalidDayStaysInvalid() {
+        #expect(parse("31 février", now: "2026-10-01 10:45") == nil)
+    }
+}
