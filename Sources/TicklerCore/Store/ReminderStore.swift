@@ -19,6 +19,9 @@ public enum StoreError: Error, Equatable, CustomStringConvertible {
 
 /// Every read and write of reminders goes through here, from the CLI and from the app.
 public final class ReminderStore: Sendable {
+    /// Done reminders the app lists; `pruneScheduleLogs` keeps the last run of each.
+    public static let shownDoneLimit = 100
+
     public let database: TicklerDatabase
     let calendar: Calendar
     let now: @Sendable () -> Date

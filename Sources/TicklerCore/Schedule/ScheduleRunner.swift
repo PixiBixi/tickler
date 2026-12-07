@@ -30,6 +30,8 @@ public struct ScheduleOutcome: Sendable {
 public enum ScheduleRunner {
     private static let freshSeconds: TimeInterval = 3600
     private static let ignoredSeconds: TimeInterval = 24 * 3600
+    // #118: 90 days, a quarter: far past any digest or history window, and it bounds the logs. Do not drop it to days.
+    private static let logRetentionSeconds: TimeInterval = 90 * 24 * 3600
 
     /// The calendar copy as the planner may use it, by its age.
     struct BusyChoice {
@@ -89,6 +91,9 @@ public enum ScheduleRunner {
             alongside: { db in
                 if pending {
                     try ReminderStore.markScheduleMigrated(in: db)
+                }
+                if scope == .all {
+                    try ReminderStore.pruneScheduleLogs(olderThan: now.addingTimeInterval(-logRetentionSeconds), in: db)
                 }
                 if let planStamp {
                     try ReminderStore.setPlanStamp(planStamp, in: db)
