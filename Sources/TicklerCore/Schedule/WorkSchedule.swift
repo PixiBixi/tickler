@@ -180,4 +180,9 @@ public extension WorkSchedule {
     var workingMinutes: Int {
         max(0, end.minutes - start.minutes - (lunch?.minutes ?? 0))
     }
+
+    /// The longest block a day can hold: the one rule for the app's clamp and the CLI's refusals (#95).
+    var maxDurationMinutes: Int {
+        max(5, workingMinutes)
+    }
 }

@@ -67,6 +67,21 @@ struct ScheduleCLITests {
         #expect(CLIHarness().run("add", "T", "--at", "2026-09-30").code == 2)
     }
 
+    @Test func bareTodayBeforeNowIsRefusedWhenItMustHoldItsTime() {
+        let cli = CLIHarness()
+        #expect(cli.run("add", "T", "--at", "2026-10-01", "--fixed").code == 2)
+        #expect(cli.run("add", "T", "--at", "2026-10-01", "--prompt", "go", "--auto-run", "read", "--cwd", "/work/x").code == 2)
+        #expect(cli.run("config", "set", "working-hours", "08:00-09:00").code == 0)
+        let late = cli.run("add", "T", "--deadline", "2026-10-01")
+        #expect(late.code == 2)
+        #expect(late.err.contains("is in the past"))
+    }
+
+    @Test func bareTodayBeforeNowStartsNowWhenFlexible() throws {
+        let object = try CLIHarness().run("add", "T", "--at", "2026-10-01", "--json").jsonObject()
+        #expect(object["due"] as? String == "2026-10-01 10:45")
+    }
+
     @Test func cannotUnfixAutoRunFromCLI() throws {
         let cli = CLIHarness()
         let id = try #require(cli.run(
@@ -130,6 +145,30 @@ struct ScheduleCLITests {
         #expect(unfixed["deadline"] as? String == "2026-10-05 19:30")
         let cleared = try cli.run("edit", id, "--deadline", "none", "--json").jsonObject()
         #expect(cleared["deadline"] is NSNull)
+    }
+
+    @Test func editRefusesFixedWithDeadline() throws {
+        let cli = try freshHarness()
+        let id = try #require(cli.run("add", "T", "--at", "2026-10-02 10:00", "--json").jsonObject()["id"] as? String)
+        let both = cli.run("edit", id, "--fixed", "--deadline", "2026-10-05")
+        #expect(both.code == 2)
+        #expect(both.err.contains("--deadline cannot be used with --fixed"))
+        #expect(cli.run("edit", id, "--fixed").code == 0)
+        #expect(cli.run("edit", id, "--deadline", "2026-10-05").code == 2)
+        #expect(cli.run("edit", id, "--no-fixed", "--deadline", "2026-10-05").code == 0)
+        #expect(cli.run("edit", id, "--fixed", "--deadline", "none").code == 0)
+    }
+
+    @Test func deadlineBeforeTheStartIsRefused() throws {
+        let cli = try freshHarness()
+        let added = cli.run("add", "T", "--at", "2026-10-03 10:00", "--deadline", "2026-10-02 10:00")
+        #expect(added.code == 2)
+        #expect(added.err.contains("--deadline"))
+        let id = try #require(cli.run("add", "T", "--at", "2026-10-03 10:00", "--json").jsonObject()["id"] as? String)
+        #expect(cli.run("edit", id, "--deadline", "2026-10-02 10:00").code == 2)
+        #expect(cli.run("edit", id, "--deadline", "2026-10-03 10:00").code == 0)
+        #expect(cli.run("edit", id, "--at", "2026-10-04 10:00").code == 2)
+        #expect(cli.run("edit", id, "--at", "2026-10-04 10:00", "--deadline", "none").code == 0)
     }
 
     @Test func editAtOutsideHoursSlides() throws {

@@ -86,8 +86,11 @@ public struct CLIContext: Sendable {
         return date
     }
 
-    /// "YYYY-MM-DD HH:MM", or a bare day that resolves to `dayTime` on that day. Never in the past.
-    func parseScheduleDate(_ value: String, flag: String, dayTime: TimeOfDay) throws -> (date: Date, hasTime: Bool) {
+    /// "YYYY-MM-DD HH:MM", or a bare day that resolves to `dayTime` on that day. Never in the past, except that a
+    /// `startsNow` bare today already past its `dayTime` means now (#93): a flexible start, unlike a pinned time or a deadline.
+    func parseScheduleDate(
+        _ value: String, flag: String, dayTime: TimeOfDay, startsNow: Bool = false
+    ) throws -> (date: Date, hasTime: Bool) {
         let trimmed = value.trimmingCharacters(in: .whitespaces)
         guard trimmed.wholeMatch(of: /\d{4}-\d{2}-\d{2}/) != nil else {
             return try (parseFutureDate(value, flag: flag), true)
@@ -98,14 +101,25 @@ public struct CLIContext: Sendable {
         guard midnight >= calendar.startOfDay(for: now()) else { throw CLIError.usage("\(flag) \"\(value)\" is in the past") }
         let minutes = min(max(dayTime.minutes, 0), 24 * 60 - 1)
         let date = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: midnight) ?? midnight
-        return (date, false)
+        guard date < now() else { return (date, false) }
+        guard startsNow else { throw CLIError.usage("\(flag) \"\(value)\" is in the past") }
+        return (now(), false)
     }
 
     /// The settings for a usage check made before the store is opened: a usage error must not create the database.
-    func scheduleForChecks(_ options: GlobalOptions) throws -> WorkSchedule {
+    /// An existing database is opened here once and handed back, so the command does not open and migrate it twice (#116).
+    func scheduleForChecks(_ options: GlobalOptions) throws -> (schedule: WorkSchedule, store: ReminderStore?) {
         let path = options.db ?? TicklerDatabase.defaultPath(environment: environment)
-        guard FileManager.default.fileExists(atPath: path) else { return .standard }
-        return try openStore(options).schedule()
+        guard FileManager.default.fileExists(atPath: path) else { return (.standard, nil) }
+        let store = try openStore(options)
+        return try (store.schedule(), store)
+    }
+
+    /// A deadline before the start makes a reminder late from the first second (#96).
+    func requireDeadline(_ deadline: Date, notBefore start: Date) throws {
+        guard deadline >= start else {
+            throw CLIError.usage("--deadline is before the start (\(scheduleStamp(start)))")
+        }
     }
 
     /// `--duration`: minutes, positive, at most the working day.
@@ -113,12 +127,22 @@ public struct CLIContext: Sendable {
         guard let minutes = WorkSchedule.parseDuration(value) else {
             throw CLIError.usage("--duration expects a positive number and a unit m or h (15m, 1h, 90m), got \"\(value)\"")
         }
-        guard minutes <= schedule.workingMinutes else {
-            let day = schedule.workingMinutes
-            let length = day % 60 == 0 ? "\(day / 60)h" : "\(day)m"
-            throw CLIError.usage("--duration is longer than the working day (\(length))")
+        guard minutes <= schedule.maxDurationMinutes else {
+            throw CLIError.usage("--duration is longer than the working day (\(durationText(schedule.maxDurationMinutes)))")
         }
         return minutes
+    }
+
+    /// Absolute and standardized: the app resolves a folder against its own working directory (#94).
+    func absolutePath(_ value: String) -> String {
+        var path = value
+        if path == "~" || path.hasPrefix("~/") {
+            let home = environment["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()
+            path = home + path.dropFirst()
+        }
+        guard !path.isEmpty else { return path }
+        let full = path.hasPrefix("/") ? path : currentDirectory + "/" + path
+        return URL(fileURLWithPath: full).standardized.path
     }
 
     func readNotes(_ value: String) -> String {

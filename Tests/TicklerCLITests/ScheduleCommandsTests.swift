@@ -25,6 +25,23 @@ struct ScheduleCommandsTests {
         #expect(try cli.store().moves(since: .distantPast, includeMigration: true).isEmpty)
     }
 
+    @Test func defaultDurationLongerThanTheWorkingDayIsRefused() {
+        let cli = CLIHarness()
+        let result = cli.run("config", "set", "default-duration", "12h")
+        #expect(result.code == 2)
+        #expect(result.err.contains("default-duration is longer than the working day (10h)"))
+        #expect(cli.run("config", "set", "default-duration", "10h").code == 0)
+    }
+
+    @Test func shrinkingTheDayBelowTheDefaultDurationIsRefused() {
+        let cli = CLIHarness()
+        let hours = cli.run("config", "set", "working-hours", "09:00-09:10")
+        #expect(hours.code == 2)
+        #expect(hours.err.contains("shorter than default-duration (15m)"))
+        #expect(cli.run("config", "set", "lunch", "595m@09:30-19:30").code == 2)
+        #expect(cli.run("config").out.contains("working-hours 09:30-19:30"))
+    }
+
     @Test func configShowsDefaults() {
         let result = CLIHarness().run("config")
         #expect(result.code == 0)
@@ -111,6 +128,22 @@ struct ScheduleCommandsTests {
         #expect(lines.contains("11:45-12:00 Deploy check (fixed)"))
         #expect(lines.contains("12:00-19:30 free"))
         #expect(lines.first == "09:30-11:00 free")
+    }
+
+    @Test func planJSONMarksFixedAndLateReminders() throws {
+        let cli = try freshHarness()
+        _ = cli.run("add", "Pinned", "--at", "2026-10-01 11:00", "--fixed")
+        let due = try #require(StrictDate.parse("2026-10-01 14:00", calendar: CLIHarness.calendar))
+        let deadline = try #require(StrictDate.parse("2026-10-01 13:00", calendar: CLIHarness.calendar))
+        _ = try cli.store().add(ReminderDraft(title: "Overdue plan", dueAt: due, deadline: deadline))
+        let items = try cli.run("plan", "2026-10-01", "--json").jsonArray()
+        let pinned = try #require(items.first { $0["title"] as? String == "Pinned" })
+        #expect(pinned["fixed"] as? Bool == true)
+        #expect(pinned["late"] as? Bool == false)
+        let late = try #require(items.first { $0["title"] as? String == "Overdue plan" })
+        #expect(late["late"] as? Bool == true)
+        let free = try #require(items.first { $0["kind"] as? String == "free" })
+        #expect(free["fixed"] == nil && free["late"] == nil)
     }
 
     @Test func planDefaultsToTodayAndJson() throws {

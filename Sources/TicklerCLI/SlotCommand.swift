@@ -14,10 +14,10 @@ struct SlotCommand: TicklerSubcommand {
     @Flag(help: "Print JSON.") var json = false
 
     func execute(_ context: CLIContext) throws {
-        let schedule = try context.scheduleForChecks(options)
+        let (schedule, checkedStore) = try context.scheduleForChecks(options)
         let minutes = try duration.map { try context.parseDurationMinutes($0, schedule: schedule) } ?? schedule.defaultDurationMinutes
         let from = try parseDay(context, schedule: schedule)
-        let store = try context.openStore(options)
+        let store = try checkedStore ?? context.openStore(options)
         guard let slot = try ScheduleRunner.slot(
             store: store, now: context.now(), calendar: context.calendar, minutes: minutes, notBefore: from
         ) else {
@@ -44,6 +44,6 @@ struct SlotCommand: TicklerSubcommand {
         guard day.wholeMatch(of: /\d{4}-\d{2}-\d{2}/) != nil else {
             throw CLIError.usage("--day expects YYYY-MM-DD, got \"\(day)\"")
         }
-        return try context.parseScheduleDate(day, flag: "--day", dayTime: schedule.start).date
+        return try context.parseScheduleDate(day, flag: "--day", dayTime: schedule.start, startsNow: true).date
     }
 }

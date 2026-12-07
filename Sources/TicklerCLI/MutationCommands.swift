@@ -89,15 +89,22 @@ struct EditCommand: TicklerSubcommand {
         if let title, title.trimmingCharacters(in: .whitespaces).isEmpty {
             throw ValidationError("the title is empty")
         }
+        if fixed == true, let deadline, deadline != "none" {
+            throw ValidationError("--deadline cannot be used with --fixed")
+        }
     }
 
     func execute(_ context: CLIContext) throws {
         let store = try context.openStore(options)
         let existing = try context.loadReminder(id, from: store)
         let schedule = try store.schedule()
-        let asked = try at.map { try context.parseScheduleDate($0, flag: "--at", dayTime: schedule.start) }
+        let holdsTime = (fixed ?? existing.fixed) || (autoRun.map { $0 != .off } ?? (existing.autoRun != nil))
+        let asked = try at.map {
+            try context.parseScheduleDate($0, flag: "--at", dayTime: schedule.start, startsNow: !holdsTime)
+        }
         let minutes = try duration.map { try context.parseDurationMinutes($0, schedule: schedule) }
         let latest = try parseDeadline(context, schedule: schedule)
+        try requireDeadlineFits(context, existing: existing, asked: asked?.date, latest: latest)
         let newNotes = notes.map(context.readNotes)
         let trigger = when.flatMap(Trigger.init)
         // Checked before any write, against the links the edit leaves.
@@ -145,6 +152,17 @@ struct EditCommand: TicklerSubcommand {
         let shown = try store.require(id)
         let typed = asked.flatMap { $0.hasTime && !shown.holdsItsTime ? $0.date : nil }
         try printSchedule(outcome, placed: shown, asked: typed, context: context, store: store, json: json)
+    }
+
+    /// The checks `validate()` cannot make: they need the reminder as it is stored (#96).
+    private func requireDeadlineFits(_ context: CLIContext, existing: Reminder, asked: Date?, latest: Date?) throws {
+        if latest != nil, fixed ?? existing.fixed {
+            throw CLIError.usage("--deadline cannot be used with --fixed")
+        }
+        let end = deadline == nil ? existing.deadline : latest
+        if asked != nil || latest != nil, let end {
+            try context.requireDeadline(end, notBefore: asked ?? existing.earliestStart)
+        }
     }
 
     /// `none` removes the deadline; nil when the flag is absent or `none`.

@@ -18,7 +18,7 @@ struct ScheduleSettings: View {
                 DurationPicker(
                     title: "Default duration",
                     minutes: $schedule.defaultDurationMinutes,
-                    limit: max(5, schedule.workingMinutes)
+                    limit: schedule.maxDurationMinutes
                 )
             }
             lunchSection
