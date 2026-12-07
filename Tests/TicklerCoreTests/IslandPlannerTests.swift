@@ -105,4 +105,26 @@ struct IslandPlannerTests {
         let soon = [reminder("soon01", at: "2026-10-01 10:46")]
         #expect(IslandPlanner.plan(open: soon, now: Fixture.now, lead: 0).shown?.id == "soon01")
     }
+
+    @Test func minuteTextChangesOnlyAtWholeMinutesBeforeDue() {
+        let due = Fixture.now.addingTimeInterval(5 * 60 + 20)
+        #expect(IslandPlanner.minutesLeft(until: due, now: Fixture.now) == 6)
+        let next = IslandPlanner.nextMinuteChange(until: due, after: Fixture.now)
+        #expect(next == due.addingTimeInterval(-5 * 60))
+        #expect(IslandPlanner.minutesLeft(until: due, now: next ?? .distantPast) == 5)
+    }
+
+    @Test func minuteTextLastChangeIsTheDueDateThenNever() {
+        let due = Fixture.now.addingTimeInterval(30)
+        #expect(IslandPlanner.minutesLeft(until: due, now: Fixture.now) == 1)
+        #expect(IslandPlanner.nextMinuteChange(until: due, after: Fixture.now) == due)
+        #expect(IslandPlanner.nextMinuteChange(until: due, after: due) == nil)
+        #expect(IslandPlanner.nextMinuteChange(until: due, after: due.addingTimeInterval(90)) == nil)
+    }
+
+    @Test func minuteTextOnAWholeMinuteMovesAMinuteLater() {
+        let due = Fixture.now.addingTimeInterval(3 * 60)
+        #expect(IslandPlanner.minutesLeft(until: due, now: Fixture.now) == 3)
+        #expect(IslandPlanner.nextMinuteChange(until: due, after: Fixture.now) == due.addingTimeInterval(-2 * 60))
+    }
 }

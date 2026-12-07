@@ -185,4 +185,17 @@ struct AutoRunStoreTests {
         #expect(last[first.id]?.id == late.id)
         #expect(last[other.id] == nil)
     }
+
+    @Test func lastFinishedRunsSkipRunningOnes() throws {
+        let store = try Fixture.store()
+        let first = try reminder(store)
+        let other = try reminder(store)
+        let early = try #require(try store.startRun(first.id, at: Fixture.now))
+        try store.finishRun(early.id, success(), at: Fixture.now)
+        _ = try store.startRun(first.id, at: Fixture.now.addingTimeInterval(600))
+        _ = try store.startRun(other.id, at: Fixture.now)
+        let finished = try store.lastFinishedRuns(for: [first.id, other.id])
+        #expect(finished[first.id]?.id == early.id)
+        #expect(finished[other.id] == nil)
+    }
 }
