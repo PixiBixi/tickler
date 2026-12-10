@@ -161,8 +161,12 @@ public final class ReminderStore: Sendable {
     }
 
     /// Soft delete: the row stays for the calendar sync to clean up its event.
+    /// A deleted occurrence is detached: it tells the user's deletion from the ones a series edit makes, which may be refilled.
     public func delete(_ id: String) throws {
-        try mutate(id) { reminder, _ in reminder.status = .deleted }
+        try mutate(id) { reminder, _ in
+            reminder.status = .deleted
+            reminder.detached = reminder.seriesId != nil
+        }
     }
 
     /// Sets, replaces or (nil) removes the trigger. A new trigger forgets the previous firing.

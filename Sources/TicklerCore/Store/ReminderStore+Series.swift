@@ -89,7 +89,17 @@ public extension ReminderStore {
 
     internal static func topUp(_ db: Database, now: Date, calendar: Calendar) throws -> Bool {
         var changed = false
-        for series in try Series.filter(Column("status") == Series.Status.active.rawValue).fetchAll(db) {
+        // An ended series past its bound comes from a bound edit made before `rewindToBound` existed.
+        let candidates = Series.filter(
+            Column("status") == Series.Status.active.rawValue
+                || (Column("status") == Series.Status.ended.rawValue && Column("until") < Column("generatedThrough"))
+        )
+        for var series in try candidates.fetchAll(db) {
+            if try rewindToBound(db, &series) {
+                try series.update(db)
+                changed = true
+            }
+            guard series.status == .active else { continue }
             changed = try generate(db, series, now: now, calendar: calendar) || changed
         }
         let seriesIds = try String.fetchAll(
@@ -118,13 +128,44 @@ public extension ReminderStore {
                 Column("updatedAt").set(to: now)
             )
         guard claimed > 0 else { return false }
-        // A day already holding an occurrence edited on its own (kept by a time change) gets no second one.
-        let kept = try Date.fetchAll(
-            db, sql: "SELECT occurrenceAt FROM reminder WHERE seriesId = ? AND status = ? AND detached = 1 AND occurrenceAt IS NOT NULL",
-            arguments: [series.id, Reminder.Status.open.rawValue]
-        )
-        for date in dates where !kept.contains(where: { calendar.isDate($0, inSameDayAs: date) }) {
+        let taken = try takenDates(db, series.id, dates, calendar: calendar)
+        for date in dates where !taken.contains(where: { $0.wholeDay ? calendar.isDate($0.at, inSameDayAs: date) : $0.at == date }) {
             try insertOccurrence(db, of: series, at: date, now: now)
+        }
+        return true
+    }
+
+    /// What blocks a date: an occurrence still there at that exact time, or a whole day held by one done or edited
+    /// (or deleted) on its own. Rows a series edit deleted block nothing, so a longer bound refills them.
+    private static func takenDates(
+        _ db: Database, _ seriesId: String, _ dates: [Date], calendar: Calendar
+    ) throws -> [(at: Date, wholeDay: Bool)] {
+        guard let first = dates.first, let last = dates.last,
+              let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: last)) else { return [] }
+        let rows = try Row.fetchAll(
+            db,
+            sql: """
+            SELECT occurrenceAt, (status = ? OR detached = 1) AS wholeDay FROM reminder
+            WHERE seriesId = ? AND occurrenceAt >= ? AND occurrenceAt < ? AND (status != ? OR detached = 1)
+            """,
+            arguments: [
+                Reminder.Status.done.rawValue, seriesId, calendar.startOfDay(for: first), end, Reminder.Status.deleted.rawValue,
+            ]
+        )
+        return rows.map { (at: $0["occurrenceAt"], wholeDay: $0["wholeDay"]) }
+    }
+
+    /// Keeps `generatedThrough` within `until`: the dates past a shortened bound were deleted, so a longer one must
+    /// create them again. It goes back to the last occurrence the bound keeps; an ended series with dates left reopens.
+    internal static func rewindToBound(_ db: Database, _ series: inout Series) throws -> Bool {
+        guard let until = series.until, let through = series.generatedThrough, through > until else { return false }
+        series.generatedThrough = try Date.fetchOne(
+            db,
+            sql: "SELECT MAX(occurrenceAt) FROM reminder WHERE seriesId = ? AND occurrenceAt <= ? AND (status != ? OR detached = 1)",
+            arguments: [series.id, until, Reminder.Status.deleted.rawValue]
+        )
+        if series.status == .ended, series.generatedThrough.map({ $0 < until }) ?? true {
+            series.status = .active
         }
         return true
     }

@@ -130,6 +130,17 @@ struct SeriesCLITests {
         #expect(rows.count == 35 && rows.allSatisfy { !($0["autoRun"] is String) })
     }
 
+    @Test func shortenThenLengthenLeavesNoGap() throws {
+        let cli = CLIHarness()
+        let id = try #require(
+            try cli.run("add", "x", "--at", "2026-10-02 09:00", "--every", "day", "--fixed", "--json").jsonObject()["id"] as? String
+        )
+        #expect(cli.run("edit", id, "--series", "--until", "2026-10-05").code == 0)
+        #expect(cli.run("edit", id, "--series", "--until", "2026-10-10").code == 0)
+        let dues = try cli.run("list", "--due", "all", "--json").jsonArray().compactMap { $0["due"] as? String }
+        #expect(dues == (2 ... 10).map { String(format: "2026-10-%02d 09:00", $0) })
+    }
+
     @Test func editSeriesNeedsASeries() throws {
         let cli = CLIHarness()
         let id = try #require(try cli.run("add", "x", "--at", "2026-10-02 09:45", "--json").jsonObject()["id"] as? String)

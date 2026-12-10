@@ -65,6 +65,7 @@ public extension ReminderStore {
                     try Self.softDelete(future.filter(Column("occurrenceAt") > until), db: db, now: stamp)
                 }
             }
+            _ = try Self.rewindToBound(db, &series)
             if series.status == .ended, series.until.map({ $0 > (series.generatedThrough ?? series.anchorAt) }) ?? true {
                 series.status = .active
             }
