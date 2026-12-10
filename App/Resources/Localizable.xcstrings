@@ -4331,6 +4331,16 @@
           }
         }
       }
+    },
+    "Every weekday": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les jours ouvrés"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

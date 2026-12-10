@@ -36,6 +36,7 @@ struct DetailSeriesLine: View {
         case .weeks(1): String(localized: "Every week")
         case let .weeks(count): String(localized: "Every \(count) weeks")
         case .monthly: String(localized: "Every month")
+        case let .weekdays(days) where days == [2, 3, 4, 5, 6]: String(localized: "Every weekday")
         case let .weekdays(days): String(localized: "Every \(weekdayList(days))")
         case nil: String(localized: "Repeats")
         }
