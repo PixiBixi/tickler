@@ -295,4 +295,11 @@ struct SeriesStoreTests {
         let lone = try store.add(Fixture.draft("lone", at: "2026-10-02 09:00"))
         #expect(throws: StoreError.self) { try store.seriesId(forReminderOrSeries: lone.id) }
     }
+
+    @Test func anchorIsTheFirstMatch() throws {
+        let store = try Fixture.store()
+        let (series, first) = try store.addSeries(Self.seriesDraft(.weekdays([2, 5]), from: "2026-10-06 09:45"))
+        #expect(first.occurrenceAt == Fixture.date("2026-10-08 09:45"))
+        #expect(series.anchorAt == Fixture.date("2026-10-08 09:45"))
+    }
 }

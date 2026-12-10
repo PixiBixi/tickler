@@ -135,7 +135,8 @@ extension AddCommand {
 
     /// The series of the draft, with its first occurrence as the reminder shown.
     private func addSeries(_ draft: ReminderDraft, rule: SeriesRule, context: CLIContext, store: ReminderStore) throws -> Reminder {
-        let bound = try context.parseBound(until: until, for: length, from: draft.dueAt)
+        let first = SeriesGenerator.first(SeriesPattern(rule: rule, anchor: draft.dueAt), calendar: context.calendar) ?? draft.dueAt
+        let bound = try context.parseBound(until: until, for: length, from: first)
         do {
             return try store.addSeries(SeriesDraft(rule: rule, anchorAt: draft.dueAt, until: bound, template: draft)).first
         } catch let StoreError.invalid(message) {

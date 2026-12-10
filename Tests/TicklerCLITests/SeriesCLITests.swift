@@ -139,4 +139,12 @@ struct SeriesCLITests {
         #expect(done.count == 2)
         #expect(done.allSatisfy { $0["skipped"] as? Bool == true })
     }
+
+    @Test func forCountsFromTheFirstOccurrence() throws {
+        let object = try CLIHarness().run(
+            "add", "x", "--at", "2026-10-06 09:45", "--every", "mon,thu", "--for", "1w", "--json"
+        ).jsonObject()
+        #expect(object["due"] as? String == "2026-10-08 09:45")
+        #expect(try series(object)["until"] as? String == "2026-10-15 23:59")
+    }
 }

@@ -28,6 +28,8 @@ public extension ReminderStore {
         }
         let stamp = now()
         let calendar = calendar
+        // The anchor is the first date the rule gives, so `anchorAt` and a `--for` bound start from a real occurrence.
+        let anchor = SeriesGenerator.first(SeriesPattern(rule: draft.rule, anchor: draft.anchorAt), calendar: calendar) ?? draft.anchorAt
         let result = try database.pool.write { db -> (Series, Reminder) in
             var id = ReminderID.generate()
             while try Series.exists(db, key: id) {
@@ -36,7 +38,7 @@ public extension ReminderStore {
             let template = draft.template
             let links = try String(decoding: JSONEncoder().encode(template.links), as: UTF8.self)
             let series = Series(
-                id: id, rule: draft.rule.canonical, anchorAt: draft.anchorAt, until: draft.until, status: .active,
+                id: id, rule: draft.rule.canonical, anchorAt: anchor, until: draft.until, status: .active,
                 title: template.title, notes: template.notes, links: links, sessionId: template.sessionId, cwd: template.cwd,
                 resumePrompt: Self.normalized(template.resumePrompt), autoRun: template.autoRun?.rawValue, fresh: template.fresh,
                 durationMinutes: template.durationMinutes, fixed: template.fixed, generatedThrough: nil, createdAt: stamp, updatedAt: stamp
