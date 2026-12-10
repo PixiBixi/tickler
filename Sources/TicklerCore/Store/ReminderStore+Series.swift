@@ -153,14 +153,13 @@ public extension ReminderStore {
         let open = try Reminder
             .filter(Column("seriesId") == seriesId && Column("status") == Reminder.Status.open.rawValue)
             .fetchAll(db)
-        let comeDue = try Date.fetchAll(
-            db, sql: "SELECT occurrenceAt FROM reminder WHERE seriesId = ? AND status != ? AND occurrenceAt <= ?",
+        // Only the latest occurrence come due matters: one later than both times exists iff the latest is.
+        guard let latest = try Date.fetchOne(
+            db, sql: "SELECT MAX(occurrenceAt) FROM reminder WHERE seriesId = ? AND status != ? AND occurrenceAt <= ?",
             arguments: [seriesId, Reminder.Status.deleted.rawValue, now]
-        )
+        ) else { return false }
         var changed = false
-        for reminder in open where reminder.dueAt < now && comeDue.contains(where: { later in
-            later > reminder.dueAt && later > (reminder.occurrenceAt ?? reminder.dueAt)
-        }) {
+        for reminder in open where reminder.dueAt < now && latest > max(reminder.dueAt, reminder.occurrenceAt ?? reminder.dueAt) {
             let running = try AutoRun
                 .filter(Column("reminderId") == reminder.id && Column("state") == AutoRun.State.running.rawValue)
                 .fetchCount(db)
