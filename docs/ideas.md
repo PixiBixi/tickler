@@ -20,7 +20,19 @@ A reminder that fires when someone replies in a Slack thread. Needs a token and 
 
 ## Next session in the repository
 
-`--when session:here`: the reminder becomes due at the next Claude Code session opened in that repository, instead of a date. For "when I pick this topic up again". The SessionStart hook already resolves the repository (`GitRoot`).
+`--when session:here`: the reminder becomes due at the next Claude Code session opened in that repository. For "next time I work on platform, remind me to check the proxy timeout". Start by showing the reminder and its link in the session digest. The SessionStart hook already resolves the repository (`GitRoot`).
+
+## Separate actions for an event and its deadline
+
+"When the MR is approved, remind me to merge it. If it's still waiting on Thursday, remind me to chase the review." Tickler already supports an event with a fallback date. Let each outcome carry its own title and resume prompt so the reminder says what to do when it becomes due.
+
+## Duplicate follow-ups
+
+If Claude proposes chasing a review while an open reminder already tracks approval of the same MR, return the existing reminder so Claude can offer to update it. Start by matching the canonical MR or PR link and the kind of follow-up. Keep distinct tasks on the same link separate.
+
+## Resume after a worktree is removed
+
+Keep the repository identity, branch and MR or PR link with the reminder. If the original working directory is gone, offer to open an existing checkout of the same repository with the resume prompt. This keeps follow-ups usable after the worktree has been cleaned up.
 
 ## Done on event
 
