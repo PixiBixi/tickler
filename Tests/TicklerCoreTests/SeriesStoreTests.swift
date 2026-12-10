@@ -178,6 +178,20 @@ struct SeriesStoreTests {
         #expect(open.first?.occurrenceAt == Fixture.date("2026-10-15 11:00"))
     }
 
+    @Test func timeChangeKeepsTheMonthEndCadence() throws {
+        let path = Fixture.temporaryDatabasePath()
+        let (series, _) = try Fixture.store(path: path, now: Fixture.date("2026-01-30 10:00"))
+            .addSeries(Self.seriesDraft(.monthly, from: "2026-01-31 09:00"))
+        let store = try Fixture.store(path: path, now: Fixture.date("2026-02-20 10:00"))
+        try store.editSeries(series.id, SeriesChanges(anchorAt: Fixture.date("2026-02-20 11:00")))
+        let future = try Self.occurrences(store, series.id).filter { $0.status == .open && $0.dueAt > Fixture.date("2026-02-20 10:00") }
+        #expect(future.compactMap(\.occurrenceAt).prefix(2) == ["2026-02-28 11:00", "2026-03-31 11:00"].map(Fixture.date)[...])
+        #expect(try store.series(series.id)?.anchorAt == Fixture.date("2026-01-31 11:00"))
+        try Fixture.store(path: path, now: Fixture.date("2026-04-20 10:00")).topUpSeries()
+        let april = try Self.occurrences(store, series.id).filter { $0.status == .open }.compactMap(\.occurrenceAt)
+        #expect(april.contains(Fixture.date("2026-04-30 11:00")) && april.contains(Fixture.date("2026-05-31 11:00")))
+    }
+
     @Test func flexibleOccurrenceGetsNotBefore() throws {
         let store = try Fixture.store()
         let (series, _) = try store.addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45", fixed: false))
