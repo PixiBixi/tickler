@@ -73,6 +73,11 @@ struct SeriesCLITests {
         #expect(titles.filter { $0 == "b" }.count == 3)
     }
 
+    @Test func farMonthlyStartIsAccepted() throws {
+        let object = try CLIHarness().run("add", "x", "--at", "2028-12-11 09:00", "--every", "month", "--fixed", "--json").jsonObject()
+        #expect(object["due"] as? String == "2028-12-11 09:00")
+    }
+
     @Test func unknownRuleIsRefused() {
         let result = CLIHarness().run("add", "x", "--at", "2026-10-02 09:45", "--every", "fortnight")
         #expect(result.code != 0)

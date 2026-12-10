@@ -187,6 +187,14 @@ struct SeriesStoreTests {
         #expect(row.dueAt == row.occurrenceAt)
     }
 
+    @Test(arguments: [SeriesRule.monthly, .weeks(26)])
+    func farStartCreatesItsFirstOccurrence(rule: SeriesRule) throws {
+        let store = try Fixture.store()
+        let (series, first) = try store.addSeries(Self.seriesDraft(rule, from: "2028-12-11 09:00"))
+        #expect(first.occurrenceAt == Fixture.date("2028-12-11 09:00"))
+        #expect(try Self.occurrences(store, series.id).count == 2)
+    }
+
     @Test func seriesRefusesTriggerAndDeadline() throws {
         let store = try Fixture.store()
         var draft = Self.seriesDraft(.daily, from: "2026-10-02 09:45")

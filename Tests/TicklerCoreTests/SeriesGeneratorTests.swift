@@ -74,6 +74,15 @@ struct SeriesGeneratorTests {
         #expect(horizon == Fixture.now.addingTimeInterval(35 * 86400))
     }
 
+    @Test(arguments: [SeriesRule.monthly, .weeks(52), .daily])
+    func horizonReachesAFarAnchor(rule: SeriesRule) {
+        let anchor = Fixture.date("2028-12-11 09:00")
+        let horizon = SeriesGenerator.horizon(rule: rule, anchor: anchor, now: Fixture.now, calendar: calendar)
+        let dates = SeriesGenerator.dates(SeriesPattern(rule: rule, anchor: anchor), after: nil, through: horizon, calendar: calendar)
+        #expect(dates.first == anchor)
+        #expect(dates.count == 2)
+    }
+
     @Test func parseAndCanonicalRoundTrip() {
         #expect(SeriesRule.parse("weekday", workingDays: workdays)?.canonical == "mon,tue,wed,thu,fri")
         #expect(SeriesRule.parse("2w", workingDays: workdays) == .weeks(2))
