@@ -87,4 +87,44 @@ struct SeriesGeneratorTests {
             #expect(SeriesRule.parse(bad, workingDays: workdays) == nil)
         }
     }
+
+    @Test func oldSeriesStaysFast() {
+        let pattern = SeriesPattern(rule: .daily, anchor: Fixture.date("1950-01-02 09:45"))
+        let clock = ContinuousClock()
+        let elapsed = clock.measure {
+            for _ in 0 ..< 50 {
+                _ = SeriesGenerator.dates(
+                    pattern,
+                    after: Fixture.date("2026-10-05 09:45"),
+                    through: Fixture.date("2026-10-07 23:59"),
+                    calendar: calendar
+                )
+                _ = SeriesGenerator.horizon(rule: .daily, anchor: pattern.anchor, now: Fixture.now, calendar: calendar)
+            }
+        }
+        #expect(elapsed < .milliseconds(500))
+        let got = SeriesGenerator.dates(
+            pattern,
+            after: Fixture.date("2026-10-05 09:45"),
+            through: Fixture.date("2026-10-07 23:59"),
+            calendar: calendar
+        )
+        #expect(got == ["2026-10-06 09:45", "2026-10-07 09:45"].map(Fixture.date))
+    }
+
+    @Test func monthlyAfterSkipKeepsClamping() {
+        let pattern = SeriesPattern(rule: .monthly, anchor: Fixture.date("2020-01-31 09:00"))
+        let got = SeriesGenerator.dates(
+            pattern,
+            after: Fixture.date("2027-01-31 09:00"),
+            through: Fixture.date("2027-03-31 23:59"),
+            calendar: calendar
+        )
+        #expect(got == ["2027-02-28 09:00", "2027-03-31 09:00"].map(Fixture.date))
+    }
+
+    @Test func firstMatchesTheRule() {
+        let pattern = SeriesPattern(rule: .weekdays([2, 5]), anchor: Fixture.date("2026-10-06 09:45"))
+        #expect(SeriesGenerator.first(pattern, calendar: calendar) == Fixture.date("2026-10-08 09:45"))
+    }
 }
