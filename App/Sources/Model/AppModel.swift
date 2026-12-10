@@ -48,6 +48,8 @@ final class AppModel {
     private(set) var links: [String: [ReminderLink]] = [:]
     /// The newest run of each listed reminder, auto-run or not.
     private(set) var lastRuns: [String: AutoRun] = [:]
+    /// The series of the listed reminders, by id.
+    private(set) var series: [String: Series] = [:]
     /// The newest run of each listed reminder that is not in progress: rows read it instead of the database.
     private(set) var finishedRuns: [String: AutoRun] = [:]
     private(set) var runningSessions: Set<String> = []
@@ -173,6 +175,8 @@ final class AppModel {
     func reload() {
         guard let store else { return }
         do {
+            // Fills series and skips missed occurrences before the lists are read; usually writes nothing.
+            try store.topUpSeries()
             let newOpen = try store.list(ReminderFilter(due: .all))
             let newDone = try store.list(ReminderFilter(due: .all, status: .done, limit: ReminderStore.shownDoneLimit))
             let ids = (newOpen + newDone).map(\.id)
@@ -185,6 +189,11 @@ final class AppModel {
             changed = assignIfChanged(\.links, newLinks) || changed
             changed = assignIfChanged(\.lastRuns, newLastRuns) || changed
             changed = assignIfChanged(\.finishedRuns, newFinished) || changed
+            var newSeries: [String: Series] = [:]
+            for id in Set((newOpen + newDone).compactMap(\.seriesId)) {
+                newSeries[id] = try store.series(id)
+            }
+            changed = assignIfChanged(\.series, newSeries) || changed
             // #112: the clock moves with the data or by the minute, as relative times show minutes.
             let newNow = Date()
             if changed || !calendar.isDate(now, equalTo: newNow, toGranularity: .minute) {
@@ -383,6 +392,14 @@ final class AppModel {
             let reminder = try $0.markDone(id)
             await self.notifications.removeDelivered(reminderId: id)
             return String(localized: "Done: \(reminder.title)")
+        }
+    }
+
+    /// Stops the series: its future occurrences go, the past and those edited on their own stay.
+    func stopSeries(_ series: Series) {
+        perform {
+            try $0.stopSeries(series.id)
+            return String(localized: "Stopped repeating: \(series.title)")
         }
     }
 

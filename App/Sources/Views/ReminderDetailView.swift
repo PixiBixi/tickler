@@ -25,6 +25,7 @@ struct ReminderDetailView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         DetailChipRow(reminder: reminder, editingDate: $editingDate, dateText: dateText)
                         DetailCalendarLine(reminder: reminder)
+                        DetailSeriesLine(reminder: reminder)
                     }
                     doneSuggestion
                     TriggerRow(reminder: reminder)

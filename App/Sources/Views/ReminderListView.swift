@@ -234,6 +234,10 @@ struct ReminderRow: View {
                         Text("·").foregroundStyle(.tertiary)
                         Text(project).foregroundStyle(.secondary)
                     }
+                    if reminder.skipped {
+                        Text("·").foregroundStyle(.tertiary)
+                        Text(String(localized: "Skipped")).foregroundStyle(.secondary)
+                    }
                     if let summary = model.autoRunSummary(for: reminder) {
                         Text("·").foregroundStyle(.tertiary)
                         Text(summary)
