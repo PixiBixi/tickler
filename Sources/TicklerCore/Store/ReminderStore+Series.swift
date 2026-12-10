@@ -134,17 +134,21 @@ public extension ReminderStore {
         while try Reminder.exists(db, key: id) {
             id = ReminderID.generate()
         }
-        let reminder = Reminder(
+        try occurrence(of: series, id: id, at: date, now: now).insert(db)
+        for link in LinkExtractor.links(reminderId: id, notes: series.notes, explicit: series.explicitLinks) {
+            try link.insert(db)
+        }
+    }
+
+    /// The reminder an occurrence of the series is, built from its template.
+    internal static func occurrence(of series: Series, id: String, at date: Date, now: Date) -> Reminder {
+        Reminder(
             id: id, title: series.title, notes: series.notes, dueAt: date, originalDueAt: date, rescheduleCount: 0, status: .open,
             sessionId: series.sessionId, cwd: series.cwd, resumePrompt: series.resumePrompt,
             source: series.sessionId == nil ? .human : .claude, externalRef: nil, notifiedAt: nil, doneAt: nil,
             createdAt: now, updatedAt: now, autoRun: series.autoRun, fresh: series.fresh, durationMinutes: series.durationMinutes,
             fixed: series.fixed, notBefore: series.fixed ? nil : date, deadline: nil, seriesId: series.id, occurrenceAt: date
         )
-        try reminder.insert(db)
-        for link in LinkExtractor.links(reminderId: id, notes: series.notes, explicit: series.explicitLinks) {
-            try link.insert(db)
-        }
     }
 
     /// Closes as skipped an open occurrence once a later occurrence of its series came due after its own time:

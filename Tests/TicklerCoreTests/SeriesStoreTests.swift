@@ -281,6 +281,37 @@ struct SeriesStoreTests {
         #expect(try store.series(series.id)?.status == .ended)
     }
 
+    @Test func seriesAutoRunNeedsPromptAndFolder() throws {
+        let store = try Fixture.store()
+        let (series, _) = try store.addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45"))
+        let before = try Self.occurrences(store, series.id)
+        #expect(throws: StoreError.autoRunNeedsPrompt) {
+            try store.editSeries(series.id, SeriesChanges(template: ReminderChanges(autoRun: .some(.read))))
+        }
+        #expect(try store.series(series.id) == series)
+        #expect(try Self.occurrences(store, series.id) == before)
+        var draft = Self.seriesDraft(.daily, from: "2026-10-02 09:45")
+        draft.template.cwd = nil
+        let (noFolder, _) = try store.addSeries(draft)
+        #expect(throws: StoreError.autoRunNeedsFolder) {
+            try store.editSeries(noFolder.id, SeriesChanges(template: ReminderChanges(resumePrompt: "go", autoRun: .some(.read))))
+        }
+        #expect(throws: StoreError.self) {
+            try store.editSeries(series.id, SeriesChanges(template: ReminderChanges(durationMinutes: 0)))
+        }
+        try store.editSeries(series.id, SeriesChanges(template: ReminderChanges(resumePrompt: "go", autoRun: .some(.read))))
+        #expect(try Self.occurrences(store, series.id).allSatisfy { $0.autoRun == "read" })
+    }
+
+    @Test func seriesWithAutoRunStaysFixed() throws {
+        let store = try Fixture.store()
+        let (series, _) = try store.addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45", autoRun: .read))
+        #expect(throws: StoreError.self) {
+            try store.editSeries(series.id, SeriesChanges(template: ReminderChanges(fixed: false)))
+        }
+        #expect(try store.series(series.id)?.fixed == true)
+    }
+
     @Test func stopKeepsHistory() throws {
         let path = Fixture.temporaryDatabasePath()
         let (series, first) = try Fixture.store(path: path).addSeries(Self.seriesDraft(.daily, from: "2026-10-01 09:45"))

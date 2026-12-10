@@ -120,6 +120,16 @@ struct SeriesCLITests {
         #expect(try cli.run("series", "list", "--json").jsonArray().first?["rule"] as? String == "mon,thu")
     }
 
+    @Test func editSeriesAutoRunNeedsAPrompt() throws {
+        let cli = CLIHarness()
+        let id = try #require(try cli.run("add", "x", "--at", "2026-10-02 09:45", "--every", "day", "--json").jsonObject()["id"] as? String)
+        let result = cli.run("edit", id, "--series", "--auto-run", "read")
+        #expect(result.code != 0)
+        #expect(result.err.contains("--auto-run: auto-run needs a resume prompt"))
+        let rows = try cli.run("list", "--due", "all", "--json").jsonArray()
+        #expect(rows.count == 35 && rows.allSatisfy { !($0["autoRun"] is String) })
+    }
+
     @Test func editSeriesNeedsASeries() throws {
         let cli = CLIHarness()
         let id = try #require(try cli.run("add", "x", "--at", "2026-10-02 09:45", "--json").jsonObject()["id"] as? String)

@@ -43,6 +43,8 @@ public extension ReminderStore {
         let saved = try database.pool.write { db -> Series in
             guard var series = try Series.fetchOne(db, key: id) else { throw StoreError.notFound(id) }
             guard series.status != .stopped else { throw StoreError.invalid("series \(id) is stopped") }
+            // The template must pass the checks a one-occurrence edit runs (prompt and folder for auto-run, duration, fixed).
+            _ = try Self.applying(template, to: Self.occurrence(of: series, id: id, at: series.anchorAt, now: stamp))
             Self.applyTemplate(template, to: &series)
             if let until = changes.until {
                 series.until = until

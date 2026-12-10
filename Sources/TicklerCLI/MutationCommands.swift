@@ -180,6 +180,8 @@ struct EditCommand: TicklerSubcommand {
             try store.editSeries(seriesId, changes)
         } catch let StoreError.invalid(message) {
             throw CLIError.usage(message)
+        } catch let error as StoreError where error == .autoRunNeedsPrompt || error == .autoRunNeedsFolder {
+            throw CLIError.usage("--auto-run: \(error)")
         }
         let outcome = try context.runSchedule(store, cause: .routine, touched: nil)
         let next = try store.nextOccurrence(of: seriesId)
