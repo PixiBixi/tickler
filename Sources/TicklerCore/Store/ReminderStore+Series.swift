@@ -118,7 +118,12 @@ public extension ReminderStore {
                 Column("updatedAt").set(to: now)
             )
         guard claimed > 0 else { return false }
-        for date in dates {
+        // A day already holding an occurrence edited on its own (kept by a time change) gets no second one.
+        let kept = try Date.fetchAll(
+            db, sql: "SELECT occurrenceAt FROM reminder WHERE seriesId = ? AND status = ? AND detached = 1 AND occurrenceAt IS NOT NULL",
+            arguments: [series.id, Reminder.Status.open.rawValue]
+        )
+        for date in dates where !kept.contains(where: { calendar.isDate($0, inSameDayAs: date) }) {
             try insertOccurrence(db, of: series, at: date, now: now)
         }
         return true

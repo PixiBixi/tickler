@@ -302,4 +302,16 @@ struct SeriesStoreTests {
         #expect(first.occurrenceAt == Fixture.date("2026-10-08 09:45"))
         #expect(series.anchorAt == Fixture.date("2026-10-08 09:45"))
     }
+
+    @Test func timeChangeKeepsOneOccurrencePerDay() throws {
+        let store = try Fixture.store()
+        let (series, _) = try store.addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45"))
+        let third = try Self.occurrences(store, series.id)[2]
+        try store.edit(third.id, ReminderChanges(title: "mine"))
+        try store.editSeries(series.id, SeriesChanges(anchorAt: Fixture.date("2026-10-02 10:30")))
+        let onThatDay = try Self.occurrences(store, series.id).filter {
+            $0.status == .open && Fixture.calendar.isDate($0.dueAt, inSameDayAs: third.dueAt)
+        }
+        #expect(onThatDay.map(\.id) == [third.id])
+    }
 }

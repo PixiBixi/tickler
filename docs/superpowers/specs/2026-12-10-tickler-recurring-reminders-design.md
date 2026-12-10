@@ -81,7 +81,7 @@ A skipped occurrence shows in the Done view, labelled skipped, with its run resu
 ## Editing and stopping
 
 - `tickler edit <id>` on an occurrence: edits that row only and sets `detached`.
-- `tickler edit <id> --series`: edits the series template (and `--every`, `--at`, `--until`, `--for`), then rewrites every future, open, non-detached occurrence; a change of rule or time of day (`--every`, `--at`) deletes those occurrences and regenerates from the next match after now. A `fixed` or duration change resets their `dueAt` to `occurrenceAt` (and `notBefore` when flexible), clears `notifiedAt`, and lets the planner place them again. Past and detached rows stay.
+- `tickler edit <id> --series`: edits the series template (and `--every`, `--at`, `--until`, `--for`), then rewrites every future, open, non-detached occurrence; a change of rule or time of day (`--every`, `--at`) deletes those occurrences and regenerates from the next match after now. A `fixed` or duration change resets their `dueAt` to `occurrenceAt` (and `notBefore` when flexible), clears `notifiedAt`, and lets the planner place them again. Past and detached rows stay, and a day that keeps a detached open occurrence gets no new one.
 - `tickler snooze`, `done`, `delete` act on one occurrence. Snooze sets `detached`.
 - `tickler series stop <id>` (series or occurrence id): status `stopped`, deletes future open non-detached occurrences, keeps the past and the detached ones.
 - `tickler series list`: active series with rule, bound, next occurrence. `--json`.
