@@ -174,9 +174,8 @@ final class AppModel {
     /// Assigns only what changed: each observed property redraws its readers (menu bar, popover, list, detail).
     func reload() {
         guard let store else { return }
+        topUpSeries(store)
         do {
-            // Fills series and skips missed occurrences before the lists are read; usually writes nothing.
-            try store.topUpSeries()
             let newOpen = try store.list(ReminderFilter(due: .all))
             let newDone = try store.list(ReminderFilter(due: .all, status: .done, limit: ReminderStore.shownDoneLimit))
             let ids = (newOpen + newDone).map(\.id)
@@ -392,14 +391,6 @@ final class AppModel {
             let reminder = try $0.markDone(id)
             await self.notifications.removeDelivered(reminderId: id)
             return String(localized: "Done: \(reminder.title)")
-        }
-    }
-
-    /// Stops the series: its future occurrences go, the past and those edited on their own stay.
-    func stopSeries(_ series: Series) {
-        perform {
-            try $0.stopSeries(series.id)
-            return String(localized: "Stopped repeating: \(series.title)")
         }
     }
 

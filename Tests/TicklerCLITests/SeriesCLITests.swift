@@ -147,4 +147,21 @@ struct SeriesCLITests {
         #expect(object["due"] as? String == "2026-10-08 09:45")
         #expect(try series(object)["until"] as? String == "2026-10-15 23:59")
     }
+
+    @Test func topUpFailureDoesNotBlockCommands() throws {
+        let cli = CLIHarness()
+        _ = cli.run("add", "plain", "--at", "2026-10-02 09:45")
+        try cli.store().database.pool.write { db in
+            try db.execute(sql: """
+            CREATE TRIGGER boom BEFORE INSERT ON reminder WHEN NEW.title = 'boom' BEGIN SELECT RAISE(ABORT, 'boom'); END;
+            INSERT INTO series (id, rule, anchorAt, status, title, notes, links, fresh, durationMinutes, fixed, createdAt, updatedAt)
+            VALUES ('ser234', 'day', '2026-10-02 07:45:00.000', 'active', 'boom', '', '[]', 0, 15, 1,
+                    '2026-10-01 08:00:00.000', '2026-10-01 08:00:00.000');
+            """)
+        }
+        let result = cli.run("list", "--due", "all", "--json")
+        #expect(result.code == 0)
+        #expect(try result.jsonArray().count == 1)
+        #expect(result.err.contains("repeating reminders"))
+    }
 }

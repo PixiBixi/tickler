@@ -68,8 +68,12 @@ public struct CLIContext: Sendable {
     func openStore(_ options: GlobalOptions) throws -> ReminderStore {
         let path = options.db ?? TicklerDatabase.defaultPath(environment: environment)
         let store = try ReminderStore(database: TicklerDatabase(path: path), calendar: calendar, now: now, onChange: notifyChange)
-        // Series stay filled and missed occurrences skipped even when the app is closed.
-        try store.topUpSeries()
+        // Series stay filled and missed occurrences skipped even when the app is closed; a failure must not block the command.
+        do {
+            try store.topUpSeries()
+        } catch {
+            stderr.line("warning: could not update repeating reminders: \(error)")
+        }
         return store
     }
 
