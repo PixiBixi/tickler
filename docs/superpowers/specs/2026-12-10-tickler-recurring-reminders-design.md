@@ -74,7 +74,7 @@ Runs: right after `tickler add --every` creates the series; at the start of ever
 
 ## Missed occurrences
 
-When an occurrence's `occurrenceAt` arrives while an older occurrence (by `occurrenceAt`) of the same series is still `open` and its `dueAt` has passed, the older one becomes `skipped`. A snoozed occurrence is respected until its new time passes, then follows the same rule (with `doneAt` set) in the same pass as the top-up. Exception: an occurrence with an auto-run in state `running` is never skipped. One whose run finished but was not reviewed (still open) is skipped like any other; its result stays readable from the Done view. Catch-up at start and on wake therefore finds at most one due occurrence per series, so it notifies once and starts at most one auto-run.
+An open occurrence becomes `skipped` once a later occurrence of the same series comes due after its own `dueAt`. A snoozed (or planner-placed) occurrence therefore lives until the next occurrence after its new time (with `doneAt` set) in the same pass as the top-up. Exception: an occurrence with an auto-run in state `running` is never skipped. One whose run finished but was not reviewed (still open) is skipped like any other; its result stays readable from the Done view. Catch-up at start and on wake therefore finds at most one due occurrence per series, so it notifies once and starts at most one auto-run.
 
 A skipped occurrence shows in the Done view, labelled skipped, with its run result if it had one.
 

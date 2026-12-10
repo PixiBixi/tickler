@@ -155,7 +155,27 @@ struct SeriesStoreTests {
         #expect(try Self.occurrences(morning, series.id)[0].status == .open)
         let afternoon = try Fixture.store(path: path, now: Fixture.date("2026-10-02 15:00"))
         try afternoon.topUpSeries()
-        #expect(try Self.occurrences(afternoon, series.id)[0].skipped)
+        #expect(try Self.occurrences(afternoon, series.id)[0].status == .open)
+        let nextDay = try Fixture.store(path: path, now: Fixture.date("2026-10-03 10:00"))
+        try nextDay.topUpSeries()
+        #expect(try Self.occurrences(nextDay, series.id)[0].skipped)
+    }
+
+    @Test func timeChangeKeepsTheWeekday() throws {
+        let store = try Fixture.store()
+        let (series, _) = try store.addSeries(Self.seriesDraft(.weeks(1), from: "2026-10-05 09:00"))
+        try store.editSeries(series.id, SeriesChanges(anchorAt: Fixture.date("2026-10-01 10:30")))
+        let open = try Self.occurrences(store, series.id).filter { $0.status == .open }
+        #expect(open.first?.occurrenceAt == Fixture.date("2026-10-05 10:30"))
+        #expect(open.allSatisfy { Fixture.calendar.component(.weekday, from: $0.dueAt) == 2 })
+    }
+
+    @Test func timeChangeKeepsTheDayOfMonth() throws {
+        let store = try Fixture.store()
+        let (series, _) = try store.addSeries(Self.seriesDraft(.monthly, from: "2026-10-15 09:00"))
+        try store.editSeries(series.id, SeriesChanges(anchorAt: Fixture.date("2026-10-01 11:00")))
+        let open = try Self.occurrences(store, series.id).filter { $0.status == .open }
+        #expect(open.first?.occurrenceAt == Fixture.date("2026-10-15 11:00"))
     }
 
     @Test func flexibleOccurrenceGetsNotBefore() throws {

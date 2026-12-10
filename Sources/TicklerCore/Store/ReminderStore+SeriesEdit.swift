@@ -127,7 +127,12 @@ public extension ReminderStore {
     /// New rule or time: the anchor becomes the first match after now, and generation restarts from it.
     private static func replan(_ series: inout Series, _ changes: SeriesChanges, now: Date, calendar: Calendar) throws {
         guard let rule = changes.rule ?? series.parsedRule else { throw StoreError.invalid("series \(series.id) has no valid rule") }
-        let base = changes.anchorAt ?? series.anchorAt
+        // `--at` alone changes the time of day: the series keeps its day, so a weekly or monthly one does not move.
+        let base = if let at = changes.anchorAt, changes.rule == nil {
+            Self.time(of: at, on: series.anchorAt, calendar: calendar)
+        } else {
+            changes.anchorAt ?? series.anchorAt
+        }
         let far = calendar.date(byAdding: .year, value: 2, to: max(now, base))!
         let start = base > now ? nil : now
         guard let anchor = SeriesGenerator.dates(SeriesPattern(rule: rule, anchor: base), after: start, through: far, calendar: calendar)
@@ -136,6 +141,11 @@ public extension ReminderStore {
         series.rule = rule.canonical
         series.anchorAt = anchor
         series.generatedThrough = nil
+    }
+
+    private static func time(of source: Date, on day: Date, calendar: Calendar) -> Date {
+        let parts = calendar.dateComponents([.hour, .minute], from: source)
+        return calendar.date(bySettingHour: parts.hour ?? 0, minute: parts.minute ?? 0, second: 0, of: day) ?? source
     }
 
     private static func rewrite(

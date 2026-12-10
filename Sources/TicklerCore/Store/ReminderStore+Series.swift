@@ -140,16 +140,20 @@ public extension ReminderStore {
         }
     }
 
-    /// Closes as skipped every open occurrence older than the newest one already come due, once its own time has passed.
-    /// One with a background run in progress stays open.
+    /// Closes as skipped an open occurrence once a later occurrence of its series came due after its own time:
+    /// a snoozed or placed one lives until the next occurrence after its new time. One with a background run in progress stays open.
     private static func skipMissed(_ db: Database, seriesId: String, now: Date) throws -> Bool {
         let open = try Reminder
             .filter(Column("seriesId") == seriesId && Column("status") == Reminder.Status.open.rawValue)
-            .order(Column("occurrenceAt"))
             .fetchAll(db)
-        guard let newest = open.last(where: { ($0.occurrenceAt ?? $0.dueAt) <= now })?.occurrenceAt else { return false }
+        let comeDue = try Date.fetchAll(
+            db, sql: "SELECT occurrenceAt FROM reminder WHERE seriesId = ? AND status != ? AND occurrenceAt <= ?",
+            arguments: [seriesId, Reminder.Status.deleted.rawValue, now]
+        )
         var changed = false
-        for reminder in open where (reminder.occurrenceAt ?? reminder.dueAt) < newest && reminder.dueAt < now {
+        for reminder in open where reminder.dueAt < now && comeDue.contains(where: { later in
+            later > reminder.dueAt && later > (reminder.occurrenceAt ?? reminder.dueAt)
+        }) {
             let running = try AutoRun
                 .filter(Column("reminderId") == reminder.id && Column("state") == AutoRun.State.running.rawValue)
                 .fetchCount(db)
