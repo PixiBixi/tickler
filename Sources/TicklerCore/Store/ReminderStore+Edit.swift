@@ -115,6 +115,7 @@ public extension ReminderStore {
         if reminder.status == .done {
             reminder.status = .open
             reminder.doneAt = nil
+            reminder.skipped = false
         }
     }
 

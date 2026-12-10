@@ -51,6 +51,10 @@ public final class TicklerDatabase: Sendable {
             try db.create(index: "scheduleConflict_on_end", on: "scheduleConflict", columns: ["end", "reminderId"])
             try db.create(index: "run_on_reminderId_startedAt", on: "run", columns: ["reminderId", "startedAt"])
         }
+        // Additive: an older CLI ignores the new columns, and a skipped occurrence stays a `done` row for it.
+        migrator.registerMigration("v9-series") { db in
+            try Self.migrateSeries(db)
+        }
         return migrator
     }
 
@@ -133,6 +137,36 @@ public final class TicklerDatabase: Sendable {
                 table.add(column: "fresh", .boolean).notNull().defaults(to: false)
             }
         }
+    }
+
+    private static func migrateSeries(_ db: Database) throws {
+        try db.create(table: "series") { table in
+            table.primaryKey("id", .text)
+            table.column("rule", .text).notNull()
+            table.column("anchorAt", .datetime).notNull()
+            table.column("until", .datetime)
+            table.column("status", .text).notNull()
+            table.column("title", .text).notNull()
+            table.column("notes", .text).notNull()
+            table.column("links", .text).notNull()
+            table.column("sessionId", .text)
+            table.column("cwd", .text)
+            table.column("resumePrompt", .text)
+            table.column("autoRun", .text)
+            table.column("fresh", .boolean).notNull()
+            table.column("durationMinutes", .integer).notNull()
+            table.column("fixed", .boolean).notNull()
+            table.column("generatedThrough", .datetime)
+            table.column("createdAt", .datetime).notNull()
+            table.column("updatedAt", .datetime).notNull()
+        }
+        try db.alter(table: "reminder") { table in
+            table.add(column: "seriesId", .text).references("series", onDelete: .setNull)
+            table.add(column: "occurrenceAt", .datetime)
+            table.add(column: "detached", .boolean).notNull().defaults(to: false)
+            table.add(column: "skipped", .boolean).notNull().defaults(to: false)
+        }
+        try db.create(index: "reminder_on_seriesId", on: "reminder", columns: ["seriesId", "status"])
     }
 
     /// Scheduling columns, busy copy, move log and conflict log, then the first classification of open rows.

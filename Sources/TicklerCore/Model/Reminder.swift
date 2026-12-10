@@ -49,6 +49,14 @@ public struct Reminder: Codable, Hashable, Sendable, Identifiable, FetchableReco
     /// The planner never places it earlier than this.
     public var notBefore: Date? = nil // swiftlint:disable:this implicit_optional_initialization
     public var deadline: Date? = nil // swiftlint:disable:this implicit_optional_initialization
+    /// The series this occurrence belongs to.
+    public var seriesId: String? = nil // swiftlint:disable:this implicit_optional_initialization
+    /// The date the series rule gave it; the planner, a snooze or an edit never move it.
+    public var occurrenceAt: Date? = nil // swiftlint:disable:this implicit_optional_initialization
+    /// Edited or snoozed on its own: a series edit leaves it alone.
+    public var detached: Bool = false
+    /// Closed because a newer occurrence of its series came due; `status` is `done`.
+    public var skipped: Bool = false
 
     /// The planner must leave it where it is.
     public var holdsItsTime: Bool {
