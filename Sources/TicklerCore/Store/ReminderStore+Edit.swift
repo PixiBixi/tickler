@@ -66,6 +66,7 @@ public extension ReminderStore {
             guard after != before || links != current else { return (before, false) }
             var saved = after
             saved.updatedAt = stamp
+            saved.detached = before.seriesId != nil
             try saved.update(db)
             if links != current {
                 try ReminderLink.filter(Column("reminderId") == id).deleteAll(db)
@@ -112,6 +113,7 @@ public extension ReminderStore {
         reminder.dueAt = dueAt
         reminder.rescheduleCount += 1
         reminder.notifiedAt = nil
+        reminder.detached = reminder.seriesId != nil
         if reminder.status == .done {
             reminder.status = .open
             reminder.doneAt = nil

@@ -173,4 +173,106 @@ struct SeriesStoreTests {
         draft.template.deadline = Fixture.date("2026-10-03 09:45")
         #expect(throws: StoreError.self) { try store.addSeries(draft) }
     }
+
+    // MARK: Edit and stop
+
+    @Test func editOneOccurrenceDetaches() throws {
+        let store = try Fixture.store()
+        let (series, _) = try store.addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45"))
+        let second = try Self.occurrences(store, series.id)[1]
+        let edited = try store.edit(second.id, ReminderChanges(title: "Revue IRM (light)"))
+        #expect(edited.detached)
+        #expect(try store.series(series.id)?.title == "Revue IRM")
+    }
+
+    @Test func snoozeDetaches() throws {
+        let store = try Fixture.store()
+        let (series, first) = try store.addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45"))
+        #expect(try store.reschedule(first.id, to: Fixture.date("2026-10-02 11:00")).detached)
+        #expect(try Self.occurrences(store, series.id)[1].detached == false)
+    }
+
+    @Test func seriesEditLeavesDetachedAndPast() throws {
+        let store = try Fixture.store()
+        let (series, first) = try store.addSeries(Self.seriesDraft(.daily, from: "2026-10-01 09:45"))
+        let sixth = try Self.occurrences(store, series.id)[5]
+        try store.edit(sixth.id, ReminderChanges(title: "mine"))
+        try store.editSeries(series.id, SeriesChanges(template: ReminderChanges(title: "Revue IRM v2")))
+        let rows = try Self.occurrences(store, series.id)
+        #expect(try store.require(first.id).title == "Revue IRM")
+        #expect(try store.require(sixth.id).title == "mine")
+        #expect(rows.filter { $0.id != first.id && $0.id != sixth.id }.allSatisfy { $0.title == "Revue IRM v2" })
+        #expect(try store.series(series.id)?.title == "Revue IRM v2")
+    }
+
+    @Test func ruleChangeRegenerates() throws {
+        let store = try Fixture.store()
+        let (series, _) = try store.addSeries(Self.seriesDraft(.weekdays(Self.workdays), from: "2026-10-02 09:45"))
+        let tuesday = try #require(try Self.occurrences(store, series.id).first { $0.occurrenceAt == Fixture.date("2026-10-06 09:45") })
+        try store.edit(tuesday.id, ReminderChanges(title: "kept"))
+        try store.editSeries(series.id, SeriesChanges(rule: .weekdays([2, 5])))
+        let open = try Self.occurrences(store, series.id).filter { $0.status == .open }
+        let weekdays = Set(open.filter { !$0.detached }
+            .compactMap { $0.occurrenceAt.map { Fixture.calendar.component(.weekday, from: $0) } })
+        #expect(weekdays == [2, 5])
+        #expect(open.contains { $0.id == tuesday.id })
+        #expect(try store.series(series.id)?.rule == "mon,thu")
+    }
+
+    @Test func timeChangeRegenerates() throws {
+        let store = try Fixture.store()
+        let (series, _) = try store.addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45"))
+        try store.editSeries(series.id, SeriesChanges(anchorAt: Fixture.date("2026-10-02 08:30")))
+        let open = try Self.occurrences(store, series.id).filter { $0.status == .open }
+        #expect(open.first?.occurrenceAt == Fixture.date("2026-10-02 08:30"))
+        #expect(open.allSatisfy { Fixture.calendar.component(.hour, from: $0.dueAt) == 8 })
+    }
+
+    @Test func fixedChangeResetsPlacement() throws {
+        let store = try Fixture.store()
+        let (series, _) = try store.addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45", fixed: false))
+        let second = try Self.occurrences(store, series.id)[1]
+        try store.database.pool.write { db in
+            try db.execute(
+                sql: "UPDATE reminder SET dueAt = ?, notifiedAt = ? WHERE id = ?",
+                arguments: [Fixture.date("2026-10-03 11:45"), Fixture.now, second.id]
+            )
+        }
+        try store.editSeries(series.id, SeriesChanges(template: ReminderChanges(fixed: true)))
+        let after = try store.require(second.id)
+        #expect(after.dueAt == after.occurrenceAt)
+        #expect(after.fixed && after.notBefore == nil && after.notifiedAt == nil)
+    }
+
+    @Test func shorterBoundDropsLaterOccurrences() throws {
+        let store = try Fixture.store()
+        let (series, _) = try store.addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45"))
+        let until = SeriesBound.endOfDay(Fixture.date("2026-10-05 00:00"), calendar: Fixture.calendar)
+        try store.editSeries(series.id, SeriesChanges(until: .some(until)))
+        #expect(try Self.occurrences(store, series.id).filter { $0.status == .open }.count == 4)
+        #expect(try store.series(series.id)?.status == .ended)
+    }
+
+    @Test func stopKeepsHistory() throws {
+        let path = Fixture.temporaryDatabasePath()
+        let (series, first) = try Fixture.store(path: path).addSeries(Self.seriesDraft(.daily, from: "2026-10-01 09:45"))
+        try Fixture.store(path: path).markDone(first.id)
+        let later = try Fixture.store(path: path, now: Fixture.date("2026-10-05 10:00"))
+        try later.stopSeries(later.seriesId(forReminderOrSeries: first.id))
+        let rows = try Self.occurrences(later, series.id)
+        #expect(try later.require(first.id).status == .done)
+        #expect(!rows.contains { $0.status == .open && ($0.occurrenceAt ?? $0.dueAt) > Fixture.date("2026-10-05 10:00") })
+        #expect(try later.series(series.id)?.status == .stopped)
+        try later.topUpSeries()
+        #expect(try Self.occurrences(later, series.id).count == rows.count)
+    }
+
+    @Test func seriesIdResolvesBothIds() throws {
+        let store = try Fixture.store()
+        let (series, first) = try store.addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45"))
+        #expect(try store.seriesId(forReminderOrSeries: series.id) == series.id)
+        #expect(try store.seriesId(forReminderOrSeries: first.id) == series.id)
+        let lone = try store.add(Fixture.draft("lone", at: "2026-10-02 09:00"))
+        #expect(throws: StoreError.self) { try store.seriesId(forReminderOrSeries: lone.id) }
+    }
 }
