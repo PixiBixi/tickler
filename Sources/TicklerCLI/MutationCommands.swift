@@ -74,14 +74,28 @@ struct EditCommand: TicklerSubcommand {
     var autoRun: AutoRunOption?
     @Flag(inversion: .prefixedNo, help: "Resume starts a new session in the folder with the prompt; use it with a handoff file.")
     var fresh: Bool?
+    @Flag(help: "Change the whole series and its future occurrences not edited on their own.") var series = false
+    @Option(help: "New repeat rule (with --series): day, weekday, week, <n>w, month, or weekdays like mon,thu.") var every: String?
+    @Option(help: "New last day of the series, \"YYYY-MM-DD\" (with --series).") var until: String?
+    @Option(name: .customLong("for"), help: "New length of the series from its first occurrence: 10d, 8w, 2mo (with --series).")
+    var length: String?
     @Flag(help: "Print the reminder as JSON.") var json = false
 
     func validate() throws {
-        let changes: [Any?] = [title, at, duration, fixed, deadline, notes, prompt, when, autoRun, fresh]
+        let changes: [Any?] = [title, at, duration, fixed, deadline, notes, prompt, when, autoRun, fresh, every, until, length]
         guard changes.contains(where: { $0 != nil }) else {
             throw ValidationError(
                 "nothing to change: pass --title, --at, --duration, --fixed, --deadline, --notes, --prompt, --when, --auto-run or --fresh"
             )
+        }
+        if !series, every != nil || until != nil || length != nil {
+            throw ValidationError("--every, --until and --for need --series")
+        }
+        if series, when != nil || deadline != nil {
+            throw ValidationError("--series cannot change --when or --deadline: a repeating reminder has neither")
+        }
+        if until != nil, length != nil {
+            throw ValidationError("--until and --for cannot be used together")
         }
         if let when, !when.isEmpty, Trigger(when) == nil {
             throw ValidationError("--when expects \(Trigger.usage), got \"\(when)\"")
@@ -96,8 +110,11 @@ struct EditCommand: TicklerSubcommand {
 
     func execute(_ context: CLIContext) throws {
         let store = try context.openStore(options)
-        let existing = try context.loadReminder(id, from: store)
         let schedule = try store.schedule()
+        if series {
+            return try editSeries(context, store: store, schedule: schedule)
+        }
+        let existing = try context.loadReminder(id, from: store)
         let holdsTime = (fixed ?? existing.fixed) || (autoRun.map { $0 != .off } ?? (existing.autoRun != nil))
         let asked = try at.map {
             try context.parseScheduleDate($0, flag: "--at", dayTime: schedule.start, startsNow: !holdsTime)
@@ -143,6 +160,30 @@ struct EditCommand: TicklerSubcommand {
         if asked != nil || latest != nil, let end {
             try context.requireDeadline(end, notBefore: asked ?? existing.earliestStart)
         }
+    }
+
+    /// `--series`: the template, rule, time and bound of the series; prints its next occurrence.
+    private func editSeries(_ context: CLIContext, store: ReminderStore, schedule: WorkSchedule) throws {
+        let seriesId = try context.seriesId(for: id, store: store)
+        guard let current = try store.series(seriesId) else { throw StoreError.notFound(seriesId) }
+        let anchor = try at.map { try context.parseScheduleDate($0, flag: "--at", dayTime: schedule.start).date }
+        let template = try ReminderChanges(
+            title: title, notes: notes.map(context.readNotes), resumePrompt: prompt, autoRun: autoRun.map(\.mode), fresh: fresh,
+            fixed: fixed, durationMinutes: duration.map { try context.parseDurationMinutes($0, schedule: schedule) }
+        )
+        let bound = try context.parseBound(until: until, for: length, from: current.anchorAt)
+        let changes = try SeriesChanges(
+            rule: every.map { try context.parseRule($0, store: store) }, anchorAt: anchor,
+            until: until != nil || length != nil ? .some(bound) : nil, template: template
+        )
+        do {
+            try store.editSeries(seriesId, changes)
+        } catch let StoreError.invalid(message) {
+            throw CLIError.usage(message)
+        }
+        let outcome = try context.runSchedule(store, cause: .routine, touched: nil)
+        let next = try store.nextOccurrence(of: seriesId)
+        try printSchedule(outcome, placed: next, asked: nil, context: context, store: store, json: json)
     }
 
     /// `none` removes the deadline; nil when the flag is absent or `none`.

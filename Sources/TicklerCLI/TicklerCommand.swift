@@ -27,7 +27,7 @@ public struct TicklerCommand: ParsableCommand {
             AddCommand.self, ListCommand.self, ShowCommand.self, DoneCommand.self, SnoozeCommand.self,
             EditCommand.self, RemoveCommand.self, ResumeCommand.self, StatusCommand.self, CompletionCommand.self,
             ImportAppleCommand.self, SkillCommand.self, HookCommand.self, ConfigCommand.self, SlotCommand.self, PlanCommand.self,
-            VersionCommand.self,
+            VersionCommand.self, SeriesCommand.self,
         ]
     )
 

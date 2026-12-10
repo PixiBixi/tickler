@@ -71,8 +71,10 @@ struct ReminderJSON: Encodable {
     let notBefore: String?
     let deadline: String?
     let late: Bool
+    let skipped: Bool
+    let series: SeriesJSON?
 
-    init(_ reminder: Reminder, links: [ReminderLink], lastRun: AutoRun? = nil, context: CLIContext) {
+    init(_ reminder: Reminder, links: [ReminderLink], lastRun: AutoRun? = nil, series: SeriesJSON? = nil, context: CLIContext) {
         let formatter = ISO8601DateFormatter()
         formatter.timeZone = context.calendar.timeZone
         id = reminder.id
@@ -101,6 +103,8 @@ struct ReminderJSON: Encodable {
         notBefore = reminder.notBefore.map { StrictDate.format($0, calendar: context.calendar) }
         deadline = reminder.deadline.map { StrictDate.format($0, calendar: context.calendar) }
         late = reminder.isLate
+        skipped = reminder.skipped
+        self.series = series
         self.lastRun = lastRun.map { run in
             Run(
                 state: run.state.rawValue, verdict: run.verdict?.rawValue, headline: run.headline, figures: run.figures,
@@ -116,7 +120,7 @@ struct ReminderJSON: Encodable {
         enum Key: String, CodingKey {
             case id, title, notes, due, dueISO, originalDue, rescheduleCount, status, source
             case sessionId, cwd, project, resumePrompt, overdue, links, trigger, waiting, firedAt, firedReason
-            case autoRun, fresh, lastRun, durationMinutes, fixed, notBefore, deadline, late
+            case autoRun, fresh, lastRun, durationMinutes, fixed, notBefore, deadline, late, skipped, series
         }
         var container = encoder.container(keyedBy: Key.self)
         try container.encode(id, forKey: .id)
@@ -146,6 +150,8 @@ struct ReminderJSON: Encodable {
         try container.encode(notBefore, forKey: .notBefore)
         try container.encode(deadline, forKey: .deadline)
         try container.encode(late, forKey: .late)
+        try container.encode(skipped, forKey: .skipped)
+        try container.encode(series, forKey: .series)
     }
 }
 
@@ -158,8 +164,20 @@ extension CLIContext {
 
     func json(_ reminder: Reminder, store: ReminderStore) throws -> ReminderJSON {
         try ReminderJSON(
-            reminder, links: store.links(for: reminder.id), lastRun: store.lastRuns(for: [reminder.id])[reminder.id], context: self
+            reminder, links: store.links(for: reminder.id), lastRun: store.lastRuns(for: [reminder.id])[reminder.id],
+            series: seriesJSON(for: [reminder], store: store)[reminder.seriesId ?? ""], context: self
         )
+    }
+
+    /// One entry per series the reminders belong to, keyed by series id.
+    func seriesJSON(for reminders: [Reminder], store: ReminderStore) throws -> [String: SeriesJSON] {
+        var result: [String: SeriesJSON] = [:]
+        for id in Set(reminders.compactMap(\.seriesId)) {
+            if let series = try store.series(id) {
+                result[id] = try SeriesJSON(series, store: store, context: self)
+            }
+        }
+        return result
     }
 
     /// Same output as `json(_:store:)` per reminder, with one links query and one runs query for the whole list.
@@ -167,7 +185,10 @@ extension CLIContext {
         let ids = reminders.map(\.id)
         let links = try store.links(for: ids)
         let runs = try store.lastRuns(for: ids)
-        return reminders.map { ReminderJSON($0, links: links[$0.id] ?? [], lastRun: runs[$0.id], context: self) }
+        let series = try seriesJSON(for: reminders, store: store)
+        return reminders.map {
+            ReminderJSON($0, links: links[$0.id] ?? [], lastRun: runs[$0.id], series: series[$0.seriesId ?? ""], context: self)
+        }
     }
 
     func summaryLine(_ reminder: Reminder) -> String {
@@ -194,16 +215,19 @@ extension CLIContext {
         }
     }
 
-    func detail(_ reminder: Reminder, links: [ReminderLink], lastRun: AutoRun? = nil) -> String {
+    func detail(_ reminder: Reminder, links: [ReminderLink], lastRun: AutoRun? = nil, series: Series? = nil) -> String {
         var lines = [
             "id: \(reminder.id)",
             "title: \(reminder.title.displaySafeLine)",
             "due: \(StrictDate.format(reminder.dueAt, calendar: calendar))"
                 + (reminder.status == .open && reminder.dueAt < now() ? " (OVERDUE)" : ""),
-            "status: \(reminder.status.rawValue)",
+            "status: \(reminder.skipped ? "skipped" : reminder.status.rawValue)",
             "source: \(reminder.source.rawValue)",
             "rescheduled: \(reminder.rescheduleCount) (originally \(StrictDate.format(reminder.originalDueAt, calendar: calendar)))",
         ]
+        if let series {
+            lines.append("repeats: \(repeatsText(series))")
+        }
         if let project = reminder.project {
             lines.append("project: \(project.displaySafeLine)")
         }

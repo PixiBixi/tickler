@@ -9,10 +9,13 @@ struct ReminderCard {
     let width: Int
     let sessionRunning: Bool?
 
-    func render(_ reminder: Reminder, links: [ReminderLink], lastRun: AutoRun? = nil) -> String {
+    func render(_ reminder: Reminder, links: [ReminderLink], lastRun: AutoRun? = nil, repeats: String? = nil) -> String {
         var lines: [String] = []
         lines.append(Ansi.style(reminder.title.displaySafeLine, .bold))
         lines.append(dueLine(reminder))
+        if let repeats {
+            lines.append("\(Ansi.style("repeats", .dim)) \(Ansi.style(repeats, .accent))")
+        }
         if let cwd = reminder.cwd {
             lines.append(Ansi.style(abbreviate(cwd).displaySafeLine, .dim))
         }
@@ -78,7 +81,7 @@ struct ReminderCard {
         let bucket = DueBucket.of(reminder.dueAt, now: now, calendar: calendar)
         var parts: [String] = []
         switch reminder.status {
-        case .done: parts.append(Ansi.style("done", .green))
+        case .done: parts.append(reminder.skipped ? Ansi.style("skipped", .dim) : Ansi.style("done", .green))
         case .deleted: parts.append(Ansi.style("deleted", .red))
         case .open: parts.append(bucket == .overdue ? Ansi.style("overdue", .redBold) : Ansi.style("open", .dim))
         }

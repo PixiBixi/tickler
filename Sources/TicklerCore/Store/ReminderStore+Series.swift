@@ -69,6 +69,16 @@ public extension ReminderStore {
         try database.pool.read { db in try Series.fetchOne(db, key: id) }
     }
 
+    /// The earliest open occurrence of the series.
+    func nextOccurrence(of seriesId: String) throws -> Reminder? {
+        try database.pool.read { db in
+            try Reminder
+                .filter(Column("seriesId") == seriesId && Column("status") == Reminder.Status.open.rawValue)
+                .order(Column("occurrenceAt"))
+                .fetchOne(db)
+        }
+    }
+
     func activeSeries() throws -> [Series] {
         try database.pool.read { db in
             try Series.filter(Column("status") == Series.Status.active.rawValue).order(Column("createdAt")).fetchAll(db)

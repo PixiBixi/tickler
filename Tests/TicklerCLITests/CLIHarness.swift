@@ -32,6 +32,8 @@ struct CLIHarness {
     /// No jira config: a Jira link is then checked against no server, whatever the machine running the tests has.
     var environment: [String: String] = ["JIRA_CONFIG_FILE": "/nonexistent/tickler-tests/jira.yml"]
     var stdin = ""
+    /// The clock of this harness: `CLIHarness.now` unless a test moves it.
+    var clock = CLIHarness.now
     var fetchApple: @Sendable (String) throws -> Data = { _ in Data("[]".utf8) }
     var liveRunner: CommandRunning = StubRunner(responses: [:])
     var gitRoot: @Sendable (String) -> String? = { _ in nil }
@@ -46,8 +48,9 @@ struct CLIHarness {
         let err = Output()
         let input = stdin
         let apple = fetchApple
+        let clock = clock
         var context = CLIContext(
-            environment: environment, currentDirectory: "/work/current", calendar: Self.calendar, now: { Self.now },
+            environment: environment, currentDirectory: "/work/current", calendar: Self.calendar, now: { clock },
             readStdin: { input }, notifyChange: {}, makeDriver: { nil }, fetchAppleReminders: apple, stdout: out, stderr: err
         )
         context.liveRunner = liveRunner
@@ -58,7 +61,7 @@ struct CLIHarness {
     }
 
     func store() throws -> ReminderStore {
-        try ReminderStore(database: TicklerDatabase(path: database), calendar: Self.calendar, now: { Self.now }, onChange: {})
+        try ReminderStore(database: TicklerDatabase(path: database), calendar: Self.calendar, now: { [clock] in clock }, onChange: {})
     }
 }
 

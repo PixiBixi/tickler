@@ -67,7 +67,10 @@ public struct CLIContext: Sendable {
 
     func openStore(_ options: GlobalOptions) throws -> ReminderStore {
         let path = options.db ?? TicklerDatabase.defaultPath(environment: environment)
-        return try ReminderStore(database: TicklerDatabase(path: path), calendar: calendar, now: now, onChange: notifyChange)
+        let store = try ReminderStore(database: TicklerDatabase(path: path), calendar: calendar, now: now, onChange: notifyChange)
+        // Series stay filled and missed occurrences skipped even when the app is closed.
+        try store.topUpSeries()
+        return store
     }
 
     /// A reminder the user can still see: soft-deleted ones answer "not found".

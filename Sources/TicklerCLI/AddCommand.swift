@@ -22,10 +22,15 @@ struct AddCommand: TicklerSubcommand {
     @Option(help: "Run the resume prompt in the background when due, in Tickler.app: \(AutoRunOption.addUsage).")
     var autoRun: AutoRunOption?
     @Flag(help: "Resume starts a new session in the folder with the prompt; use it with a handoff file.") var fresh = false
+    @Option(help: "Repeat it: day, weekday (the working days), week, <n>w, month, or weekdays like mon,thu. Needs --at.")
+    var every: String?
+    @Option(help: "Last day of the repetition, \"YYYY-MM-DD\" (included). Needs --every.") var until: String?
+    @Option(name: .customLong("for"), help: "How long it repeats from the first one: 10d, 8w, 2mo. Needs --every.") var length: String?
     @Flag(help: "Print the reminder as JSON.") var json = false
 
     func validate() throws {
         guard !title.trimmingCharacters(in: .whitespaces).isEmpty else { throw ValidationError("the title is empty") }
+        try validateRepeat()
         if fixed, at == nil {
             throw ValidationError("--fixed needs --at")
         }
@@ -72,7 +77,8 @@ struct AddCommand: TicklerSubcommand {
         // A human without a session gets no folder: a cwd alone would offer a Resume that cannot work.
         let folder = cwd.map(context.absolutePath) ?? (sessionId == nil ? nil : context.currentDirectory)
         // Resume has no session to fall back on: the folder is the only place to start the new one.
-        let folderForFresh = fresh ? folder ?? context.currentDirectory : folder
+        let folderForFresh = fresh || (every != nil && ReminderStore.normalized(prompt) != nil) ? folder ?? context
+            .currentDirectory : folder
         if autoRun != nil, folderForFresh?.isEmpty != false {
             throw CLIError.usage("--auto-run needs --cwd, or a session id so the current directory is used")
         }
@@ -86,14 +92,55 @@ struct AddCommand: TicklerSubcommand {
         let draft = ReminderDraft(
             title: title, notes: noteText, dueAt: start, links: links, sessionId: sessionId, cwd: folderForFresh,
             resumePrompt: prompt, source: sessionId == nil ? .human : .claude, trigger: trigger,
-            autoRun: autoRun?.mode, fresh: fresh, durationMinutes: minutes ?? schedule.defaultDurationMinutes,
+            autoRun: autoRun?.mode, fresh: fresh || (every != nil && ReminderStore.normalized(prompt) != nil),
+            durationMinutes: minutes ?? schedule.defaultDurationMinutes,
             fixed: fixed, notBefore: fixed ? nil : start, deadline: latest
         )
-        let added = try store.add(draft)
+        let added = if let every {
+            try addSeries(draft, rule: context.parseRule(every, store: store), context: context, store: store)
+        } else {
+            try store.add(draft)
+        }
         let outcome = try context.runSchedule(store, cause: .reminderAdded, touched: added.id, isNew: true)
         let shown = try store.require(added.id)
         let typed = asked.flatMap { $0.hasTime && !fixed ? $0.date : nil }
         try printSchedule(outcome, placed: shown, asked: typed, context: context, store: store, json: json)
+    }
+}
+
+extension AddCommand {
+    private func validateRepeat() throws {
+        if until != nil, length != nil {
+            throw ValidationError("--until and --for cannot be used together")
+        }
+        guard every != nil else {
+            if until != nil {
+                throw ValidationError("--until needs --every")
+            }
+            if length != nil {
+                throw ValidationError("--for needs --every")
+            }
+            return
+        }
+        if at == nil {
+            throw ValidationError("--every needs --at: its time is the time of every occurrence")
+        }
+        if when != nil {
+            throw ValidationError("--every cannot be used with --when: a repeating reminder does not wait for an event")
+        }
+        if deadline != nil {
+            throw ValidationError("--every cannot be used with --deadline")
+        }
+    }
+
+    /// The series of the draft, with its first occurrence as the reminder shown.
+    private func addSeries(_ draft: ReminderDraft, rule: SeriesRule, context: CLIContext, store: ReminderStore) throws -> Reminder {
+        let bound = try context.parseBound(until: until, for: length, from: draft.dueAt)
+        do {
+            return try store.addSeries(SeriesDraft(rule: rule, anchorAt: draft.dueAt, until: bound, template: draft)).first
+        } catch let StoreError.invalid(message) {
+            throw CLIError.usage(message)
+        }
     }
 }
 
