@@ -1,0 +1,160 @@
+import Foundation
+import GRDB
+
+/// What a caller provides to create a series: the rule, its first date and bound, and the template of every occurrence.
+/// The template's `dueAt` is ignored; a series has no trigger and no deadline.
+public struct SeriesDraft: Sendable {
+    public var rule: SeriesRule
+    public var anchorAt: Date
+    public var until: Date?
+    public var template: ReminderDraft
+
+    public init(rule: SeriesRule, anchorAt: Date, until: Date?, template: ReminderDraft) {
+        self.rule = rule
+        self.anchorAt = anchorAt
+        self.until = until
+        self.template = template
+    }
+}
+
+public extension ReminderStore {
+    /// Inserts the series and its occurrences up to the horizon, in one transaction.
+    @discardableResult
+    func addSeries(_ draft: SeriesDraft) throws -> (series: Series, first: Reminder) {
+        guard draft.template.trigger == nil else { throw StoreError.invalid("a repeating reminder cannot wait for an event") }
+        guard draft.template.deadline == nil else { throw StoreError.invalid("a repeating reminder has no deadline") }
+        if let until = draft.until, until < draft.anchorAt {
+            throw StoreError.invalid("the end of the series is before its start")
+        }
+        let stamp = now()
+        let calendar = calendar
+        let result = try database.pool.write { db -> (Series, Reminder) in
+            var id = ReminderID.generate()
+            while try Series.exists(db, key: id) {
+                id = ReminderID.generate()
+            }
+            let template = draft.template
+            let links = try String(decoding: JSONEncoder().encode(template.links), as: UTF8.self)
+            let series = Series(
+                id: id, rule: draft.rule.canonical, anchorAt: draft.anchorAt, until: draft.until, status: .active,
+                title: template.title, notes: template.notes, links: links, sessionId: template.sessionId, cwd: template.cwd,
+                resumePrompt: Self.normalized(template.resumePrompt), autoRun: template.autoRun?.rawValue, fresh: template.fresh,
+                durationMinutes: template.durationMinutes, fixed: template.fixed, generatedThrough: nil, createdAt: stamp, updatedAt: stamp
+            )
+            try series.insert(db)
+            _ = try Self.topUp(db, now: stamp, calendar: calendar)
+            guard let first = try Reminder.filter(Column("seriesId") == id).order(Column("occurrenceAt")).fetchOne(db) else {
+                throw StoreError.invalid("the rule gives no date before the end of the series")
+            }
+            return try (Series.fetchOne(db, key: id) ?? series, first)
+        }
+        onChange()
+        return (result.0, result.1)
+    }
+
+    /// Creates the occurrences each active series lacks up to its horizon, ends the bounded ones, then skips
+    /// missed occurrences. True when it wrote anything.
+    @discardableResult
+    func topUpSeries() throws -> Bool {
+        let stamp = now()
+        let calendar = calendar
+        let changed = try database.pool.write { db in try Self.topUp(db, now: stamp, calendar: calendar) }
+        if changed {
+            onChange()
+        }
+        return changed
+    }
+
+    func series(_ id: String) throws -> Series? {
+        try database.pool.read { db in try Series.fetchOne(db, key: id) }
+    }
+
+    func activeSeries() throws -> [Series] {
+        try database.pool.read { db in
+            try Series.filter(Column("status") == Series.Status.active.rawValue).order(Column("createdAt")).fetchAll(db)
+        }
+    }
+
+    internal static func topUp(_ db: Database, now: Date, calendar: Calendar) throws -> Bool {
+        var changed = false
+        for series in try Series.filter(Column("status") == Series.Status.active.rawValue).fetchAll(db) {
+            changed = try generate(db, series, now: now, calendar: calendar) || changed
+        }
+        let seriesIds = try String.fetchAll(
+            db, sql: "SELECT DISTINCT seriesId FROM reminder WHERE seriesId IS NOT NULL AND status = ?",
+            arguments: [Reminder.Status.open.rawValue]
+        )
+        for id in seriesIds {
+            changed = try skipMissed(db, seriesId: id, now: now) || changed
+        }
+        return changed
+    }
+
+    /// Inserts the missing occurrences of one series. The claim on `generatedThrough` makes a concurrent top-up a no-op.
+    private static func generate(_ db: Database, _ series: Series, now: Date, calendar: Calendar) throws -> Bool {
+        guard let pattern = series.pattern else { return false }
+        let horizon = SeriesGenerator.horizon(rule: pattern.rule, anchor: pattern.anchor, now: now, calendar: calendar)
+        let dates = SeriesGenerator.dates(pattern, after: series.generatedThrough, through: horizon, calendar: calendar)
+        let ended = series.until.map { $0 <= horizon } ?? false
+        guard !dates.isEmpty || ended else { return false }
+        let claimed = try Series
+            .filter(Column("id") == series.id && Column("generatedThrough") == series.generatedThrough)
+            .updateAll(
+                db,
+                Column("generatedThrough").set(to: dates.last ?? series.generatedThrough),
+                Column("status").set(to: (ended ? Series.Status.ended : series.status).rawValue),
+                Column("updatedAt").set(to: now)
+            )
+        guard claimed > 0 else { return false }
+        for date in dates {
+            try insertOccurrence(db, of: series, at: date, now: now)
+        }
+        return true
+    }
+
+    internal static func insertOccurrence(_ db: Database, of series: Series, at date: Date, now: Date) throws {
+        var id = ReminderID.generate()
+        while try Reminder.exists(db, key: id) {
+            id = ReminderID.generate()
+        }
+        let reminder = Reminder(
+            id: id, title: series.title, notes: series.notes, dueAt: date, originalDueAt: date, rescheduleCount: 0, status: .open,
+            sessionId: series.sessionId, cwd: series.cwd, resumePrompt: series.resumePrompt,
+            source: series.sessionId == nil ? .human : .claude, externalRef: nil, notifiedAt: nil, doneAt: nil,
+            createdAt: now, updatedAt: now, autoRun: series.autoRun, fresh: series.fresh, durationMinutes: series.durationMinutes,
+            fixed: series.fixed, notBefore: series.fixed ? nil : date, deadline: nil, seriesId: series.id, occurrenceAt: date
+        )
+        try reminder.insert(db)
+        for link in LinkExtractor.links(reminderId: id, notes: series.notes, explicit: series.explicitLinks) {
+            try link.insert(db)
+        }
+    }
+
+    /// Closes as skipped every open occurrence older than the newest one already come due, once its own time has passed.
+    /// One with a background run in progress stays open.
+    private static func skipMissed(_ db: Database, seriesId: String, now: Date) throws -> Bool {
+        let open = try Reminder
+            .filter(Column("seriesId") == seriesId && Column("status") == Reminder.Status.open.rawValue)
+            .order(Column("occurrenceAt"))
+            .fetchAll(db)
+        guard let newest = open.last(where: { ($0.occurrenceAt ?? $0.dueAt) <= now })?.occurrenceAt else { return false }
+        var changed = false
+        for reminder in open where (reminder.occurrenceAt ?? reminder.dueAt) < newest && reminder.dueAt < now {
+            let running = try AutoRun
+                .filter(Column("reminderId") == reminder.id && Column("state") == AutoRun.State.running.rawValue)
+                .fetchCount(db)
+            guard running == 0 else { continue }
+            let updated = try Reminder
+                .filter(Column("id") == reminder.id && Column("status") == Reminder.Status.open.rawValue)
+                .updateAll(
+                    db,
+                    Column("status").set(to: Reminder.Status.done.rawValue),
+                    Column("skipped").set(to: true),
+                    Column("doneAt").set(to: now),
+                    Column("updatedAt").set(to: now)
+                )
+            changed = changed || updated > 0
+        }
+        return changed
+    }
+}
