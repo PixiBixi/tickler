@@ -4,6 +4,30 @@ All notable changes to Tickler, generated from the commits by [cocogitto](https:
 
 - - -
 
+## [v0.15.0](https://github.com/PixiBixi/tickler/compare/v0.14.2..v0.15.0) - 2026-12-11
+#### Features
+- (**app**) show and stop a series - ([451eb68](https://github.com/PixiBixi/tickler/commit/451eb688f74d69fb45ac8b57b4abfd7327ff15f9)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**cli**) recurring reminders - ([37ef833](https://github.com/PixiBixi/tickler/commit/37ef83313cb3cb6674ed8bb5713920918cce5143)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**series**) repeat rules and occurrence dates - ([1e812e0](https://github.com/PixiBixi/tickler/commit/1e812e096bd0ccef472743a96e194d0cb8d31a66)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**store**) edit and stop a series - ([0713c99](https://github.com/PixiBixi/tickler/commit/0713c9984d9cf35ed3bac33befe1080f0f19b990)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**store**) create series and keep their horizon - ([6d720ef](https://github.com/PixiBixi/tickler/commit/6d720ef3e957e1a4f1147a88e5427d10e92a77c6)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**store**) series table and skipped occurrences - ([649101a](https://github.com/PixiBixi/tickler/commit/649101acfa26fcdeef484be12a3bfbfdee68b523)) - [@PixiBixi](https://github.com/PixiBixi)
+#### Bug Fixes
+- (**app**) label a Monday to Friday series Every weekday - ([bd12490](https://github.com/PixiBixi/tickler/commit/bd124909d78f46fe61c7507a705728dd9dc1c971)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**series**) refill the dates a longer bound gives back - ([e049b2e](https://github.com/PixiBixi/tickler/commit/e049b2e09b9ac59256fb14df15ce7c280dc0be20)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**series**) keep the anchor day when only the time changes - ([f563204](https://github.com/PixiBixi/tickler/commit/f5632046eea68d735678fdfcac6e121754c1fb92)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**series**) check a series template as a one-occurrence edit - ([304e97d](https://github.com/PixiBixi/tickler/commit/304e97dea98564fbe98db847f8cdbcf27b46b4e0)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**series**) reach the first occurrence of a far series - ([8051502](https://github.com/PixiBixi/tickler/commit/805150219020a838eab0cb92594413d1076db4db)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**series**) never block a command on a failed top-up - ([ae14a5d](https://github.com/PixiBixi/tickler/commit/ae14a5d8c314583af649ca7c7e3d9241f40a1cf2)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**series**) keep one occurrence per day after a time change - ([b832e35](https://github.com/PixiBixi/tickler/commit/b832e35fcc33d04ebf71942af17b161335e22e08)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**series**) start a series and its --for bound at the first match - ([1057ff3](https://github.com/PixiBixi/tickler/commit/1057ff35ffc36088289ebb99fb9128765db91a5c)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**series**) compute occurrences from near the requested date - ([bf17105](https://github.com/PixiBixi/tickler/commit/bf171052570486498194b5312977683b155cfb18)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**series**) keep snoozed occurrences and the series day on a time edit - ([4d34776](https://github.com/PixiBixi/tickler/commit/4d34776c49c8a14eb4a3c3d84d768a8c903f955e)) - [@PixiBixi](https://github.com/PixiBixi)
+#### Performance Improvements
+- (**series**) read only the latest come-due date when skipping - ([bf193f2](https://github.com/PixiBixi/tickler/commit/bf193f220050c54f322a7d89dc9f72c68dacf47b)) - [@PixiBixi](https://github.com/PixiBixi)
+
+- - -
+
 ## [v0.14.2](https://github.com/PixiBixi/tickler/compare/v0.14.1..v0.14.2) - 2026-12-07
 #### Bug Fixes
 - (**app**) log scheduler and notification errors - ([1d25b30](https://github.com/PixiBixi/tickler/commit/1d25b30f53fb4d5e0487ba4823c4d93a7c8e43be)) - [@PixiBixi](https://github.com/PixiBixi)
