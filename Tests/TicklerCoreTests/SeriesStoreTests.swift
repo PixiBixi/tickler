@@ -178,6 +178,20 @@ struct SeriesStoreTests {
         #expect(open.first?.occurrenceAt == Fixture.date("2026-10-15 11:00"))
     }
 
+    @Test func timeChangeKeepsTheMonthEndCadence() throws {
+        let path = Fixture.temporaryDatabasePath()
+        let (series, _) = try Fixture.store(path: path, now: Fixture.date("2026-01-30 10:00"))
+            .addSeries(Self.seriesDraft(.monthly, from: "2026-01-31 09:00"))
+        let store = try Fixture.store(path: path, now: Fixture.date("2026-02-20 10:00"))
+        try store.editSeries(series.id, SeriesChanges(anchorAt: Fixture.date("2026-02-20 11:00")))
+        let future = try Self.occurrences(store, series.id).filter { $0.status == .open && $0.dueAt > Fixture.date("2026-02-20 10:00") }
+        #expect(future.compactMap(\.occurrenceAt).prefix(2) == ["2026-02-28 11:00", "2026-03-31 11:00"].map(Fixture.date)[...])
+        #expect(try store.series(series.id)?.anchorAt == Fixture.date("2026-01-31 11:00"))
+        try Fixture.store(path: path, now: Fixture.date("2026-04-20 10:00")).topUpSeries()
+        let april = try Self.occurrences(store, series.id).filter { $0.status == .open }.compactMap(\.occurrenceAt)
+        #expect(april.contains(Fixture.date("2026-04-30 11:00")) && april.contains(Fixture.date("2026-05-31 11:00")))
+    }
+
     @Test func flexibleOccurrenceGetsNotBefore() throws {
         let store = try Fixture.store()
         let (series, _) = try store.addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45", fixed: false))
@@ -185,6 +199,14 @@ struct SeriesStoreTests {
         #expect(row.fixed == false)
         #expect(row.notBefore == row.occurrenceAt)
         #expect(row.dueAt == row.occurrenceAt)
+    }
+
+    @Test(arguments: [SeriesRule.monthly, .weeks(26)])
+    func farStartCreatesItsFirstOccurrence(rule: SeriesRule) throws {
+        let store = try Fixture.store()
+        let (series, first) = try store.addSeries(Self.seriesDraft(rule, from: "2028-12-11 09:00"))
+        #expect(first.occurrenceAt == Fixture.date("2028-12-11 09:00"))
+        #expect(try Self.occurrences(store, series.id).count == 2)
     }
 
     @Test func seriesRefusesTriggerAndDeadline() throws {
@@ -271,6 +293,81 @@ struct SeriesStoreTests {
         try store.editSeries(series.id, SeriesChanges(until: .some(until)))
         #expect(try Self.occurrences(store, series.id).filter { $0.status == .open }.count == 4)
         #expect(try store.series(series.id)?.status == .ended)
+    }
+
+    @Test func seriesAutoRunNeedsPromptAndFolder() throws {
+        let store = try Fixture.store()
+        let (series, _) = try store.addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45"))
+        let before = try Self.occurrences(store, series.id)
+        #expect(throws: StoreError.autoRunNeedsPrompt) {
+            try store.editSeries(series.id, SeriesChanges(template: ReminderChanges(autoRun: .some(.read))))
+        }
+        #expect(try store.series(series.id) == series)
+        #expect(try Self.occurrences(store, series.id) == before)
+        var draft = Self.seriesDraft(.daily, from: "2026-10-02 09:45")
+        draft.template.cwd = nil
+        let (noFolder, _) = try store.addSeries(draft)
+        #expect(throws: StoreError.autoRunNeedsFolder) {
+            try store.editSeries(noFolder.id, SeriesChanges(template: ReminderChanges(resumePrompt: "go", autoRun: .some(.read))))
+        }
+        #expect(throws: StoreError.self) {
+            try store.editSeries(series.id, SeriesChanges(template: ReminderChanges(durationMinutes: 0)))
+        }
+        try store.editSeries(series.id, SeriesChanges(template: ReminderChanges(resumePrompt: "go", autoRun: .some(.read))))
+        #expect(try Self.occurrences(store, series.id).allSatisfy { $0.autoRun == "read" })
+    }
+
+    @Test func seriesWithAutoRunStaysFixed() throws {
+        let store = try Fixture.store()
+        let (series, _) = try store.addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45", autoRun: .read))
+        #expect(throws: StoreError.self) {
+            try store.editSeries(series.id, SeriesChanges(template: ReminderChanges(fixed: false)))
+        }
+        #expect(try store.series(series.id)?.fixed == true)
+    }
+
+    @Test func longerBoundRefillsAndKeepsOwnEdits() throws {
+        let store = try Fixture.store()
+        let (series, _) = try store.addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45"))
+        let byDay = try Dictionary(uniqueKeysWithValues: Self.occurrences(store, series.id).prefix(12).map {
+            (Fixture.calendar.component(.day, from: $0.dueAt), $0.id)
+        })
+        try store.markDone(#require(byDay[8]))
+        try store.edit(#require(byDay[9]), ReminderChanges(title: "mine"))
+        try store.delete(#require(byDay[10]))
+        try store.editSeries(series.id, SeriesChanges(until: .some(Self.endOfDay("2026-10-05"))))
+        try store.editSeries(series.id, SeriesChanges(until: .some(Self.endOfDay("2026-10-13"))))
+        let live = try Self.occurrences(store, series.id).filter { $0.status != .deleted }
+        let days = live.map { Fixture.calendar.component(.day, from: $0.dueAt) }
+        #expect(days == [2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13])
+        #expect(live.first { $0.id == byDay[8] }?.status == .done)
+        #expect(live.first { $0.id == byDay[9] }?.title == "mine")
+        #expect(try store.series(series.id)?.generatedThrough == Fixture.date("2026-10-13 09:45"))
+    }
+
+    @Test func topUpRepairsASeriesLengthenedBeforeTheFix() throws {
+        let store = try Fixture.store()
+        let (series, _) = try store.addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45"))
+        // The state the old bound edit left: rows past the short bound deleted, generatedThrough untouched, series ended.
+        try store.database.pool.write { db in
+            try db.execute(
+                sql: "UPDATE reminder SET status = 'deleted' WHERE seriesId = ? AND occurrenceAt > ?",
+                arguments: [series.id, Self.endOfDay("2026-10-05")]
+            )
+            try db.execute(
+                sql: "UPDATE series SET until = ?, status = 'ended' WHERE id = ?",
+                arguments: [Self.endOfDay("2026-10-13"), series.id]
+            )
+        }
+        #expect(try store.topUpSeries())
+        let open = try Self.occurrences(store, series.id).filter { $0.status == .open }
+        #expect(open.map { Fixture.calendar.component(.day, from: $0.dueAt) } == Array(2 ... 13))
+        #expect(try store.series(series.id)?.status == .ended)
+        #expect(try !store.topUpSeries())
+    }
+
+    static func endOfDay(_ day: String) -> Date {
+        SeriesBound.endOfDay(Fixture.date("\(day) 00:00"), calendar: Fixture.calendar)
     }
 
     @Test func stopKeepsHistory() throws {

@@ -17,6 +17,7 @@ public struct SeriesPattern: Equatable, Sendable {
 /// so month-end clamping does not drift and the local time survives DST.
 public enum SeriesGenerator {
     /// How far ahead occurrences exist: 35 days, or the 2nd occurrence after now when that is later.
+    /// The 2nd occurrence counts only inside two years past the start, which keeps a far series bounded.
     public static let horizonDays = 35
 
     /// Occurrences after `after` (nil: from the anchor), up to `horizon`, never past the pattern's `until`.
@@ -30,12 +31,13 @@ public enum SeriesGenerator {
         return collect(pattern, after: nil, through: far, count: 1, calendar: calendar).first
     }
 
+    /// The search runs from the later of now and the anchor, so a series starting years ahead still gets its first occurrences.
     public static func horizon(rule: SeriesRule, anchor: Date, now: Date, calendar: Calendar) -> Date {
         let base = now.addingTimeInterval(TimeInterval(horizonDays) * 86400)
-        let far = calendar.date(byAdding: .year, value: 2, to: now)!
+        let far = calendar.date(byAdding: .year, value: 2, to: max(now, anchor))!
         let upcoming = collect(SeriesPattern(rule: rule, anchor: anchor), after: now, through: far, count: 2, calendar: calendar)
-        guard upcoming.count == 2, let second = upcoming.last else { return base }
-        return max(base, second)
+        guard let last = upcoming.last else { return base }
+        return max(base, last)
     }
 
     private static func collect(_ pattern: SeriesPattern, after: Date?, through horizon: Date, count: Int?, calendar: Calendar) -> [Date] {

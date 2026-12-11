@@ -43,6 +43,8 @@ public extension ReminderStore {
         let saved = try database.pool.write { db -> Series in
             guard var series = try Series.fetchOne(db, key: id) else { throw StoreError.notFound(id) }
             guard series.status != .stopped else { throw StoreError.invalid("series \(id) is stopped") }
+            // The template must pass the checks a one-occurrence edit runs (prompt and folder for auto-run, duration, fixed).
+            _ = try Self.applying(template, to: Self.occurrence(of: series, id: id, at: series.anchorAt, now: stamp))
             Self.applyTemplate(template, to: &series)
             if let until = changes.until {
                 series.until = until
@@ -63,6 +65,7 @@ public extension ReminderStore {
                     try Self.softDelete(future.filter(Column("occurrenceAt") > until), db: db, now: stamp)
                 }
             }
+            _ = try Self.rewindToBound(db, &series)
             if series.status == .ended, series.until.map({ $0 > (series.generatedThrough ?? series.anchorAt) }) ?? true {
                 series.status = .active
             }
@@ -124,15 +127,17 @@ public extension ReminderStore {
         }
     }
 
-    /// New rule or time: the anchor becomes the first match after now, and generation restarts from it.
+    /// New rule: the anchor becomes the first match after now, and generation restarts from it.
+    /// New time alone: the anchor keeps its day and generation restarts after now.
     private static func replan(_ series: inout Series, _ changes: SeriesChanges, now: Date, calendar: Calendar) throws {
         guard let rule = changes.rule ?? series.parsedRule else { throw StoreError.invalid("series \(series.id) has no valid rule") }
-        // `--at` alone changes the time of day: the series keeps its day, so a weekly or monthly one does not move.
-        let base = if let at = changes.anchorAt, changes.rule == nil {
-            Self.time(of: at, on: series.anchorAt, calendar: calendar)
-        } else {
-            changes.anchorAt ?? series.anchorAt
+        // `--at` alone keeps the anchor's day: moving it to the next (clamped) match would turn a 31st into a 28th for good.
+        if let at = changes.anchorAt, changes.rule == nil {
+            series.anchorAt = Self.time(of: at, on: series.anchorAt, calendar: calendar)
+            series.generatedThrough = series.anchorAt > now ? nil : now
+            return
         }
+        let base = changes.anchorAt ?? series.anchorAt
         let far = calendar.date(byAdding: .year, value: 2, to: max(now, base))!
         let start = base > now ? nil : now
         guard let anchor = SeriesGenerator.dates(SeriesPattern(rule: rule, anchor: base), after: start, through: far, calendar: calendar)

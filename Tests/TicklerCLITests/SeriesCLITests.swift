@@ -73,6 +73,11 @@ struct SeriesCLITests {
         #expect(titles.filter { $0 == "b" }.count == 3)
     }
 
+    @Test func farMonthlyStartIsAccepted() throws {
+        let object = try CLIHarness().run("add", "x", "--at", "2028-12-11 09:00", "--every", "month", "--fixed", "--json").jsonObject()
+        #expect(object["due"] as? String == "2028-12-11 09:00")
+    }
+
     @Test func unknownRuleIsRefused() {
         let result = CLIHarness().run("add", "x", "--at", "2026-10-02 09:45", "--every", "fortnight")
         #expect(result.code != 0)
@@ -113,6 +118,27 @@ struct SeriesCLITests {
         let seriesId = try #require(try cli.run("series", "list", "--json").jsonArray().first?["id"] as? String)
         #expect(cli.run("edit", seriesId, "--series", "--every", "mon,thu").code == 0)
         #expect(try cli.run("series", "list", "--json").jsonArray().first?["rule"] as? String == "mon,thu")
+    }
+
+    @Test func editSeriesAutoRunNeedsAPrompt() throws {
+        let cli = CLIHarness()
+        let id = try #require(try cli.run("add", "x", "--at", "2026-10-02 09:45", "--every", "day", "--json").jsonObject()["id"] as? String)
+        let result = cli.run("edit", id, "--series", "--auto-run", "read")
+        #expect(result.code != 0)
+        #expect(result.err.contains("--auto-run: auto-run needs a resume prompt"))
+        let rows = try cli.run("list", "--due", "all", "--json").jsonArray()
+        #expect(rows.count == 35 && rows.allSatisfy { !($0["autoRun"] is String) })
+    }
+
+    @Test func shortenThenLengthenLeavesNoGap() throws {
+        let cli = CLIHarness()
+        let id = try #require(
+            try cli.run("add", "x", "--at", "2026-10-02 09:00", "--every", "day", "--fixed", "--json").jsonObject()["id"] as? String
+        )
+        #expect(cli.run("edit", id, "--series", "--until", "2026-10-05").code == 0)
+        #expect(cli.run("edit", id, "--series", "--until", "2026-10-10").code == 0)
+        let dues = try cli.run("list", "--due", "all", "--json").jsonArray().compactMap { $0["due"] as? String }
+        #expect(dues == (2 ... 10).map { String(format: "2026-10-%02d 09:00", $0) })
     }
 
     @Test func editSeriesNeedsASeries() throws {
