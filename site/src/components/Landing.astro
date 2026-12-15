@@ -7,6 +7,8 @@ import "../styles/site.css";
 import liveStatus from "../../../assets/screenshots/live-status.png";
 import newReminder from "../../../assets/screenshots/new-reminder.png";
 import resumePrompt from "../../../assets/screenshots/resume-prompt.png";
+import reschedule from "../../../assets/screenshots/reschedule.png";
+import demoPoster from "../assets/demo-poster.png";
 import cropNew from "../assets/crop-new-reminder.webp";
 import cropLive from "../assets/crop-live-status.webp";
 import cropResume from "../assets/crop-resume-prompt.webp";
@@ -27,6 +29,43 @@ const full = await Promise.all(
   [newReminder, liveStatus, resumePrompt].map((src) => getImage({ src, format: "webp", width: 1800 })),
 );
 const crops = [cropNew, cropLive, cropResume];
+// Start of each sequence of the demo video, in seconds, in the order of t.chapters.
+const chapterAt = [5, 9, 19, 26, 30, 36];
+const mmss = (s: number) => `0:${String(s).padStart(2, "0")}`;
+
+// Satellites of the hub: product names, never translated. ring 1 = inner, 2 = outer; angle in degrees, 0 = top.
+const hub = [
+  { name: "Claude Code", ring: 1, angle: 0 },
+  { name: "GitLab", ring: 1, angle: 120 },
+  { name: "Jira", ring: 1, angle: 240 },
+  { name: "Claude desktop", ring: 2, angle: 315 },
+  { name: "GitHub", ring: 2, angle: 45 },
+  { name: "Calendar", ring: 2, angle: 100 },
+  { name: "Notifications", ring: 2, angle: 180 },
+  { name: "WezTerm · Ghostty · iTerm2", ring: 2, angle: 270 },
+];
+// One span per line so the card types its output in once revealed.
+const lines = (text: string) => text.split("\n").map((l) => l || " ");
+const pos = (ring: number, angle: number) => {
+  const r = ring === 1 ? 27 : 46;
+  const a = (angle * Math.PI) / 180;
+  return `left:${(50 + r * Math.sin(a)).toFixed(1)}%;top:${(50 - r * Math.cos(a)).toFixed(1)}%`;
+};
+// Real output of the v0.15 CLI against a scratch database.
+const seriesTerm = `$ tickler add "Weekly infra review" --at "2026-12-21 10:00" \\
+    --every mon,thu --for 8w --fixed
+fgvsxt  Weekly infra review  2026-12-21 10:00
+
+$ tickler series list
+tvyjrt  mon,thu until 2027-02-15  next 2026-12-21 10:00  Weekly infra review`;
+const scheduleTerm = `$ tickler add "Read the tempo writes RFC" --duration 45m \\
+    --deadline 2026-12-18
+jq9xcc  Read the tempo writes RFC  2026-12-16 09:30
+
+$ tickler config
+scheduling auto
+working-days mon-fri
+working-hours 09:30-19:30`;
 ---
 <!doctype html>
 <html lang={lang} data-theme="dark" class="no-js">
@@ -54,7 +93,7 @@ const crops = [cropNew, cropLive, cropResume];
   <div class="wrap">
     <a class="brand" href={home}><img src="/favicon.svg" alt="" width="26" height="26">tickler</a>
     <nav aria-label="Sections">
-      <a href="#flow">{t.nav.flow}</a><a href="#cli">{t.nav.cli}</a><a href="#demo">{t.nav.demo}</a><a href="#install">{t.nav.install}</a><a href={repo}>github</a>
+      <a href="#flow">{t.nav.flow}</a><a href="#app">app</a><a href="#cli">{t.nav.cli}</a><a href="#demo">{t.nav.demo}</a><a href="#install">{t.nav.install}</a><a href={repo}>github</a>
     </nav>
     <a class="lang" href={otherHref} hreflang={t.otherLang} lang={t.otherLang}>{t.otherLang}</a>
     <button class="icon-btn" type="button" data-theme-toggle aria-label={t.themeToggle}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
@@ -118,22 +157,61 @@ const crops = [cropNew, cropLive, cropResume];
   </div>
 </section>
 
-<section class="split" id="cli">
+<section class="hub panel p-accent enter" id="hub">
+  <div class="wrap">
+    <div>
+      <div class="label">{t.hubLabel}</div>
+      <h2>{t.hubTitle}</h2>
+      <p class="sub">{t.hubSub}</p>
+    </div>
+    <div class="hubside">
+    <div class="orbit" data-loop role="group" aria-label={t.hubLabelAria}>
+      <i class="sat s1" aria-hidden="true"></i><i class="sat s2" aria-hidden="true"></i>
+      <div class="core"><img src="/favicon.svg" alt="" width="34" height="34"><b>tickler</b></div>
+      {hub.map((n, i) => <button type="button" class={`node r${n.ring}`} style={`${pos(n.ring, n.angle)};--i:${i}`} data-key={i} aria-pressed="false">{n.name}</button>)}
+    </div>
+    <p class="hubinfo" aria-live="polite">
+      <span class="on" data-key="hint">{t.hubHint}</span>
+      {hub.map((n, i) => <span data-key={i}><b>{n.name}</b> <Fragment set:html={t.hubInfo[n.name as keyof typeof t.hubInfo]} /></span>)}
+    </p>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="app">
+  <div class="wrap">
+    <div class="label">{t.appLabel}</div>
+    <h2>{t.appTitle}</h2>
+    <div class="cards">
+      <article class="reveal card p-accent">
+        <div class="txt"><span class="num">01 / 03</span><h3>{t.cards[0].title}</h3><p set:html={t.cards[0].text} /><div class="chips"><span>tomorrow 3pm</span><span>in 45 minutes</span><span>lundi 10h</span></div></div>
+        <Image class="pic" src={reschedule} alt={t.cards[0].alt} widths={[600, 1100]} sizes="(max-width: 900px) 100vw, 520px" format="webp" />
+      </article>
+      <article class="reveal card p-invert">
+        <div class="txt"><span class="num">02 / 03</span><h3>{t.cards[1].title}</h3><p set:html={t.cards[1].text} /><div class="chips"><span>--every weekday</span><span>2w</span><span>mon,thu</span><span>--until</span></div></div>
+        <pre class="tty">{lines(seriesTerm).map((l, i) => <span class="ln" style={`--d:${i}`}>{l}</span>)}</pre>
+      </article>
+      <article class="reveal card p-plain">
+        <div class="txt"><span class="num">03 / 03</span><h3>{t.cards[2].title}</h3><p set:html={t.cards[2].text} /><div class="chips"><span>auto</span><span>place-only</span><span>busy calendars</span></div></div>
+        <pre class="tty">{lines(scheduleTerm).map((l, i) => <span class="ln" style={`--d:${i}`}>{l}</span>)}</pre>
+      </article>
+    </div>
+    <h3 class="more">{t.moreTitle}</h3>
+    <ul class="minis">
+      {t.features.map(([title, text], i) => <li class="reveal" style={`transition-delay:${i * 80}ms`}><b>{title}</b><span set:html={text} /></li>)}
+    </ul>
+  </div>
+</section>
+
+<section class="split panel enter" id="cli">
   <div class="wrap">
     <div>
       <div class="label">{t.cliLabel}</div>
       <h2>{t.cliTitle}</h2>
       <p class="sub">{t.cliSub}</p>
-      <div class="cmds">
-        {t.cmds.map(([cmd, what]) => <div><code>{cmd}</code><span set:html={what} /></div>)}
-      </div>
     </div>
-    <div>
-      <div class="label">{t.appLabel}</div>
-      <h2>{t.appTitle}</h2>
-      <ul class="list">
-        {t.features.map(([title, text]) => <li><div><b>{title}</b><span set:html={text} /></div></li>)}
-      </ul>
+    <div class="cmds">
+      {t.cmds.map(([cmd, what], i) => <div class="reveal" style={`transition-delay:${i * 60}ms`}><code>{cmd}</code><span set:html={what} /></div>)}
     </div>
   </div>
 </section>
@@ -142,10 +220,16 @@ const crops = [cropNew, cropLive, cropResume];
   <div class="wrap">
     <div class="label">{t.demoLabel}</div>
     <h2>{t.demoTitle}</h2>
-    <div class="video reveal" data-video="/media/tickler-demo.mp4" data-label={t.videoLabel}>
-      <img src="/media/tickler-demo-poster.webp" alt="" width="1280" height="720" loading="lazy">
-      <button type="button" aria-label={t.playLabel}><span><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>{t.play}</span></button>
+    <div class="player reveal">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>tickler-demo.mp4 · 0:46</span></div>
+      <div class="video" data-video="/media/tickler-demo.mp4" data-label={t.videoLabel}>
+        <Image src={demoPoster} alt="" widths={[640, 1280]} sizes="(max-width: 1240px) 100vw, 1240px" format="webp" />
+        <button type="button" aria-label={t.playLabel}><span class="disc"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></span></button>
+      </div>
     </div>
+    <nav class="chapters" aria-label={t.chaptersLabel}>
+      {t.chapters.map((c, i) => <button type="button" data-seek={chapterAt[i]}><code>{mmss(chapterAt[i])}</code>{c}</button>)}
+    </nav>
   </div>
 </section>
 
