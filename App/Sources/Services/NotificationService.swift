@@ -69,8 +69,7 @@ final class NotificationService: NSObject {
         let plan = NotificationPlanner.plan(reminders: reminders, links: links, pendingIds: Set(pending), now: Date())
         center.removePendingNotificationRequests(withIdentifiers: plan.remove)
         for planned in plan.add {
-            // With a time zone the components name an absolute instant: travel does not shift the reminder.
-            let components = Calendar.current.dateComponents(in: .current, from: planned.reminder.dueAt)
+            let components = NotificationPlanner.triggerComponents(for: planned.reminder.dueAt)
             let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
             let request = UNNotificationRequest(
                 identifier: planned.id,

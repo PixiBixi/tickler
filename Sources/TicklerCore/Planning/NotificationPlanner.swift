@@ -155,6 +155,15 @@ public enum NotificationPlanner {
         reminders.filter { $0.autoRun == nil }
     }
 
+    /// What a due notification's calendar trigger matches: the wall-clock fields and the time zone, so the instant
+    /// stays absolute when travelling. The week fields `dateComponents(in:from:)` adds contradict the date under ISO
+    /// weeks (fr_FR, 2027-01-04): the trigger then never matches, and the reminder notifies again on every reconcile.
+    public static func triggerComponents(for dueAt: Date, calendar: Calendar = .current) -> DateComponents {
+        var components = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: dueAt)
+        components.timeZone = calendar.timeZone
+        return components
+    }
+
     public static func reminderId(fromRequestId requestId: String) -> String {
         String(requestId.split(separator: "@").first ?? Substring(requestId))
     }
