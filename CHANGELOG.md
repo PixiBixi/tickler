@@ -4,7 +4,13 @@ All notable changes to Tickler, generated from the commits by [cocogitto](https:
 
 - - -
 
+## [v0.16.0](https://github.com/PixiBixi/tickler/compare/v0.15.1..v0.16.0) - 2026-12-16
+
+- - -
+
 ## [v0.15.1](https://github.com/PixiBixi/tickler/compare/v0.15.0..v0.15.1) - 2026-12-16
+#### Features
+- (**resume**) start a fresh session in the desktop app it was created from - ([bcc3e4e](https://github.com/PixiBixi/tickler/commit/bcc3e4e3e5ba1c84b160e8f20ba5f835ec249cd3)) - Sebastien Duval
 #### Bug Fixes
 - (**deps**) update dependency astro to v7.5.0 - ([b18fc79](https://github.com/PixiBixi/tickler/commit/b18fc7934eea035587422736de6e81ce7e38ebec)) - renovate[bot]
 - (**notifications**) drop the week fields from the due trigger - ([5255b67](https://github.com/PixiBixi/tickler/commit/5255b67faadeac06a1209e80bea5a2a283287626)) - Sebastien Duval
