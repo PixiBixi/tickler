@@ -72,11 +72,11 @@ struct ClaudeRunProcessTests {
         let start = Date()
         let task = Task { await process.run() }
         try await Task.sleep(nanoseconds: 200_000_000)
-        process.cancel()
         process.forceStop()
         let result = await task.value
         #expect(result.cancelled)
-        #expect(Date().timeIntervalSince(start) < ClaudeRunProcess.killGrace)
+        // No cancel(): its delayed SIGKILL would pass the test after killGrace. A broken forceStop waits the 30 s sleep.
+        #expect(Date().timeIntervalSince(start) < 15)
     }
 
     /// Retries every 50 ms for up to 10 s: parallel suites can starve a fixed sleep.
