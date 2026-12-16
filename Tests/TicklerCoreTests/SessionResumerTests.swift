@@ -326,6 +326,45 @@ struct SessionResumerTests {
         #expect(opener.opened.isEmpty)
     }
 
+    @Test func freshFromADesktopSessionWaitsInTheApp() throws {
+        try writeDesktopSession("local_abc")
+        let driver = FakeDriver()
+
+        let outcome = try resumer(FakeInspector(), driver)
+            .startFresh(cwd: folder, prompt: "Read it & go + now? #1", originSessionId: sessionId)
+        #expect(outcome == .startedInDesktop)
+        let query = "q=Read%20it%20%26%20go%20%2B%20now%3F%20%231&folder=\(folder)"
+        #expect(opener.opened.map(\.absoluteString) == ["claude://code/new?\(query)"])
+        #expect(driver.calls.isEmpty)
+    }
+
+    @Test func freshFromATerminalSessionStartsInATerminal() throws {
+        try writeDesktopSession("local_other", wrapping: "11111111-2222-3333-4444-555555555555")
+        let driver = FakeDriver()
+
+        let outcome = try resumer(FakeInspector(), driver).startFresh(cwd: folder, prompt: "go", originSessionId: sessionId)
+        #expect(outcome == .spawned(paneId: "42"))
+        #expect(opener.opened.isEmpty)
+    }
+
+    @Test func freshFallsBackToATerminalWhenTheAppCannotOpen() throws {
+        try writeDesktopSession("local_abc")
+        opener.failure = .desktopApp("no application knows how to open claude://")
+        let driver = FakeDriver()
+
+        let outcome = try resumer(FakeInspector(), driver).startFresh(cwd: folder, prompt: "go", originSessionId: sessionId)
+        #expect(outcome == .spawned(paneId: "42"))
+        #expect(driver.lastCommand.last == "claude -- go")
+    }
+
+    @Test func freshChecksTheFolderBeforeTheDesktopApp() throws {
+        try writeDesktopSession("local_abc")
+        #expect(throws: ResumeError.folderMissing("/nope/nowhere")) {
+            try resumer(FakeInspector(), FakeDriver()).startFresh(cwd: "/nope/nowhere", prompt: "go", originSessionId: sessionId)
+        }
+        #expect(opener.opened.isEmpty)
+    }
+
     @Test func freshNeedsAPromptAndAFolder() throws {
         let driver = FakeDriver()
         let resumer = resumer(FakeInspector(), driver)

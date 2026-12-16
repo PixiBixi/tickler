@@ -7,6 +7,8 @@ public enum ResumeOutcome: Equatable, Sendable {
     case startedWindow
     /// The Claude desktop app owns the session; its link carries no prompt.
     case openedInDesktop
+    /// A fresh session waits in the Claude desktop app with the prompt in its input, not sent.
+    case startedInDesktop
 }
 
 public enum ResumeError: Error, Equatable, CustomStringConvertible {
@@ -90,19 +92,32 @@ public struct SessionResumer: Sendable {
         return try open(Self.resumeCommand(sessionId: sessionId, prompt: prompt), in: folder)
     }
 
-    /// Starts a new session in `cwd` with `prompt` as its first message: no running pane is focused, no desktop app involved.
-    public func startFresh(cwd: String?, prompt: String?) throws -> ResumeOutcome {
+    /// Starts a new session in `cwd` with `prompt` as its first message; no running pane is focused. A reminder created
+    /// in the Claude desktop app (`originSessionId`) starts it there, where it waits for Return; a terminal takes over
+    /// when the app cannot open.
+    public func startFresh(cwd: String?, prompt: String?, originSessionId: String? = nil) throws -> ResumeOutcome {
         guard let folder = cwd, !folder.isEmpty else { throw ResumeError.freshNeedsFolder }
         guard let prompt, !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ResumeError.freshNeedsPrompt }
+        try requireFolder(folder)
+        if let originSessionId, desktopSessions.desktopSessionId(wrapping: originSessionId) != nil,
+           let url = DesktopSessionIndex.newSessionURL(prompt: prompt, folder: folder),
+           (try? opener.open(url)) != nil
+        {
+            return .startedInDesktop
+        }
         return try open(Self.freshCommand(prompt: prompt), in: folder)
     }
 
-    /// Runs `command` in `folder`, in a new tab or in a terminal started for it.
-    private func open(_ command: [String], in folder: String) throws -> ResumeOutcome {
+    private func requireFolder(_ folder: String) throws {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: folder, isDirectory: &isDirectory), isDirectory.boolValue else {
             throw ResumeError.folderMissing(folder)
         }
+    }
+
+    /// Runs `command` in `folder`, in a new tab or in a terminal started for it.
+    private func open(_ command: [String], in folder: String) throws -> ResumeOutcome {
+        try requireFolder(folder)
         guard driver.isRunning() else {
             _ = try driver.start(cwd: folder, command: command)
             return .startedWindow

@@ -20,7 +20,7 @@ struct ResumeCommand: TicklerSubcommand {
         let outcome = if let sessionId = reminder.continuedSessionId {
             try resumer.resume(sessionId: sessionId, fallbackCwd: reminder.cwd, prompt: reminder.resumeMessage)
         } else {
-            try resumer.startFresh(cwd: reminder.cwd, prompt: reminder.resumeMessage)
+            try resumer.startFresh(cwd: reminder.cwd, prompt: reminder.resumeMessage, originSessionId: reminder.sessionId)
         }
         context.stdout.line(Self.describe(outcome, fresh: reminder.fresh))
         if let pane = Self.callingPaneToClose(after: outcome, environment: context.environment) {
@@ -38,6 +38,7 @@ struct ResumeCommand: TicklerSubcommand {
         case let .spawned(pane): "resumed the session in a new tab, pane \(pane)"
         case .startedWindow: "started the terminal with the resumed session"
         case .openedInDesktop: "opened the session in the Claude desktop app"
+        case .startedInDesktop: "opened a fresh session in the Claude desktop app, prompt in its input, press Return to send"
         }
     }
 
@@ -47,7 +48,7 @@ struct ResumeCommand: TicklerSubcommand {
         let calling = "wezterm:\(wezterm)"
         switch outcome {
         case let .focused(pane, _), let .spawned(pane): return pane == calling ? nil : calling
-        case .startedWindow, .openedInDesktop: return nil
+        case .startedWindow, .openedInDesktop, .startedInDesktop: return nil
         }
     }
 }
