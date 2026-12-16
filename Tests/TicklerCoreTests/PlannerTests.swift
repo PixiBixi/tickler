@@ -490,3 +490,24 @@ struct NotificationLegacyIdTests {
 
 /// FNV-1a of "t", three empty fields and "reminder.none.none" joined by U+001F, computed outside Swift.
 private let contentTagOfTheFixture = "c4dff3d"
+
+struct NotificationTriggerTests {
+    private static var isoWeekCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "fr_FR")
+        calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
+        calendar.firstWeekday = 2
+        calendar.minimumDaysInFirstWeek = 4
+        return calendar
+    }
+
+    @Test(arguments: ["2026-10-01T10:45:00+02:00", "2027-01-04T09:30:00+01:00", "2040-01-03T09:30:00+01:00"])
+    func matchesExactlyTheDueDateUnderIsoWeeks(_ due: String) throws {
+        let calendar = Self.isoWeekCalendar
+        let dueAt = try #require(ISO8601DateFormatter().date(from: due))
+        let components = NotificationPlanner.triggerComponents(for: dueAt, calendar: calendar)
+        let next = calendar.nextDate(after: dueAt.addingTimeInterval(-86400), matching: components, matchingPolicy: .strict)
+        #expect(next == dueAt)
+        #expect(components.weekOfYear == nil && components.yearForWeekOfYear == nil)
+    }
+}
