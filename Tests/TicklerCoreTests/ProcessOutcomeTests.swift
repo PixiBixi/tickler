@@ -28,9 +28,10 @@ struct ProcessOutcomeTests {
 
     @Test func returnsWhenAChildKeepsThePipeOpen() async throws {
         let start = Date()
-        let outcome = try await run("sleep 8 & echo done", timeout: 20)
+        let outcome = try await run("sleep 30 & echo done", timeout: 60)
         #expect(String(decoding: outcome.output, as: UTF8.self) == "done\n")
-        #expect(Date().timeIntervalSince(start) < ProcessOutcome.drainGrace + 3)
+        // Waiting for the child takes 30 s; 10 s past the grace leaves room for slow CI runners (seen at 6.7 s).
+        #expect(Date().timeIntervalSince(start) < ProcessOutcome.drainGrace + 10)
     }
 
     /// `terminate()` already signals the group; a child ignoring SIGTERM is only stopped by the group SIGKILL.
@@ -55,14 +56,14 @@ struct ProcessOutcomeTests {
     }
 
     @Test func hungToolsLeaveTheCooperativePoolFree() async throws {
-        let runner = DirectRunner(timeout: 10)
+        let runner = DirectRunner(timeout: 20)
         let hung = (0 ..< ProcessInfo.processInfo.activeProcessorCount * 2).map { _ in
-            Task { try await runner.run("sleep", ["6"]) }
+            Task { try await runner.run("sleep", ["12"]) }
         }
         let start = Date()
         _ = await Task.detached { 1 }.value
-        // A blocked pool waits for the 6 s sleeps; 4 s leaves room for slow CI runners (seen at 2.4 s).
-        #expect(Date().timeIntervalSince(start) < 4)
+        // A blocked pool waits for the 12 s sleeps; 8 s leaves room for slow CI runners (seen at 4.5 s).
+        #expect(Date().timeIntervalSince(start) < 8)
         for task in hung {
             _ = try await task.value
         }
