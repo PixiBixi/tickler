@@ -43,6 +43,22 @@ public struct DesktopSessionIndex: Sendable {
         components.queryItems = [URLQueryItem(name: "session", value: desktopSessionId)]
         return components.url
     }
+
+    /// `queryItems` leaves `+`, `&`, `=`, `?` and `#` as they are; the app reads `+` as a space.
+    private static let queryValueAllowed = CharacterSet.urlQueryAllowed.subtracting(CharacterSet(charactersIn: "+&=?#"))
+
+    /// A new session in `folder` with `prompt` in its input: the app shows it and waits for Return.
+    static func newSessionURL(prompt: String, folder: String) -> URL? {
+        guard let prompt = prompt.addingPercentEncoding(withAllowedCharacters: queryValueAllowed),
+              let folder = folder.addingPercentEncoding(withAllowedCharacters: queryValueAllowed)
+        else { return nil }
+        var components = URLComponents()
+        components.scheme = "claude"
+        components.host = "code"
+        components.path = "/new"
+        components.percentEncodedQueryItems = [URLQueryItem(name: "q", value: prompt), URLQueryItem(name: "folder", value: folder)]
+        return components.url
+    }
 }
 
 public protocol URLOpening: Sendable {

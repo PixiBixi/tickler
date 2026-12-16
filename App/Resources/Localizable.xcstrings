@@ -4341,6 +4341,16 @@
           }
         }
       }
+    },
+    "New session opened in Claude, press Return to send the prompt": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle session ouverte dans Claude, appuyez sur Entrée pour envoyer le prompt"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

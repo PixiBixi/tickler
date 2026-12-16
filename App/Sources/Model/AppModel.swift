@@ -456,12 +456,15 @@ final class AppModel {
         }
         let driver = preferences.terminal.driver(weztermPath: preferences.weztermPath)
         let cwd = reminder.cwd
+        let originSessionId = reminder.sessionId
         let prompt = reminder.resumeMessage
         Task {
             let result = await Task.detached {
                 Result {
                     let resumer = SessionResumer(driver: driver)
-                    guard let sessionId else { return try resumer.startFresh(cwd: cwd, prompt: prompt) }
+                    guard let sessionId else {
+                        return try resumer.startFresh(cwd: cwd, prompt: prompt, originSessionId: originSessionId)
+                    }
                     return try resumer.resume(sessionId: sessionId, fallbackCwd: cwd, prompt: prompt)
                 }
             }.value
@@ -528,6 +531,8 @@ extension AppModel {
                 copied: String(localized: "Session opened in Claude, prompt copied: paste it with ⌘V"),
                 plain: String(localized: "Session opened in Claude")
             )
+        case .success(.startedInDesktop):
+            showToast(String(localized: "New session opened in Claude, press Return to send the prompt"))
         case .success(.focused):
             // The terminal cannot type into a running session (Ghostty).
             handOver(
