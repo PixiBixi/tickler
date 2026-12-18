@@ -159,7 +159,8 @@ private struct CalendarSettings: View {
                             Text("\(calendar.title) (\(calendar.source.title))").tag(calendar.calendarIdentifier)
                         }
                     }
-                    (Text("Events are marked Free and have no alert.")
+                    CalendarAvailabilityPicker()
+                    (Text("Events have no alert. A reminder can choose its own availability in its details.")
                         + Text(" ")
                         + Text("In Google Calendar, set this calendar's default notifications to none to avoid double alerts."))
                         .font(.caption)
@@ -179,6 +180,25 @@ private struct CalendarSettings: View {
             }
         }
         .onAppear { model.calendarSync.loadCalendars() }
+    }
+}
+
+/// The availability of the events of reminders that do not choose their own. Changing it rewrites those events.
+struct CalendarAvailabilityPicker: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Picker("Events show as", selection: Binding(
+            get: { model.preferences.calendarAvailability },
+            set: { value in
+                model.preferences.calendarAvailability = value
+                model.requestReconcile()
+            }
+        )) {
+            ForEach(Reminder.Availability.allCases, id: \.self) { choice in
+                Text(AvailabilityText.name(choice)).tag(choice)
+            }
+        }
     }
 }
 

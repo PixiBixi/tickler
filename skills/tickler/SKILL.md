@@ -19,6 +19,7 @@ Every reminder Claude creates goes through the `tickler` CLI ([PixiBixi/tickler]
 | `tickler edit <id> --when <event>` | Sets or replaces the trigger; `--when ""` removes it |
 | `tickler edit <id> --auto-run read\|write\|off` | Sets or removes the background run |
 | `tickler edit <id> --fresh\|--no-fresh` | Resume starts a new session in the folder with the prompt; use it with a handoff file |
+| `tickler add\|edit ... --availability busy\|free\|default` | How its calendar event shows; only when the owner asks, otherwise the app default applies |
 | `tickler edit <id> --series [--title ...] [--every <rule>] [--at ...] [--until YYYY-MM-DD\|--for 8w]` | Changes a whole series and its future occurrences not edited on their own; `<id>` is the series or one of its reminders |
 | `tickler series list --json` / `tickler series stop <id>` | Active series with rule, end and next occurrence / stops one, keeping the past |
 | `tickler plan [YYYY-MM-DD]` | Shows a day: busy blocks, reminders with times and durations, free gaps |

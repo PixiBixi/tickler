@@ -18,6 +18,8 @@ public struct ReminderChanges: Sendable, Equatable {
     public var durationMinutes: Int?
     /// `.some(nil)` removes it.
     public var deadline: Date??
+    /// `.some(nil)` goes back to the app's default.
+    public var availability: Reminder.Availability??
 
     public init(
         title: String? = nil,
@@ -29,7 +31,8 @@ public struct ReminderChanges: Sendable, Equatable {
         fresh: Bool? = nil,
         fixed: Bool? = nil,
         durationMinutes: Int? = nil,
-        deadline: Date?? = nil
+        deadline: Date?? = nil,
+        availability: Reminder.Availability?? = nil
     ) {
         self.title = title
         self.notes = notes
@@ -41,6 +44,7 @@ public struct ReminderChanges: Sendable, Equatable {
         self.fixed = fixed
         self.durationMinutes = durationMinutes
         self.deadline = deadline
+        self.availability = availability
     }
 }
 
@@ -133,6 +137,9 @@ public extension ReminderStore {
         }
         if let fresh = changes.fresh {
             reminder.fresh = fresh
+        }
+        if let availability = changes.availability {
+            reminder.availability = availability
         }
     }
 

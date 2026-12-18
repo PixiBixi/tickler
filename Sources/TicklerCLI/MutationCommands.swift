@@ -74,6 +74,8 @@ struct EditCommand: TicklerSubcommand {
     var autoRun: AutoRunOption?
     @Flag(inversion: .prefixedNo, help: "Resume starts a new session in the folder with the prompt; use it with a handoff file.")
     var fresh: Bool?
+    @Option(help: "How its calendar event shows: busy, free, or default (the Tickler.app setting).")
+    var availability: AvailabilityOption?
     @Flag(help: "Change the whole series and its future occurrences not edited on their own.") var series = false
     @Option(help: "New repeat rule (with --series): day, weekday, week, <n>w, month, or weekdays like mon,thu.") var every: String?
     @Option(help: "New last day of the series, \"YYYY-MM-DD\" (with --series).") var until: String?
@@ -82,10 +84,13 @@ struct EditCommand: TicklerSubcommand {
     @Flag(help: "Print the reminder as JSON.") var json = false
 
     func validate() throws {
-        let changes: [Any?] = [title, at, duration, fixed, deadline, notes, prompt, when, autoRun, fresh, every, until, length]
+        let changes: [Any?] = [
+            title, at, duration, fixed, deadline, notes, prompt, when, autoRun, fresh, availability, every, until, length,
+        ]
         guard changes.contains(where: { $0 != nil }) else {
             throw ValidationError(
-                "nothing to change: pass --title, --at, --duration, --fixed, --deadline, --notes, --prompt, --when, --auto-run or --fresh"
+                "nothing to change: pass --title, --at, --duration, --fixed, --deadline, --notes, --prompt, --when, --auto-run, --fresh"
+                    + " or --availability"
             )
         }
         if !series, every != nil || until != nil || length != nil {
@@ -93,6 +98,9 @@ struct EditCommand: TicklerSubcommand {
         }
         if series, when != nil || deadline != nil {
             throw ValidationError("--series cannot change --when or --deadline: a repeating reminder has neither")
+        }
+        if series, availability != nil {
+            throw ValidationError("--series cannot change --availability: a series follows the default")
         }
         if until != nil, length != nil {
             throw ValidationError("--until and --for cannot be used together")
@@ -125,7 +133,7 @@ struct EditCommand: TicklerSubcommand {
         let changes = ReminderChanges(
             title: title, notes: notes.map(context.readNotes), dueAt: asked?.date, resumePrompt: prompt,
             trigger: when.map { Trigger($0) }, autoRun: autoRun.map(\.mode), fresh: fresh, fixed: fixed,
-            durationMinutes: minutes, deadline: deadline.map { _ in latest }
+            durationMinutes: minutes, deadline: deadline.map { _ in latest }, availability: availability.map(\.stored)
         )
         try apply(changes, store: store, environment: context.environment)
         let outcome = try context.runSchedule(store, cause: .routine, touched: id)

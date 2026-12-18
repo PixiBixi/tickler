@@ -55,6 +55,12 @@ public final class TicklerDatabase: Sendable {
         migrator.registerMigration("v9-series") { db in
             try Self.migrateSeries(db)
         }
+        // Additive and nullable: NULL follows the app's default, so an older CLI's inserts keep working.
+        migrator.registerMigration("v10-availability") { db in
+            try db.alter(table: "reminder") { table in
+                table.add(column: "availability", .text)
+            }
+        }
         return migrator
     }
 

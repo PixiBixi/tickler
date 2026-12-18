@@ -73,6 +73,8 @@ struct ReminderJSON: Encodable {
     let late: Bool
     let skipped: Bool
     let series: SeriesJSON?
+    /// Nil follows the app's default.
+    let availability: String?
 
     init(_ reminder: Reminder, links: [ReminderLink], lastRun: AutoRun? = nil, series: SeriesJSON? = nil, context: CLIContext) {
         let formatter = ISO8601DateFormatter()
@@ -104,6 +106,7 @@ struct ReminderJSON: Encodable {
         deadline = reminder.deadline.map { StrictDate.format($0, calendar: context.calendar) }
         late = reminder.isLate
         skipped = reminder.skipped
+        availability = reminder.availability?.rawValue
         self.series = series
         self.lastRun = lastRun.map { run in
             Run(
@@ -120,7 +123,7 @@ struct ReminderJSON: Encodable {
         enum Key: String, CodingKey {
             case id, title, notes, due, dueISO, originalDue, rescheduleCount, status, source
             case sessionId, cwd, project, resumePrompt, overdue, links, trigger, waiting, firedAt, firedReason
-            case autoRun, fresh, lastRun, durationMinutes, fixed, notBefore, deadline, late, skipped, series
+            case autoRun, fresh, lastRun, durationMinutes, fixed, notBefore, deadline, late, skipped, series, availability
         }
         var container = encoder.container(keyedBy: Key.self)
         try container.encode(id, forKey: .id)
@@ -152,6 +155,7 @@ struct ReminderJSON: Encodable {
         try container.encode(late, forKey: .late)
         try container.encode(skipped, forKey: .skipped)
         try container.encode(series, forKey: .series)
+        try container.encode(availability, forKey: .availability)
     }
 }
 

@@ -13,6 +13,8 @@ struct QuickAddSheet: View {
     /// Nil until the user steps it: the default duration of the schedule applies.
     @State private var minutes: Int?
     @State private var fixed = false
+    /// Nil follows the default from Settings.
+    @State private var availability: Reminder.Availability?
     @FocusState private var focus: Field?
 
     private enum Field { case title, when, notes }
@@ -143,12 +145,29 @@ struct QuickAddSheet: View {
                 Toggle("Fixed time", isOn: $fixed)
                     .font(.system(size: 13))
                     .disabled(due == nil)
+                if model.preferences.calendarId != nil {
+                    Toggle("Busy in the calendar", isOn: busyBinding)
+                        .font(.system(size: 13))
+                        .help("Busy blocks the time for others who see the calendar")
+                }
                 Spacer()
             }
             if due == nil, flexibleStart != nil {
                 Text("Without a time, the reminder is placed in the next free slot.").font(.system(size: 11)).foregroundStyle(.secondary)
             }
         }
+    }
+
+    /// Matching the default stores nil, so the reminder keeps following Settings.
+    private var busyBinding: Binding<Bool> {
+        let fallback = model.preferences.calendarAvailability
+        return Binding(
+            get: { (availability ?? fallback) == .busy },
+            set: { busy in
+                let chosen: Reminder.Availability = busy ? .busy : .free
+                availability = chosen == fallback ? nil : chosen
+            }
+        )
     }
 
     private var notesSection: some View {
@@ -226,7 +245,7 @@ struct QuickAddSheet: View {
         let pinned = fixed && dueDate != nil
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        model.add(title: trimmed, notes: notes, dueAt: due, durationMinutes: minutes, fixed: pinned)
+        model.add(title: trimmed, notes: notes, dueAt: due, durationMinutes: minutes, fixed: pinned, availability: availability)
         dismiss()
     }
 }

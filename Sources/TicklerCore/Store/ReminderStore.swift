@@ -111,7 +111,7 @@ public final class ReminderStore: Sendable {
                 externalRef: draft.externalRef, notifiedAt: nil, doneAt: nil, createdAt: stamp, updatedAt: stamp,
                 trigger: draft.trigger?.rawValue, autoRun: draft.autoRun?.rawValue, fresh: draft.fresh,
                 durationMinutes: draft.durationMinutes, fixed: draft.fixed, notBefore: draft.notBefore,
-                deadline: draft.deadline
+                deadline: draft.deadline, availability: draft.availability
             )
             try reminder.insert(db)
             for link in LinkExtractor.links(reminderId: id, notes: draft.notes, explicit: draft.links) {

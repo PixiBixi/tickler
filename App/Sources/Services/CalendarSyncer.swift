@@ -10,7 +10,7 @@ actor CalendarSyncer {
     /// Never the main actor's store: EventKit objects cannot cross actors. Created on first use.
     private var eventStore: EKEventStore?
 
-    func reconcile(store: ReminderStore, calendarId: String?, hasAccess: Bool) -> Status {
+    func reconcile(store: ReminderStore, calendarId: String?, defaultAvailability: Reminder.Availability, hasAccess: Bool) -> Status {
         do {
             guard let calendarId else {
                 try removeAll(store: store, hasAccess: hasAccess)
@@ -22,9 +22,11 @@ actor CalendarSyncer {
             let reminders = try store.syncCandidates()
             let links = try store.links(for: reminders.map(\.id))
             let actions = try CalendarPlanner.plan(
-                reminders: reminders, links: links, mappings: store.calendarMappings(), calendarId: calendarId, now: Date()
+                reminders: reminders, links: links, mappings: store.calendarMappings(), calendarId: calendarId,
+                defaultAvailability: defaultAvailability, now: Date()
             )
-            let failures = try apply(actions, calendar: calendar, calendarId: calendarId, links: links, store: store)
+            let context = SyncContext(links: links, defaultAvailability: defaultAvailability)
+            let failures = try apply(actions, calendar: calendar, calendarId: calendarId, context: context, store: store)
             if let first = failures.first {
                 return .failed(String(localized: "\(failures.count) calendar events could not be written: \(first)"))
             }
@@ -38,11 +40,11 @@ actor CalendarSyncer {
     /// #25: one commit for the whole run. A failed commit wrote nothing: the run is replayed with one commit per event,
     /// so one event that cannot be written does not block the others. Mappings are saved only once events are committed.
     private func apply(
-        _ actions: [CalendarAction], calendar: EKCalendar, calendarId: String, links: [String: [ReminderLink]], store: ReminderStore
+        _ actions: [CalendarAction], calendar: EKCalendar, calendarId: String, context: SyncContext, store: ReminderStore
     ) throws -> [String] {
         guard !actions.isEmpty else { return [] }
         let events = currentStore()
-        var pass = SyncPass(eventStore: events, calendar: calendar, links: links, commitEach: false)
+        var pass = SyncPass(eventStore: events, calendar: calendar, context: context, commitEach: false)
         pass.run(actions)
         do {
             try events.commit()
@@ -50,7 +52,7 @@ actor CalendarSyncer {
             events.reset()
             // The reset invalidates every fetched object, the calendar included.
             guard let refetched = events.calendar(withIdentifier: calendarId) else { throw CalendarSyncError.calendarGone }
-            pass = SyncPass(eventStore: events, calendar: refetched, links: links, commitEach: true)
+            pass = SyncPass(eventStore: events, calendar: refetched, context: context, commitEach: true)
             pass.run(actions)
         }
         try store.updateMappings(saving: pass.mappings, deleting: pass.unmapped)
@@ -112,11 +114,17 @@ private enum CalendarSyncError: LocalizedError {
     }
 }
 
+/// What every written event needs besides its reminder.
+private struct SyncContext {
+    let links: [String: [ReminderLink]]
+    let defaultAvailability: Reminder.Availability
+}
+
 /// One pass over the planned actions. Each marker index is one query, built on first use and reused by every action (#25).
 private final class SyncPass {
     private let eventStore: EKEventStore
     private let calendar: EKCalendar
-    private let links: [String: [ReminderLink]]
+    private let context: SyncContext
     private let commitEach: Bool
     private lazy var inCalendar = index(calendars: [calendar])
     private lazy var anywhere = index(calendars: nil)
@@ -125,10 +133,10 @@ private final class SyncPass {
     private(set) var unmapped: [String] = []
     private(set) var failures: [String] = []
 
-    init(eventStore: EKEventStore, calendar: EKCalendar, links: [String: [ReminderLink]], commitEach: Bool) {
+    init(eventStore: EKEventStore, calendar: EKCalendar, context: SyncContext, commitEach: Bool) {
         self.eventStore = eventStore
         self.calendar = calendar
-        self.links = links
+        self.context = context
         self.commitEach = commitEach
     }
 
@@ -175,7 +183,7 @@ private final class SyncPass {
         if event.calendar == nil {
             event.calendar = calendar
         }
-        fill(event, reminder: reminder, links: links[reminder.id] ?? [])
+        fill(event, reminder: reminder, links: context.links[reminder.id] ?? [])
         try eventStore.save(event, span: .thisEvent, commit: commitEach)
         written.append((event, CalendarMapping(reminderId: reminder.id, eventIdentifier: "", calendarId: "", syncedHash: hash)))
     }
@@ -191,7 +199,7 @@ private final class SyncPass {
         event.title = reminder.title
         event.startDate = reminder.dueAt
         event.endDate = reminder.dueAt.addingTimeInterval(Double(reminder.durationMinutes) * 60)
-        event.availability = .free
+        event.availability = (reminder.availability ?? context.defaultAvailability) == .busy ? .busy : .free
         event.alarms = nil
         event.url = URL(string: CalendarMarker.link(for: reminder.id))
         event.notes = CalendarMarker.notes(for: reminder, links: links)

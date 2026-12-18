@@ -48,6 +48,13 @@ extension AppModel {
         }
     }
 
+    func setAvailability(_ id: String, _ availability: Reminder.Availability?) {
+        perform {
+            try $0.setAvailability(id, availability)
+            return nil
+        }
+    }
+
     func setDuration(_ id: String, minutes: Int) {
         perform {
             try $0.setDuration(id, minutes: minutes)
@@ -62,12 +69,15 @@ extension AppModel {
         }
     }
 
-    func add(title: String, notes: String, dueAt: Date, durationMinutes: Int? = nil, fixed: Bool = false) {
+    func add(
+        title: String, notes: String, dueAt: Date, durationMinutes: Int? = nil, fixed: Bool = false,
+        availability: Reminder.Availability? = nil
+    ) {
         perform {
             let minutes = try durationMinutes ?? $0.schedule().defaultDurationMinutes
             let reminder = try $0.add(ReminderDraft(
                 title: title, notes: notes, dueAt: dueAt, source: .human,
-                durationMinutes: minutes, fixed: fixed, notBefore: fixed ? nil : dueAt
+                durationMinutes: minutes, fixed: fixed, notBefore: fixed ? nil : dueAt, availability: availability
             ))
             self.selection = reminder.id
             self.pendingScheduleCause = .reminderAdded
