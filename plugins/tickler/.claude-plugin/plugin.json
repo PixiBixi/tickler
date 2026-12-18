@@ -1,0 +1,11 @@
+{
+  "name": "tickler",
+  "version": "0.1.0",
+  "description": "Shows the Tickler reminders due for the session's repository above the prompt",
+  "types": "./types/index.d.ts",
+  "author": {
+    "name": "PixiBixi"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/PixiBixi/tickler"
+}
