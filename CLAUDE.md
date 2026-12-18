@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Tickler is a macOS reminder tool driven by Claude Code: a CLI (`tickler`) that Claude calls, a SwiftUI menu bar app (`Tickler.app`) that notifies and resumes the Claude session, and a skill (`skills/tickler/SKILL.md`) that teaches Claude when to create reminders. The README is the usage reference (commands, flags, JSON shape); feature designs live in `docs/superpowers/specs/`, their plans in `docs/superpowers/plans/`.
+Tickler is a macOS reminder tool driven by Claude Code: a CLI (`tickler`) that Claude calls, a SwiftUI menu bar app (`Tickler.app`) that notifies and resumes the Claude session, and a skill (`skills/tickler/SKILL.md`) that teaches Claude when to create reminders. The README is the landing page; the usage reference is `docs/cli.md` (commands, flags, JSON shape) and `docs/app.md` (app features, settings); feature designs live in `docs/superpowers/specs/`, their plans in `docs/superpowers/plans/`.
 
 ## Commands
 
