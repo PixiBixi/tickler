@@ -104,8 +104,10 @@ final class CalendarService {
     }
 
     /// #25: the EventKit and SQLite work runs on `CalendarSyncer`, only the status comes back to the main actor.
-    func reconcile(store: ReminderStore, calendarId: String?) async {
+    func reconcile(store: ReminderStore, calendarId: String?, defaultAvailability: Reminder.Availability) async {
         refreshAccess()
-        status = await syncer.reconcile(store: store, calendarId: calendarId, hasAccess: hasAccess)
+        status = await syncer.reconcile(
+            store: store, calendarId: calendarId, defaultAvailability: defaultAvailability, hasAccess: hasAccess
+        )
     }
 }

@@ -32,6 +32,11 @@ final class Preferences {
         didSet { defaults.set(calendarId, forKey: "calendarId") }
     }
 
+    /// The calendar event's availability for a reminder that does not choose its own. Free until changed.
+    var calendarAvailability: Reminder.Availability {
+        didSet { defaults.set(calendarAvailability.rawValue, forKey: "calendarAvailability") }
+    }
+
     var weztermPath: String {
         didSet { defaults.set(weztermPath, forKey: "weztermPath") }
     }
@@ -123,6 +128,7 @@ final class Preferences {
 
     init() {
         calendarId = defaults.string(forKey: "calendarId")
+        calendarAvailability = defaults.string(forKey: "calendarAvailability").flatMap(Reminder.Availability.init) ?? .free
         weztermPath = defaults.string(forKey: "weztermPath") ?? ""
         onboardingDone = defaults.bool(forKey: "onboardingDone")
         bannerHintDismissed = defaults.bool(forKey: "bannerHintDismissed")

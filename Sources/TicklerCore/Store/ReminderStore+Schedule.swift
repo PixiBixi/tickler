@@ -110,6 +110,12 @@ public extension ReminderStore {
         try edit(id, ReminderChanges(fixed: fixed))
     }
 
+    /// Nil goes back to the app's default.
+    @discardableResult
+    func setAvailability(_ id: String, _ availability: Reminder.Availability?) throws -> Reminder {
+        try edit(id, ReminderChanges(availability: .some(availability)))
+    }
+
     @discardableResult
     func setDuration(_ id: String, minutes: Int) throws -> Reminder {
         try edit(id, ReminderChanges(durationMinutes: minutes))

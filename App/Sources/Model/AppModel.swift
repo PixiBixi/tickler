@@ -311,7 +311,9 @@ final class AppModel {
         // Demo recordings never touch the user's real calendar. Skipped, not a nil calendar id: nil means sync off,
         // which removes every mirrored event (#97).
         if !isDemo {
-            await calendarSync.reconcile(store: store, calendarId: preferences.calendarId)
+            await calendarSync.reconcile(
+                store: store, calendarId: preferences.calendarId, defaultAvailability: preferences.calendarAvailability
+            )
         }
         autoRunner.reconcile()
     }

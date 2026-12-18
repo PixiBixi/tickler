@@ -3,6 +3,7 @@ import TicklerCore
 
 /// The wrapping row under the title: when, how long, then the optional settings, filled when set and dashed when not.
 struct DetailChipRow: View {
+    @Environment(AppModel.self) private var model
     let reminder: Reminder
     @Binding var editingDate: Bool
     let dateText: String
@@ -17,6 +18,9 @@ struct DetailChipRow: View {
             }
             if open || reminder.deadline != nil {
                 DeadlineChip(reminder: reminder)
+            }
+            if model.preferences.calendarId != nil, open || reminder.availability != nil {
+                AvailabilityChip(reminder: reminder)
             }
             if reminder.autoRunMode != nil || (open && AutoRunChip.canOffer(reminder)) {
                 AutoRunChip(reminder: reminder)
@@ -64,6 +68,63 @@ struct FixedTimeChip: View {
             .buttonStyle(.plain)
             .help("Pin it: the planner never moves it")
             .accessibilityLabel(Text("Add a fixed time"))
+        }
+    }
+}
+
+/// Its calendar event shows Busy (red) or Free (green); "(default)" while it follows Settings.
+struct AvailabilityChip: View {
+    @Environment(AppModel.self) private var model
+    let reminder: Reminder
+
+    var body: some View {
+        let fallback = model.preferences.calendarAvailability
+        Menu {
+            Button { model.setAvailability(reminder.id, nil) } label: {
+                choiceLabel(Text("Default (\(AvailabilityText.name(fallback)))"), selected: reminder.availability == nil)
+            }
+            ForEach(Reminder.Availability.allCases, id: \.self) { choice in
+                Button { model.setAvailability(reminder.id, choice) } label: {
+                    choiceLabel(Text(AvailabilityText.name(choice)), selected: reminder.availability == choice)
+                }
+            }
+        } label: {
+            // Always tinted: red blocks the time for others, green leaves it open, default or not.
+            let shown = reminder.availability ?? fallback
+            ChipLabel(style: .tinted(shown == .busy ? .red : .green)) {
+                HStack(spacing: 6) {
+                    Circle().fill(shown == .busy ? Color.red : Color.green).frame(width: 8, height: 8)
+                    Text(reminder.availability == nil
+                        ? String(localized: "\(AvailabilityText.name(shown)) (default)")
+                        : AvailabilityText.name(shown))
+                }
+            }
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .disabled(reminder.status != .open)
+        .help("How its calendar event shows: Busy blocks the time for others")
+        .accessibilityLabel(Text("Calendar availability"))
+        .accessibilityValue(Text(AvailabilityText.name(reminder.availability ?? fallback)))
+    }
+
+    @ViewBuilder
+    private func choiceLabel(_ text: Text, selected: Bool) -> some View {
+        if selected {
+            Label { text } icon: { Image(systemName: "checkmark") }
+        } else {
+            text
+        }
+    }
+}
+
+enum AvailabilityText {
+    static func name(_ availability: Reminder.Availability) -> String {
+        switch availability {
+        case .free: String(localized: "Free")
+        case .busy: String(localized: "Busy")
         }
     }
 }

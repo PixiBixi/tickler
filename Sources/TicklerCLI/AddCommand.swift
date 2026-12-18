@@ -22,6 +22,8 @@ struct AddCommand: TicklerSubcommand {
     @Option(help: "Run the resume prompt in the background when due, in Tickler.app: \(AutoRunOption.addUsage).")
     var autoRun: AutoRunOption?
     @Flag(help: "Resume starts a new session in the folder with the prompt; use it with a handoff file.") var fresh = false
+    @Option(help: "How its calendar event shows: busy, free, or default (the Tickler.app setting).")
+    var availability: AvailabilityOption?
     @Option(help: "Repeat it: day, weekday (the working days), week, <n>w, month, or weekdays like mon,thu. Needs --at.")
     var every: String?
     @Option(help: "Last day of the repetition, \"YYYY-MM-DD\" (included). Needs --every.") var until: String?
@@ -33,6 +35,9 @@ struct AddCommand: TicklerSubcommand {
         try validateRepeat()
         if fixed, at == nil {
             throw ValidationError("--fixed needs --at")
+        }
+        if availability != nil, every != nil {
+            throw ValidationError("--availability cannot be used with --every: a series follows the default")
         }
         if fixed, deadline != nil {
             throw ValidationError("--deadline cannot be used with --fixed")
@@ -94,7 +99,7 @@ struct AddCommand: TicklerSubcommand {
             resumePrompt: prompt, source: sessionId == nil ? .human : .claude, trigger: trigger,
             autoRun: autoRun?.mode, fresh: fresh || (every != nil && ReminderStore.normalized(prompt) != nil),
             durationMinutes: minutes ?? schedule.defaultDurationMinutes,
-            fixed: fixed, notBefore: fixed ? nil : start, deadline: latest
+            fixed: fixed, notBefore: fixed ? nil : start, deadline: latest, availability: availability?.stored
         )
         let added = if let every {
             try addSeries(draft, rule: context.parseRule(every, store: store), context: context, store: store)

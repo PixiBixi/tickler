@@ -195,6 +195,25 @@ struct CalendarPlannerTests {
         #expect(withLink != CalendarPlanner.contentHash(base, links: []))
     }
 
+    @Test func freeAddsNothingToTheHash() {
+        let base = reminder("hash03", at: "2026-10-02 09:30")
+        #expect(CalendarPlanner.contentHash(base, links: [], availability: .free) == CalendarPlanner.contentHash(base, links: []))
+        #expect(CalendarPlanner.contentHash(base, links: [], availability: .busy) != CalendarPlanner.contentHash(base, links: []))
+    }
+
+    @Test func defaultChangeUpdatesOnlyRemindersOnTheDefault() {
+        let onDefault = reminder("dflt01", at: "2026-10-02 09:30")
+        var chosen = reminder("own001", at: "2026-10-02 10:30")
+        chosen.availability = .free
+        let actions = CalendarPlanner.plan(
+            reminders: [onDefault, chosen], links: [:], mappings: [mapping(onDefault), mapping(chosen)],
+            calendarId: calendarId, defaultAvailability: .busy, now: Fixture.now
+        )
+        #expect(actions == [
+            .update(onDefault, eventIdentifier: "ev-dflt01", hash: CalendarPlanner.contentHash(onDefault, links: [], availability: .busy)),
+        ])
+    }
+
     @Test func hashChangesWithDuration() {
         let base = reminder("hash02", at: "2026-10-02 09:30")
         var longer = base

@@ -94,7 +94,7 @@ struct OnboardingView: View {
     private var calendarStep: some View {
         @Bindable var preferences = model.preferences
         VStack(alignment: .leading, spacing: 8) {
-            Text("Each reminder also appears as a 15 minute event, marked Free, in a calendar you pick.")
+            Text("Each reminder also appears as an event in a calendar you pick. Free leaves the time open to others, Busy blocks it.")
             if model.calendarSync.hasAccess {
                 Picker("Calendar", selection: Binding(
                     get: { preferences.calendarId ?? "" },
@@ -109,6 +109,8 @@ struct OnboardingView: View {
                     }
                 }
                 .frame(maxWidth: 360)
+                CalendarAvailabilityPicker()
+                    .frame(maxWidth: 360)
                 Text("Tip: create a \"Claude\" calendar in Google Calendar with default notifications set to none.")
                     .foregroundStyle(.secondary)
             } else {

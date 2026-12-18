@@ -15,6 +15,12 @@ public struct Reminder: Codable, Hashable, Sendable, Identifiable, FetchableReco
         case human
     }
 
+    /// How its calendar event shows to others who see the calendar.
+    public enum Availability: String, Codable, Sendable, CaseIterable {
+        case free
+        case busy
+    }
+
     public var id: String
     public var title: String
     public var notes: String
@@ -57,6 +63,8 @@ public struct Reminder: Codable, Hashable, Sendable, Identifiable, FetchableReco
     public var detached: Bool = false
     /// Closed because a newer occurrence of its series came due; `status` is `done`.
     public var skipped: Bool = false
+    /// Its calendar event's availability; nil follows the app's default.
+    public var availability: Availability? = nil // swiftlint:disable:this implicit_optional_initialization
 
     /// The planner must leave it where it is.
     public var holdsItsTime: Bool {
@@ -141,6 +149,7 @@ public struct ReminderDraft: Sendable {
     public var fixed: Bool
     public var notBefore: Date?
     public var deadline: Date?
+    public var availability: Reminder.Availability?
 
     public init(
         title: String,
@@ -158,7 +167,8 @@ public struct ReminderDraft: Sendable {
         durationMinutes: Int = 15,
         fixed: Bool = false,
         notBefore: Date? = nil,
-        deadline: Date? = nil
+        deadline: Date? = nil,
+        availability: Reminder.Availability? = nil
     ) {
         self.title = title
         self.notes = notes
@@ -176,6 +186,7 @@ public struct ReminderDraft: Sendable {
         self.fixed = fixed
         self.notBefore = notBefore
         self.deadline = deadline
+        self.availability = availability
     }
 }
 

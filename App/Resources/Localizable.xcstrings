@@ -14,6 +14,16 @@
         }
       }
     },
+    "%@ (default)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (par défaut)"
+          }
+        }
+      }
+    },
     "%@ at %@ overlaps a meeting": {
       "localizations": {
         "fr": {
@@ -234,6 +244,46 @@
         }
       }
     },
+    "Busy": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Occupé"
+          }
+        }
+      }
+    },
+    "Busy blocks the time for others who see the calendar": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Occupé bloque le créneau pour les autres qui voient le calendrier"
+          }
+        }
+      }
+    },
+    "Busy in the calendar": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Occupé dans le calendrier"
+          }
+        }
+      }
+    },
+    "Calendar availability": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disponibilité dans le calendrier"
+          }
+        }
+      }
+    },
     "Change the deadline": {
       "localizations": {
         "fr": {
@@ -274,6 +324,16 @@
         }
       }
     },
+    "Default (%@)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par défaut (%@)"
+          }
+        }
+      }
+    },
     "Default duration": {
       "localizations": {
         "fr": {
@@ -294,12 +354,42 @@
         }
       }
     },
+    "Each reminder also appears as an event in a calendar you pick. Free leaves the time open to others, Busy blocks it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque rappel apparaît aussi comme un événement dans le calendrier que tu choisis. Disponible laisse le créneau libre pour les autres, Occupé le bloque."
+          }
+        }
+      }
+    },
     "Edit the resume message": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Modifier le message de reprise"
+          }
+        }
+      }
+    },
+    "Events have no alert. A reminder can choose its own availability in its details.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les événements n'ont pas d'alerte. Un rappel peut choisir sa propre disponibilité dans son détail."
+          }
+        }
+      }
+    },
+    "Events show as": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Événements affichés comme"
           }
         }
       }
@@ -314,12 +404,32 @@
         }
       }
     },
+    "Free": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disponible"
+          }
+        }
+      }
+    },
     "Hours": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Horaires"
+          }
+        }
+      }
+    },
+    "How its calendar event shows: Busy blocks the time for others": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment son événement apparaît dans le calendrier : Occupé bloque le créneau pour les autres"
           }
         }
       }
@@ -1537,16 +1647,6 @@
         }
       }
     },
-    "Each reminder also appears as a 15 minute event, marked Free, in a calendar you pick.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chaque rappel apparaît aussi comme un événement de 15 minutes, marqué Disponible, dans le calendrier que tu choisis."
-          }
-        }
-      }
-    },
     "Edit": {
       "localizations": {
         "fr": {
@@ -1583,16 +1683,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Échap pour fermer"
-          }
-        }
-      }
-    },
-    "Events are marked Free and have no alert.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les événements sont marqués Disponible et sans alerte."
           }
         }
       }
