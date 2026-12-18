@@ -15,7 +15,7 @@
 - Today and Next 7 Days open with a summary line: what is left today, then the next reminder and how many fall on its day. The next reminder is marked Next in the list.
 - A row shows its first link as a tag (ticket key, MR or PR number), and the time on the right.
 - The foot of the list lists the shortcuts: ↑↓, `⌘↩`, `⌘R`, `⌘N`.
-- A detail pane where title, date, notes and resume prompt edit in place. Fixed time, deadline and auto-run stay behind a "+ more" chip until one is set. A code block in the notes has a Copy button.
+- A detail pane where title, date, notes and resume prompt edit in place. A summary grid shows when, how long and the calendar availability. Fixed time, deadline and auto-run stay behind a "+ more" chip until one is set. A code block in the notes has a Copy button.
 - The detail pane shows a reminder's claude flags (`--claude-arg`) as a read-only chip; change them with `tickler edit --claude-arg`. They apply when Resume or an auto-run starts `claude`, not to a running session or a Claude desktop app session; a fresh reminder with flags opens in a terminal.
 
 ## Series

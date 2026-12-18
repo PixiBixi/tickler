@@ -101,6 +101,8 @@ struct ReminderDetailView: View {
             }
             TextField("Title", text: $title, axis: .vertical)
                 .textFieldStyle(.plain)
+                .lineLimit(1 ... 6)
+                .fixedSize(horizontal: false, vertical: true)
                 .font(.system(size: 22, weight: .bold))
                 .onSubmit(commitTitle)
         }

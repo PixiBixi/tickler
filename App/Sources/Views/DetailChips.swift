@@ -56,12 +56,34 @@ struct ChipLabel<Content: View>: View {
     }
 }
 
+/// One cell of the summary grid under the title: a caption, the value, a detail line; the caller supplies the Button or Menu.
+struct SummaryCell<Value: View>: View {
+    let caption: LocalizedStringKey
+    let detail: String
+    @ViewBuilder let value: Value
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(caption).font(.system(size: 11)).foregroundStyle(.secondary)
+            value.font(.system(size: 13, weight: .semibold)).lineLimit(1)
+            Text(verbatim: detail.isEmpty ? " " : detail).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.primary.opacity(0.06))
+        .background(Theme.detailBackground)
+        .contentShape(Rectangle())
+    }
+}
+
 /// "Tomorrow 10:30 · in 17 h": opens the reschedule popover. The planner's move and a meeting conflict are marked on it.
 struct WhenChip: View {
     @Environment(AppModel.self) private var model
     let reminder: Reminder
     @Binding var editing: Bool
     let dateText: String
+    var cell = false
     /// The move shown, kept after it is marked seen so the mark stays while the pane is open.
     @State private var shownMove: ScheduleMove?
 
@@ -70,10 +92,20 @@ struct WhenChip: View {
         let bucket = DueBucket.of(reminder.dueAt, now: model.now)
         let tint: ChipStyle = open ? .tinted(bucket == .overdue ? Theme.overdue : Theme.accent) : .neutral
         Button { editing = true } label: {
-            ChipLabel(style: tint) {
-                HStack(spacing: 6) {
-                    marks(open: open)
-                    Text(verbatim: label(open: open))
+            if cell {
+                SummaryCell(caption: "When", detail: open ? Format.relative(reminder.dueAt, now: model.now) : "") {
+                    HStack(spacing: 6) {
+                        marks(open: open)
+                        Text(verbatim: Format.dueLabel(reminder.dueAt, now: model.now))
+                            .foregroundStyle(open ? (bucket == .overdue ? Theme.overdue : Theme.accent) : .primary)
+                    }
+                }
+            } else {
+                ChipLabel(style: tint) {
+                    HStack(spacing: 6) {
+                        marks(open: open)
+                        Text(verbatim: label(open: open))
+                    }
                 }
             }
         }
@@ -125,6 +157,7 @@ struct WhenChip: View {
 struct DurationChip: View {
     @Environment(AppModel.self) private var model
     let reminder: Reminder
+    var cell = false
 
     var body: some View {
         let limit = model.currentSchedule().maxDurationMinutes
@@ -139,16 +172,25 @@ struct DurationChip: View {
                 }
             }
         } label: {
-            ChipLabel(style: .neutral) { Text(verbatim: DurationPicker.label(reminder.durationMinutes)) }
+            if cell {
+                SummaryCell(caption: "Duration", detail: span) { Text(verbatim: DurationPicker.label(reminder.durationMinutes)) }
+            } else {
+                ChipLabel(style: .neutral) { Text(verbatim: DurationPicker.label(reminder.durationMinutes)) }
+            }
         }
         // A borderless menu drops the label's fill and border: keep the chip drawn like its neighbours.
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
-        .fixedSize()
+        .fixedSize(horizontal: !cell, vertical: true)
         .disabled(reminder.status != .open)
         .help("Duration")
         .accessibilityLabel(Text("Duration"))
         .accessibilityValue(Text(verbatim: DurationPicker.label(reminder.durationMinutes)))
+    }
+
+    private var span: String {
+        let end = reminder.dueAt.addingTimeInterval(Double(reminder.durationMinutes) * 60)
+        return String(localized: "\(Format.time(reminder.dueAt)) to \(Format.time(end))")
     }
 }
