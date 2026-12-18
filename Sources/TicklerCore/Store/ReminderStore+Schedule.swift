@@ -164,11 +164,4 @@ public extension ReminderStore {
             arguments: ["cutoff": cutoff, "shown": shownDoneLimit]
         )
     }
-
-    /// Ids of reminders with a recorded conflict whose interval ends after `date`.
-    func conflictedReminderIds(endingAfter date: Date) throws -> Set<String> {
-        try database.pool.read { db in
-            try Set(String.fetchAll(db, sql: #"SELECT reminderId FROM scheduleConflict WHERE "end" > ?"#, arguments: [date]))
-        }
-    }
 }

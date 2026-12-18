@@ -226,3 +226,33 @@ struct ScheduleRunnerTests {
         #expect(try store.require(r.id).dueAt >= late.addingTimeInterval(15 * 60))
     }
 }
+
+/// #82: the conflict badge follows the current overlap, not the append-only conflict log.
+struct CurrentConflictTests {
+    private let meeting = DateInterval(start: Fixture.date("2026-10-01 14:00"), end: Fixture.date("2026-10-01 15:00"))
+
+    private func conflicted() throws -> (ReminderStore, Reminder) {
+        let store = try Fixture.store()
+        try store.markScheduleMigrated()
+        try store.replaceBusy([meeting], at: Fixture.now)
+        var draft = Fixture.draft("Deploy", at: "2026-10-01 14:30")
+        draft.fixed = true
+        let r = try store.add(draft)
+        let outcome = try ScheduleRunner.run(store: store, now: Fixture.now, calendar: Fixture.calendar, cause: .routine)
+        _ = try store.recordConflicts(outcome.conflicts, at: Fixture.now)
+        #expect(try ScheduleRunner.conflictedReminderIds(store: store, now: Fixture.now) == [r.id])
+        return (store, r)
+    }
+
+    @Test func cancelledMeetingClearsTheBadge() throws {
+        let (store, _) = try conflicted()
+        try store.replaceBusy([], at: Fixture.now)
+        #expect(try ScheduleRunner.conflictedReminderIds(store: store, now: Fixture.now).isEmpty)
+    }
+
+    @Test func movedReminderClearsTheBadge() throws {
+        let (store, r) = try conflicted()
+        _ = try store.reschedule(r.id, to: Fixture.date("2026-10-01 16:00"))
+        #expect(try ScheduleRunner.conflictedReminderIds(store: store, now: Fixture.now).isEmpty)
+    }
+}

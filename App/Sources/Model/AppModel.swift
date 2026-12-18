@@ -56,7 +56,7 @@ final class AppModel {
     private(set) var now = Date()
     /// The latest unseen planner move of each reminder moved since yesterday; marks the list and the detail pane.
     var unseenMoves: [String: ScheduleMove] = [:]
-    /// Reminders with a recorded conflict that has not ended yet.
+    /// Reminders that overlap a meeting now (#82).
     var conflictedIds: Set<String> = []
 
     var filter: SidebarFilter = .today {
