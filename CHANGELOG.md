@@ -4,6 +4,14 @@ All notable changes to Tickler, generated from the commits by [cocogitto](https:
 
 - - -
 
+## [v0.17.0](https://github.com/PixiBixi/tickler/compare/v0.16.0..v0.17.0) - 2026-12-18
+#### Features
+- (**calendar**) choose Free or Busy for calendar events - ([7ab0cef](https://github.com/PixiBixi/tickler/commit/7ab0cef308f2bb2204804b18bacc65f759b3e9b5)) - [@PixiBixi](https://github.com/PixiBixi)
+#### Bug Fixes
+- (**deps**) update dependency astro to v7.5.1 - ([d47f5ea](https://github.com/PixiBixi/tickler/commit/d47f5ea39023d1318dade4a0aec80f6dacc84fae)) - renovate[bot]
+
+- - -
+
 ## [v0.16.0](https://github.com/PixiBixi/tickler/compare/v0.15.1..v0.16.0) - 2026-12-16
 
 - - -
