@@ -82,15 +82,20 @@ struct SidebarView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 1) {
                     sectionTitle("Views")
-                    row(.today, "Today")
-                    row(.week, "Next 7 Days")
-                    row(.overdue, "Overdue", countColor: Theme.overdue)
-                    row(.all, "All")
-                    row(.done, "Done")
+                    row(.today, "Today", icon: "sun.max", tint: Theme.accent)
+                    row(.week, "Next 7 Days", icon: "calendar", tint: Color(red: 0.36, green: 0.61, blue: 0.94))
+                    row(.overdue, "Overdue", icon: "clock.badge.exclamationmark", tint: Theme.overdue, countColor: Theme.overdue)
+                    row(.all, "All", icon: "tray.full", tint: .secondary)
+                    row(.done, "Done", icon: "checkmark.circle", tint: Theme.verdictOk)
                     if !model.projects.isEmpty {
                         sectionTitle("Projects").padding(.top, 14)
                         ForEach(model.projects, id: \.name) { project in
-                            row(.project(project.name), LocalizedStringKey(project.name), monospaced: true, verbatim: project.name)
+                            row(
+                                .project(project.name),
+                                LocalizedStringKey(project.name),
+                                swatch: model.projectColor(project.name),
+                                verbatim: project.name
+                            )
                         }
                     }
                 }
@@ -132,8 +137,10 @@ struct SidebarView: View {
     private func row(
         _ filter: SidebarFilter,
         _ title: LocalizedStringKey,
+        icon: String? = nil,
+        tint: Color = .secondary,
+        swatch: Color? = nil,
         countColor: Color = .secondary,
-        monospaced: Bool = false,
         verbatim: String? = nil
     ) -> some View {
         let count = model.count(for: filter)
@@ -141,7 +148,12 @@ struct SidebarView: View {
         return Button {
             model.filter = filter
         } label: {
-            HStack {
+            HStack(spacing: 9) {
+                if let icon {
+                    Image(systemName: icon).font(.system(size: 13)).foregroundStyle(tint).frame(width: 18)
+                } else if let swatch {
+                    RoundedRectangle(cornerRadius: 3).fill(swatch).frame(width: 10, height: 10).frame(width: 18)
+                }
                 Group {
                     if let verbatim {
                         Text(verbatim)
@@ -149,7 +161,7 @@ struct SidebarView: View {
                         Text(title)
                     }
                 }
-                .font(monospaced ? .system(size: 12, design: .monospaced) : .system(size: 13))
+                .font(.system(size: 13, weight: selected ? .semibold : .regular))
                 .lineLimit(1)
                 Spacer()
                 if count > 0 {

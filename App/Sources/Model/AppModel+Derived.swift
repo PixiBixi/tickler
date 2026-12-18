@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import TicklerCore
 
 /// Derived state, split out of AppModel.swift to keep the class under the SwiftLint body length.
@@ -64,7 +65,22 @@ extension AppModel {
         return openGroups + (finished.isEmpty ? [] : [ReminderGroup(bucket: nil, reminders: finished)])
     }
 
+    func projectColor(_ name: String) -> Color {
+        let names = projects.map(\.name).sorted()
+        return Theme.project(at: names.firstIndex(of: name) ?? names.count)
+    }
+
     func links(of reminder: Reminder) -> [ReminderLink] {
         links[reminder.id] ?? []
+    }
+}
+
+extension SidebarFilter {
+    /// A view of one day, where a row's time alone says when.
+    var isSingleDay: Bool {
+        switch self {
+        case .today, .day: true
+        default: false
+        }
     }
 }

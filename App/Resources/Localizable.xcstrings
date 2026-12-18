@@ -4471,6 +4471,136 @@
           }
         }
       }
+    },
+    "All done": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout est fait"
+          }
+        }
+      }
+    },
+    "%lld left today": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld à faire aujourd’hui"
+          }
+        }
+      }
+    },
+    "%lld left today, %lld overdue": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld à faire aujourd’hui, %lld en retard"
+          }
+        }
+      }
+    },
+    "next %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "prochain : %@"
+          }
+        }
+      }
+    },
+    "next %@, %lld that day": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "prochain : %@, %lld ce jour-là"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prochain"
+          }
+        }
+      }
+    },
+    "+ more": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ plus"
+          }
+        }
+      }
+    },
+    "Fixed time, deadline, auto-run": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heure fixe, échéance, exécution auto"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier"
+          }
+        }
+      }
+    },
+    "navigate": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "naviguer"
+          }
+        }
+      }
+    },
+    "done": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fait"
+          }
+        }
+      }
+    },
+    "resume": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reprendre"
+          }
+        }
+      }
+    },
+    "new": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nouveau"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -20,6 +20,20 @@ enum Theme {
     static let verdictWatch = Color(red: 0.96, green: 0.76, blue: 0.22)
     static let runNeutral = Color.secondary
 
+    private static let projectPalette: [Color] = [
+        Color(red: 0.36, green: 0.61, blue: 0.94),
+        Color(red: 0.30, green: 0.78, blue: 0.45),
+        Color(red: 0.69, green: 0.55, blue: 0.96),
+        Color(red: 0.25, green: 0.75, blue: 0.78),
+        Color(red: 0.93, green: 0.45, blue: 0.66),
+        Color(red: 0.92, green: 0.74, blue: 0.25),
+    ]
+
+    /// Projects take the palette in name order, so two projects only share a color past six.
+    static func project(at index: Int) -> Color {
+        projectPalette[index % projectPalette.count]
+    }
+
     static func verdict(_ verdict: AutoRun.Verdict?) -> Color {
         switch verdict ?? .unknown {
         case .ok: verdictOk

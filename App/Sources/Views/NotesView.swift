@@ -99,11 +99,7 @@ struct MarkdownView: View {
                 inline(text)
             }
         case let .code(code):
-            Text(verbatim: code)
-                .font(.system(size: 12, design: .monospaced))
-                .padding(8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
+            CodeBlock(code: code)
         case let .quote(text):
             inline(text).foregroundStyle(.secondary).italic().padding(.leading, 10)
         case let .paragraph(text):
@@ -118,5 +114,44 @@ struct MarkdownView: View {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         let attributed = (try? AttributedString(markdown: source, options: options)) ?? AttributedString(text)
         return Text(attributed).font(.system(size: 13))
+    }
+}
+
+/// A code fence with a copy button: notes often carry the command to run.
+private struct CodeBlock: View {
+    let code: String
+    @State private var copied = false
+
+    var body: some View {
+        Text(verbatim: code)
+            .font(.system(size: 12, design: .monospaced))
+            .lineSpacing(2)
+            .padding(.vertical, 9)
+            .padding(.leading, 11)
+            .padding(.trailing, 40)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 7))
+            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.primary.opacity(0.08)))
+            .overlay(alignment: .topTrailing) {
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(code, forType: .string)
+                    copied = true
+                    Task {
+                        try? await Task.sleep(for: .seconds(1.5))
+                        copied = false
+                    }
+                } label: {
+                    Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                        .font(.system(size: 11))
+                        .frame(width: 24, height: 24)
+                        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(copied ? Theme.verdictOk : .secondary)
+                .padding(6)
+                .help("Copy")
+                .accessibilityLabel(Text("Copy"))
+            }
     }
 }

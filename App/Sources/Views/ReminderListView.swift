@@ -10,7 +10,12 @@ struct ReminderListView: View {
             header
             DayStrip()
                 .padding(.horizontal, 12)
-                .padding(.bottom, 12)
+                .padding(.bottom, 10)
+            if model.filter == .today || model.filter == .week {
+                DaySummaryLine()
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 10)
+            }
             Divider()
             if model.visibleGroups.isEmpty {
                 ContentUnavailableView(emptyTitle, systemImage: "checkmark.seal", description: Text(emptyDetail))
@@ -46,6 +51,8 @@ struct ReminderListView: View {
                     }
                 }
             }
+            Divider()
+            ShortcutHints()
         }
         .frame(maxHeight: .infinity, alignment: .top)
     }
@@ -185,12 +192,12 @@ private struct DayTile: View {
         day.formatted(Date.FormatStyle(date: .complete, time: .omitted).locale(Format.locale))
     }
 
-    /// Up to three dots, then a total: the load of the day at a glance. Red when something is overdue.
+    /// Up to five dots, then a total: the load of the day at a glance. Red when something is overdue.
     private var dots: some View {
         HStack(spacing: 3) {
             if total == 0 {
                 Color.clear.frame(width: 5, height: 5)
-            } else if total <= 3 {
+            } else if total <= 5 {
                 ForEach(0 ..< total, id: \.self) { index in
                     Circle().fill(index == 0 && hasOverdue ? Theme.overdue : Theme.accent.opacity(0.85)).frame(width: 5, height: 5)
                 }
@@ -222,49 +229,135 @@ struct ReminderRow: View {
     var body: some View {
         let bucket = reminder.status == .done ? DueBucket.later : DueBucket.of(reminder, now: model.now)
         let soon = reminder.isSoon(now: model.now)
-        HStack(spacing: 10) {
-            AutoRunMark(reminder: reminder, fallback: Theme.dot(for: bucket, soon: soon))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(reminder.title).font(.system(size: 13)).lineLimit(1)
+        let isNext = reminder.status == .open && model.nextReminder?.id == reminder.id
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            AutoRunMark(reminder: reminder, fallback: Theme.dot(for: bucket, soon: soon || isNext))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(reminder.title)
+                    .font(.system(size: 13, weight: isNext ? .semibold : .regular))
+                    .lineLimit(2)
                     .strikethrough(reminder.status == .done, color: .secondary)
-                HStack(spacing: 4) {
-                    Text(Format.dueLabel(reminder.dueAt, now: model.now))
-                        .foregroundStyle(tinted(bucket == .overdue ? Theme.overdue : (soon ? Theme.accent : .secondary)))
-                    if let project = reminder.project {
-                        Text("·").foregroundStyle(.tertiary)
-                        Text(project).foregroundStyle(.secondary)
-                    }
-                    if reminder.skipped {
-                        Text("·").foregroundStyle(.tertiary)
-                        Text(String(localized: "Skipped")).foregroundStyle(.secondary)
-                    }
-                    if let summary = model.autoRunSummary(for: reminder) {
-                        Text("·").foregroundStyle(.tertiary)
-                        Text(summary)
-                            .foregroundStyle(tinted(model.finishedRun(for: reminder)?.tint ?? Theme.accent))
-                            .lineLimit(1)
-                    }
-                    if reminder.rescheduleCount > 0 {
-                        Text("·").foregroundStyle(.tertiary)
-                        Image(systemName: "arrow.uturn.forward").foregroundStyle(.secondary)
-                            .help(Text("Rescheduled \(reminder.rescheduleCount) times"))
-                    }
-                    ScheduleMarks(reminder: reminder)
-                }
-                .font(.system(size: 11))
+                ReminderRowMeta(reminder: reminder, isNext: isNext)
+            }
+            Spacer(minLength: 6)
+            Text(timeLabel(bucket: bucket))
+                .font(.system(size: 12, weight: isNext ? .semibold : .regular))
+                .monospacedDigit()
                 .lineLimit(1)
-            }
-            Spacer(minLength: 4)
-            let count = model.links(of: reminder).count
-            if count > 0 {
-                Text("\(count)").font(.system(size: 11)).foregroundStyle(.secondary).monospacedDigit()
-                    + Text(Image(systemName: "link")).font(.system(size: 10)).foregroundStyle(.secondary)
-            }
+                .foregroundStyle(tinted(bucket == .overdue ? Theme.overdue : (soon || isNext ? Theme.accent : .secondary)))
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 4)
+    }
+
+    /// Only the time when the day is already said by the group or the view; the full label otherwise.
+    private func timeLabel(bucket: DueBucket) -> String {
+        if bucket != .overdue, bucket == .today || model.filter.isSingleDay {
+            return Format.time(reminder.dueAt)
+        }
+        return Format.dueLabel(reminder.dueAt, now: model.now)
     }
 
     private func tinted(_ color: Color) -> Color {
         prominence == .increased ? .primary.opacity(0.85) : color
+    }
+}
+
+/// The line under a row's title: Next, the project, the first link, then the rarer marks.
+private struct ReminderRowMeta: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.backgroundProminence) private var prominence
+    let reminder: Reminder
+    let isNext: Bool
+
+    var body: some View {
+        let links = model.links(of: reminder)
+        HStack(spacing: 6) {
+            if isNext {
+                Text("Next")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(Theme.onAccent)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 4))
+            }
+            if let project = reminder.project {
+                RoundedRectangle(cornerRadius: 2).fill(model.projectColor(project)).frame(width: 7, height: 7)
+                Text(project).foregroundStyle(.secondary)
+            }
+            if let link = links.first {
+                RowLinkTag(link: link, plain: prominence == .increased)
+                if links.count > 1 {
+                    Text(verbatim: "+\(links.count - 1)").foregroundStyle(.secondary)
+                }
+            }
+            if reminder.skipped {
+                Text(String(localized: "Skipped")).foregroundStyle(.secondary)
+            }
+            if let summary = model.autoRunSummary(for: reminder) {
+                Text(summary)
+                    .foregroundStyle(
+                        prominence == .increased ? .primary
+                            .opacity(0.85) : (model.finishedRun(for: reminder)?.tint ?? Theme.accent)
+                    )
+                    .lineLimit(1)
+            }
+            if reminder.rescheduleCount > 0 {
+                Image(systemName: "arrow.uturn.forward").foregroundStyle(.secondary)
+                    .help(Text("Rescheduled \(reminder.rescheduleCount) times"))
+            }
+            ScheduleMarks(reminder: reminder)
+        }
+        .font(.system(size: 11))
+        .lineLimit(1)
+    }
+}
+
+/// A link as a small tinted tag: the ticket key, the MR or PR number, else the service name.
+private struct RowLinkTag: View {
+    let link: ReminderLink
+    var plain = false
+
+    var body: some View {
+        let tag = Theme.tag(for: link.kind)
+        Text(verbatim: Self.text(link, fallback: tag.text))
+            .font(.system(size: 10.5, weight: .medium))
+            .foregroundStyle(plain ? Color.primary.opacity(0.85) : tag.color)
+            .lineLimit(1)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(tag.color.opacity(plain ? 0.2 : 0.16), in: RoundedRectangle(cornerRadius: 4))
+    }
+
+    static func text(_ link: ReminderLink, fallback: String) -> String {
+        switch link.kind {
+        case .jira: link.label
+        case .gitlabMR: "MR " + (link.label.split(separator: " ").last.map(String.init) ?? link.label)
+        case .githubPR: "PR " + (link.label.split(separator: " ").last.map(String.init) ?? link.label)
+        case .grafana, .slack, .other: fallback
+        }
+    }
+}
+
+/// The list's keyboard shortcuts, always in sight at the foot of the column.
+private struct ShortcutHints: View {
+    var body: some View {
+        HStack(spacing: 14) {
+            hint("↑↓", "navigate")
+            hint("⌘↩", "done")
+            hint("⌘R", "resume")
+            hint("⌘N", "new")
+        }
+        .font(.system(size: 11))
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 18)
+        .frame(height: 32)
+    }
+
+    private func hint(_ keys: String, _ action: LocalizedStringKey) -> some View {
+        HStack(spacing: 4) {
+            Text(verbatim: keys).fontWeight(.semibold).foregroundStyle(.primary.opacity(0.75))
+            Text(action)
+        }
     }
 }

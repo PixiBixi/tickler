@@ -7,23 +7,34 @@ struct DetailChipRow: View {
     let reminder: Reminder
     @Binding var editingDate: Bool
     let dateText: String
+    /// The unset settings stay behind one "+ more" chip until asked for.
+    @State private var showUnset = false
 
     var body: some View {
         let open = reminder.status == .open
+        let unset = open &&
+            (!reminder.holdsItsTime || reminder.deadline == nil || (reminder.autoRunMode == nil && AutoRunChip.canOffer(reminder)))
         FlowLayout(spacing: 8, lineSpacing: 8) {
             WhenChip(reminder: reminder, editing: $editingDate, dateText: dateText)
             DurationChip(reminder: reminder)
-            if open || reminder.holdsItsTime {
-                FixedTimeChip(reminder: reminder)
-            }
-            if open || reminder.deadline != nil {
-                DeadlineChip(reminder: reminder)
-            }
             if model.preferences.calendarId != nil, open || reminder.availability != nil {
                 AvailabilityChip(reminder: reminder)
             }
-            if reminder.autoRunMode != nil || (open && AutoRunChip.canOffer(reminder)) {
+            if reminder.holdsItsTime || (open && showUnset) {
+                FixedTimeChip(reminder: reminder)
+            }
+            if reminder.deadline != nil || (open && showUnset) {
+                DeadlineChip(reminder: reminder)
+            }
+            if reminder.autoRunMode != nil || (open && showUnset && AutoRunChip.canOffer(reminder)) {
                 AutoRunChip(reminder: reminder)
+            }
+            if unset, !showUnset {
+                Button { withAnimation(.easeOut(duration: 0.15)) { showUnset = true } } label: {
+                    ChipLabel(style: .dashed) { Text("+ more") }
+                }
+                .buttonStyle(.plain)
+                .help("Fixed time, deadline, auto-run")
             }
             if !reminder.claudeArguments.isEmpty {
                 ClaudeArgsChip(flags: reminder.claudeArguments)
