@@ -85,19 +85,25 @@ struct ReminderDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 12) {
                 if let cwd = reminder.cwd, !cwd.isEmpty {
-                    Text(verbatim: Self.projectName(cwd))
-                        .font(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .help(cwd)
-                        .textSelection(.enabled)
+                    let name = Self.projectName(cwd)
+                    HStack(spacing: 6) {
+                        RoundedRectangle(cornerRadius: 2).fill(model.projectColor(reminder.project ?? name)).frame(width: 8, height: 8)
+                        Text(verbatim: name)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .textSelection(.enabled)
+                    }
+                    .help(cwd)
                 }
                 Spacer(minLength: 12)
                 DetailActions(reminder: reminder, pickDate: startRescheduling)
             }
             TextField("Title", text: $title, axis: .vertical)
                 .textFieldStyle(.plain)
-                .font(.system(size: 24, weight: .semibold))
+                .lineLimit(1 ... 6)
+                .fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 22, weight: .bold))
                 .onSubmit(commitTitle)
         }
     }

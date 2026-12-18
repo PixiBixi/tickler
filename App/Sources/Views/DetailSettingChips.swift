@@ -7,23 +7,58 @@ struct DetailChipRow: View {
     let reminder: Reminder
     @Binding var editingDate: Bool
     let dateText: String
+    /// The unset settings stay behind one "+ more" chip until asked for.
+    @State private var showUnset = false
 
     var body: some View {
         let open = reminder.status == .open
+        let unset = open &&
+            (!reminder.holdsItsTime || reminder.deadline == nil || (reminder.autoRunMode == nil && AutoRunChip.canOffer(reminder)))
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 1) {
+                WhenChip(reminder: reminder, editing: $editingDate, dateText: dateText, cell: true)
+                DurationChip(reminder: reminder, cell: true)
+                if model.preferences.calendarId != nil, open || reminder.availability != nil {
+                    AvailabilityChip(reminder: reminder, cell: true)
+                }
+            }
+            .background(Color.primary.opacity(0.1))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            extras(open: open, unset: unset)
+        }
+    }
+
+    /// What "+ Add" would offer: only the settings still unset.
+    private var unsetNames: [String] {
+        var names: [String] = []
+        if !reminder.holdsItsTime {
+            names.append(String(localized: "a fixed time"))
+        }
+        if reminder.deadline == nil {
+            names.append(String(localized: "a deadline"))
+        }
+        if reminder.autoRunMode == nil, AutoRunChip.canOffer(reminder) {
+            names.append(String(localized: "an auto-run"))
+        }
+        return names
+    }
+
+    private func extras(open: Bool, unset: Bool) -> some View {
         FlowLayout(spacing: 8, lineSpacing: 8) {
-            WhenChip(reminder: reminder, editing: $editingDate, dateText: dateText)
-            DurationChip(reminder: reminder)
-            if open || reminder.holdsItsTime {
+            if reminder.holdsItsTime || (open && showUnset) {
                 FixedTimeChip(reminder: reminder)
             }
-            if open || reminder.deadline != nil {
+            if reminder.deadline != nil || (open && showUnset) {
                 DeadlineChip(reminder: reminder)
             }
-            if model.preferences.calendarId != nil, open || reminder.availability != nil {
-                AvailabilityChip(reminder: reminder)
-            }
-            if reminder.autoRunMode != nil || (open && AutoRunChip.canOffer(reminder)) {
+            if reminder.autoRunMode != nil || (open && showUnset && AutoRunChip.canOffer(reminder)) {
                 AutoRunChip(reminder: reminder)
+            }
+            if unset, !showUnset {
+                Button { withAnimation(.easeOut(duration: 0.15)) { showUnset = true } } label: {
+                    ChipLabel(style: .dashed) { Text("+ Add \(unsetNames.formatted(.list(type: .or)))") }
+                }
+                .buttonStyle(.plain)
             }
             if !reminder.claudeArguments.isEmpty {
                 ClaudeArgsChip(flags: reminder.claudeArguments)
@@ -79,6 +114,7 @@ struct FixedTimeChip: View {
 struct AvailabilityChip: View {
     @Environment(AppModel.self) private var model
     let reminder: Reminder
+    var cell = false
 
     var body: some View {
         let fallback = model.preferences.calendarAvailability
@@ -94,21 +130,30 @@ struct AvailabilityChip: View {
         } label: {
             // Always tinted: red blocks the time for others, green leaves it open, default or not.
             let shown = reminder.availability ?? fallback
-            ChipLabel(style: .tinted(shown == .busy ? .red : .green)) {
-                HStack(spacing: 6) {
-                    Circle().fill(shown == .busy ? Color.red : Color.green).frame(width: 8, height: 8)
-                    Text(
-                        reminder.availability == nil
-                            ? String(localized: "\(AvailabilityText.name(shown)) (default)")
-                            : AvailabilityText.name(shown)
-                    )
+            if cell {
+                SummaryCell(caption: "Calendar", detail: reminder.availability == nil ? String(localized: "default") : "") {
+                    HStack(spacing: 6) {
+                        Circle().fill(shown == .busy ? Color.red : Color.green).frame(width: 7, height: 7)
+                        Text(AvailabilityText.name(shown))
+                    }
+                }
+            } else {
+                ChipLabel(style: .tinted(shown == .busy ? .red : .green)) {
+                    HStack(spacing: 6) {
+                        Circle().fill(shown == .busy ? Color.red : Color.green).frame(width: 8, height: 8)
+                        Text(
+                            reminder.availability == nil
+                                ? String(localized: "\(AvailabilityText.name(shown)) (default)")
+                                : AvailabilityText.name(shown)
+                        )
+                    }
                 }
             }
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
-        .fixedSize()
+        .fixedSize(horizontal: !cell, vertical: true)
         .disabled(reminder.status != .open)
         .help("How its calendar event shows: Busy blocks the time for others")
         .accessibilityLabel(Text("Calendar availability"))
