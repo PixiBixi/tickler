@@ -231,7 +231,7 @@ struct ReminderRow: View {
         let soon = reminder.isSoon(now: model.now)
         let isNext = reminder.status == .open && model.nextReminder?.id == reminder.id
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            AutoRunMark(reminder: reminder, fallback: Theme.dot(for: bucket, soon: soon || isNext))
+            RowCheck(reminder: reminder, tint: tinted(bucket == .overdue ? Theme.overdue : (soon || isNext ? Theme.accent : .secondary)))
             VStack(alignment: .leading, spacing: 4) {
                 Text(reminder.title)
                     .font(.system(size: 13, weight: isNext ? .semibold : .regular))
@@ -259,6 +259,37 @@ struct ReminderRow: View {
 
     private func tinted(_ color: Color) -> Color {
         prominence == .increased ? .primary.opacity(0.85) : color
+    }
+}
+
+/// A ring that ticks off an open reminder; the auto-run marks take its place while they say something.
+private struct RowCheck: View {
+    @Environment(AppModel.self) private var model
+    let reminder: Reminder
+    let tint: Color
+
+    private var showsAutoRun: Bool {
+        model.autoRunner.isRunning(reminderId: reminder.id) || model.finishedRun(for: reminder) != nil
+            || (reminder.status == .open && reminder.autoRunMode != nil)
+    }
+
+    var body: some View {
+        Group {
+            if showsAutoRun {
+                AutoRunMark(reminder: reminder, fallback: tint)
+            } else if reminder.status == .done {
+                Image(systemName: "checkmark.circle.fill").font(.system(size: 15)).foregroundStyle(.secondary)
+            } else {
+                Button { model.markDone(reminder.id) } label: {
+                    Circle().strokeBorder(tint, lineWidth: 1.5).frame(width: 15, height: 15).contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help("Mark Done")
+                .accessibilityLabel(Text("Mark Done"))
+            }
+        }
+        .frame(width: 16, height: 16)
+        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3.5 }
     }
 }
 

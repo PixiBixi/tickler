@@ -28,6 +28,21 @@ struct DetailChipRow: View {
         }
     }
 
+    /// What "+ Add" would offer: only the settings still unset.
+    private var unsetNames: [String] {
+        var names: [String] = []
+        if !reminder.holdsItsTime {
+            names.append(String(localized: "a fixed time"))
+        }
+        if reminder.deadline == nil {
+            names.append(String(localized: "a deadline"))
+        }
+        if reminder.autoRunMode == nil, AutoRunChip.canOffer(reminder) {
+            names.append(String(localized: "an auto-run"))
+        }
+        return names
+    }
+
     private func extras(open: Bool, unset: Bool) -> some View {
         FlowLayout(spacing: 8, lineSpacing: 8) {
             if reminder.holdsItsTime || (open && showUnset) {
@@ -41,10 +56,9 @@ struct DetailChipRow: View {
             }
             if unset, !showUnset {
                 Button { withAnimation(.easeOut(duration: 0.15)) { showUnset = true } } label: {
-                    ChipLabel(style: .dashed) { Text("+ more") }
+                    ChipLabel(style: .dashed) { Text("+ Add \(unsetNames.formatted(.list(type: .or)))") }
                 }
                 .buttonStyle(.plain)
-                .help("Fixed time, deadline, auto-run")
             }
             if !reminder.claudeArguments.isEmpty {
                 ClaudeArgsChip(flags: reminder.claudeArguments)

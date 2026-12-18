@@ -27,7 +27,12 @@ struct DetailSessionCard: View {
                 AutoRunRunningRow(reminder: reminder)
             }
             HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 5) {
+                Image(systemName: "apple.terminal")
+                    .font(.system(size: 14))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 32, height: 32)
+                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+                VStack(alignment: .leading, spacing: 3) {
                     if !autoRunning {
                         statusLine
                     }
@@ -55,10 +60,12 @@ struct DetailSessionCard: View {
         // A finished background run says when it ran: a grey "Ended" read like a failure.
         let lastRun = running ? nil : model.finishedRun(for: reminder)
         return HStack(spacing: 8) {
-            Circle().fill(running ? Color.green : (lastRun?.tint ?? Color.secondary.opacity(0.6))).frame(width: 7, height: 7)
+            if running || lastRun != nil {
+                Circle().fill(running ? Color.green : (lastRun?.tint ?? .secondary)).frame(width: 7, height: 7)
+            }
             statusText(running: running, lastRun: lastRun)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(running ? .green : .secondary)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(running ? .green : .primary)
                 .fixedSize()
             if let sessionId = reminder.sessionId {
                 Text(verbatim: String(sessionId.prefix(8)))
@@ -75,9 +82,9 @@ struct DetailSessionCard: View {
         if let ended = lastRun?.endedAt {
             Text("Last run · \(Format.relative(ended, now: model.now))")
         } else if running {
-            Text("Running")
+            Text("Claude session running")
         } else if reminder.sessionId != nil {
-            Text("Ended")
+            Text("Claude session ended")
         } else if reminder.fresh {
             Label("Fresh session", systemImage: "sparkles")
                 .help("Resume starts a new session in the folder with the prompt")
@@ -92,6 +99,7 @@ struct DetailSessionCard: View {
         HStack(spacing: 6) {
             if let message = reminder.resumeMessage {
                 Text("Will say: “\(message)”")
+                    .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.tail)

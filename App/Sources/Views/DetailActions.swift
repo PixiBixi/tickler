@@ -42,18 +42,18 @@ struct DetailCalendarLine: View {
     let reminder: Reminder
 
     var body: some View {
-        Label(text, systemImage: "calendar")
-            .font(.system(size: 12))
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
+        // Synced and open: the summary grid already shows the calendar slot.
+        if case .synced = model.calendarSync.status, reminder.status == .open {
+            EmptyView()
+        } else {
+            Label(text, systemImage: "calendar")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
     }
 
     private var text: String {
-        let start = Format.time(reminder.dueAt)
-        let end = Format.time(reminder.dueAt.addingTimeInterval(Double(reminder.durationMinutes) * 60))
-        if case .synced = model.calendarSync.status, reminder.status == .open {
-            return String(localized: "Also in your calendar, \(start) to \(end)")
-        }
         let created = Format.dueLabel(reminder.createdAt, now: model.now)
         if reminder.source == .claude {
             return String(localized: "Created \(created) by Claude")

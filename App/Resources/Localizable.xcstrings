@@ -4532,26 +4532,6 @@
         }
       }
     },
-    "+ more": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+ plus"
-          }
-        }
-      }
-    },
-    "Fixed time, deadline, auto-run": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Heure fixe, échéance, exécution auto"
-          }
-        }
-      }
-    },
     "Copy": {
       "localizations": {
         "fr": {
@@ -4618,6 +4598,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ à %@"
+          }
+        }
+      }
+    },
+    "+ Add %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ Ajouter %@"
+          }
+        }
+      }
+    },
+    "a fixed time": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "une heure fixe"
+          }
+        }
+      }
+    },
+    "a deadline": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "une échéance"
+          }
+        }
+      }
+    },
+    "an auto-run": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "une exécution auto"
+          }
+        }
+      }
+    },
+    "Claude session running": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session Claude en cours"
+          }
+        }
+      }
+    },
+    "Claude session ended": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session Claude terminée"
           }
         }
       }
