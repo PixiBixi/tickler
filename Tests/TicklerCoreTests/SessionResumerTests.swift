@@ -185,7 +185,7 @@ struct SessionResumerTests {
         }
     }
 
-    @Test func systemOpenerFailureIsADesktopAppError() throws {
+    @Test func systemOpenerFailureIsADesktopAppError() {
         let opener = SystemURLOpener(binary: URL(fileURLWithPath: "/usr/bin/false"))
         #expect {
             try opener.open(#require(URL(string: "claude://code/continue?session=local_abc")))
@@ -280,7 +280,7 @@ struct SessionResumerTests {
         #expect(driver.calls == ["start \(folder)"])
     }
 
-    @Test func errors() throws {
+    @Test func errors() {
         let driver = FakeDriver()
         #expect(throws: ResumeError.noFolder) {
             try resumer(FakeInspector(), driver).resume(sessionId: sessionId, fallbackCwd: nil)
@@ -391,7 +391,7 @@ struct SessionResumerTests {
         #expect(opener.opened.isEmpty)
     }
 
-    @Test func freshNeedsAPromptAndAFolder() throws {
+    @Test func freshNeedsAPromptAndAFolder() {
         let driver = FakeDriver()
         let resumer = resumer(FakeInspector(), driver)
         #expect(throws: ResumeError.freshNeedsFolder) { try resumer.startFresh(cwd: nil, prompt: "go") }

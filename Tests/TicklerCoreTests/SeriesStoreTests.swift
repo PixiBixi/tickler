@@ -254,8 +254,10 @@ struct SeriesStoreTests {
         try store.edit(tuesday.id, ReminderChanges(title: "kept"))
         try store.editSeries(series.id, SeriesChanges(rule: .weekdays([2, 5])))
         let open = try Self.occurrences(store, series.id).filter { $0.status == .open }
-        let weekdays = Set(open.filter { !$0.detached }
-            .compactMap { $0.occurrenceAt.map { Fixture.calendar.component(.weekday, from: $0) } })
+        let weekdays = Set(
+            open.filter { !$0.detached }
+                .compactMap { $0.occurrenceAt.map { Fixture.calendar.component(.weekday, from: $0) } }
+        )
         #expect(weekdays == [2, 5])
         #expect(open.contains { $0.id == tuesday.id })
         #expect(try store.series(series.id)?.rule == "mon,thu")

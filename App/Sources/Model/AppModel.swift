@@ -543,9 +543,11 @@ extension AppModel {
                 plain: String(localized: "Session brought to the front")
             )
         case .success:
-            showToast(prompt == nil
-                ? String(localized: "Session reopened in the terminal")
-                : String(localized: "Session reopened, prompt sent to Claude"))
+            showToast(
+                prompt == nil
+                    ? String(localized: "Session reopened in the terminal")
+                    : String(localized: "Session reopened, prompt sent to Claude")
+            )
         case let .failure(error):
             showError(String(describing: error))
         }

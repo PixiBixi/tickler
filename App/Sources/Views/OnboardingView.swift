@@ -205,13 +205,15 @@ struct OnboardingView: View {
                 }
                 if !preferences.enabledTools.isEmpty {
                     Text("Then log in once in a terminal:").foregroundStyle(.secondary)
-                    Text(verbatim: ExternalTool.allCases.filter { preferences.enabledTools.contains($0) }.map(\.loginCommand)
-                        .joined(separator: "\n"))
-                        .font(.system(size: 12, design: .monospaced))
-                        .textSelection(.enabled)
-                        .padding(8)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 6))
+                    Text(
+                        verbatim: ExternalTool.allCases.filter { preferences.enabledTools.contains($0) }.map(\.loginCommand)
+                            .joined(separator: "\n")
+                    )
+                    .font(.system(size: 12, design: .monospaced))
+                    .textSelection(.enabled)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 6))
                 }
             }
         }

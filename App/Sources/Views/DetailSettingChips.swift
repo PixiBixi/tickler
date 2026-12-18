@@ -94,9 +94,11 @@ struct AvailabilityChip: View {
             ChipLabel(style: .tinted(shown == .busy ? .red : .green)) {
                 HStack(spacing: 6) {
                     Circle().fill(shown == .busy ? Color.red : Color.green).frame(width: 8, height: 8)
-                    Text(reminder.availability == nil
-                        ? String(localized: "\(AvailabilityText.name(shown)) (default)")
-                        : AvailabilityText.name(shown))
+                    Text(
+                        reminder.availability == nil
+                            ? String(localized: "\(AvailabilityText.name(shown)) (default)")
+                            : AvailabilityText.name(shown)
+                    )
                 }
             }
         }
