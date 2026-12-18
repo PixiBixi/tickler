@@ -4,6 +4,21 @@ All notable changes to Tickler, generated from the commits by [cocogitto](https:
 
 - - -
 
+## [v0.18.1](https://github.com/PixiBixi/tickler/compare/v0.18.0..v0.18.1) - 2026-12-18
+#### Bug Fixes
+- (**auto-run**) notify a waiting reminder at its fallback deadline - ([9adbad9](https://github.com/PixiBixi/tickler/commit/9adbad90b330d7871b738be86517b8e466633ce3)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**calendar**) keep mappings until mirrored events are removed - ([a0eed6b](https://github.com/PixiBixi/tickler/commit/a0eed6b86fbf86f7c6d80af58f7beb359ab35e27)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**notifications**) retry catch-up banners macOS refused - ([3083094](https://github.com/PixiBixi/tickler/commit/3083094ed22b79fecdec288ad88bcbb57c0506ce)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**release**) make the release publication safe to re-run - ([5af723f](https://github.com/PixiBixi/tickler/commit/5af723f8c88c6f90f744ebb77fb2ee715743d841)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**resume**) reject a registry record whose pid was reused - ([e5dbab5](https://github.com/PixiBixi/tickler/commit/e5dbab5e80db5f394b743ecf51a7848e056dc655)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**schedule**) clear a conflict badge once the overlap is resolved - ([d5064ee](https://github.com/PixiBixi/tickler/commit/d5064eed8cac1bab9b99031a109c03c519656c10)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**schedule**) keep a calendar change received during a busy refresh - ([dcc06da](https://github.com/PixiBixi/tickler/commit/dcc06dab31d9b5f2dce7e3d68f0fdb2535cbab0d)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**schedule**) post a new reminder's change after its placement - ([f7ff5e7](https://github.com/PixiBixi/tickler/commit/f7ff5e7b017574b6a2d699e41baf52d9f4bae518)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**site**) pin css-what 8.1 under svgo - ([fb1e109](https://github.com/PixiBixi/tickler/commit/fb1e109bc4722a9e959d7e53889f8e4d1b9f936e)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**site**) keep the copy button label on repeated clicks - ([fb72a4e](https://github.com/PixiBixi/tickler/commit/fb72a4ef7b8d425fe99d3e79a9ba8c24f4d40fbe)) - [@PixiBixi](https://github.com/PixiBixi)
+
+- - -
+
 ## [v0.18.0](https://github.com/PixiBixi/tickler/compare/v0.17.0..v0.18.0) - 2026-12-18
 #### Features
 - (**app**) restyle the settings tabs - ([fec6375](https://github.com/PixiBixi/tickler/commit/fec63750493ceab3da4ee36c9d70969a65c73930)) - [@PixiBixi](https://github.com/PixiBixi)
