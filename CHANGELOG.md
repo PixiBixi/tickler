@@ -4,6 +4,14 @@ All notable changes to Tickler, generated from the commits by [cocogitto](https:
 
 - - -
 
+## [v0.22.0](https://github.com/PixiBixi/tickler/compare/v0.21.0..v0.22.0) - 2026-12-18
+#### Features
+- (**app**) closer to the mockup - ([64c777f](https://github.com/PixiBixi/tickler/commit/64c777ffae7381deec6bb951a044bc78e987ac3b)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**app**) summary grid in the detail pane - ([c7e2e54](https://github.com/PixiBixi/tickler/commit/c7e2e541c82f39dbf255de573978da94609f6623)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**app**) calmer, denser main window - ([2cd76b2](https://github.com/PixiBixi/tickler/commit/2cd76b2ca06af0ffd4b80890d84025bf6a4b7a3d)) - [@PixiBixi](https://github.com/PixiBixi)
+
+- - -
+
 ## [v0.21.0](https://github.com/PixiBixi/tickler/compare/v0.20.0..v0.21.0) - 2026-12-18
 #### Features
 - (**plugin**) show due reminders above the Claude Code prompt - ([e206593](https://github.com/PixiBixi/tickler/commit/e206593dce72e8f77c990c97fa49b933533a5f37)) - [@PixiBixi](https://github.com/PixiBixi)
