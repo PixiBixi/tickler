@@ -179,7 +179,9 @@ final class AutoRunner {
             return
         }
         // A fresh reminder records no session on its run (`continuedSessionId`), so this starts a new one.
-        let arguments = AutoRunCommand.claudeArguments(prompt: prompt, sessionId: run.sessionId, mode: run.mode)
+        let arguments = AutoRunCommand.claudeArguments(
+            prompt: prompt, sessionId: run.sessionId, mode: run.mode, extra: reminder.claudeLaunchArguments
+        )
         let process = ClaudeRunProcess(command: AutoRunCommand.command(claudeArguments: arguments), cwd: cwd)
         running[reminder.id] = process
         sessionKeys[reminder.id] = key

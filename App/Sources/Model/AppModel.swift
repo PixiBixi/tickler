@@ -460,14 +460,15 @@ final class AppModel {
         let cwd = reminder.cwd
         let originSessionId = reminder.sessionId
         let prompt = reminder.resumeMessage
+        let flags = reminder.claudeLaunchArguments
         Task {
             let result = await Task.detached {
                 Result {
                     let resumer = SessionResumer(driver: driver)
                     guard let sessionId else {
-                        return try resumer.startFresh(cwd: cwd, prompt: prompt, originSessionId: originSessionId)
+                        return try resumer.startFresh(cwd: cwd, prompt: prompt, originSessionId: originSessionId, claudeArguments: flags)
                     }
-                    return try resumer.resume(sessionId: sessionId, fallbackCwd: cwd, prompt: prompt)
+                    return try resumer.resume(sessionId: sessionId, fallbackCwd: cwd, prompt: prompt, claudeArguments: flags)
                 }
             }.value
             report(result, prompt: prompt)
