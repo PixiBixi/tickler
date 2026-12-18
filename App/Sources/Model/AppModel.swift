@@ -141,7 +141,7 @@ final class AppModel {
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
             Task { @MainActor in
                 AppModel.shared.reload()
-                AppModel.shared.busyDirty = true
+                AppModel.shared.busyInvalidation.invalidate()
                 AppModel.shared.requestReconcile(catchUp: true)
                 AppModel.shared.triggerWatcher.check()
             }
@@ -250,7 +250,7 @@ final class AppModel {
     // MARK: Reconciliation
 
     // Busy-copy state of the scheduler, see AppModel+Schedule.swift.
-    var busyDirty = true
+    var busyInvalidation = BusyInvalidation()
     var lastBusyIds: [String]?
     /// Why the next scheduler run happens, when the app knows better than "routine" (settings saved, reminder added).
     var pendingScheduleCause: ScheduleCause?

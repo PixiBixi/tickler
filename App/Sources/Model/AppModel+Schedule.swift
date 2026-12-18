@@ -12,7 +12,7 @@ extension AppModel {
 
     /// Launch, wake, `EKEventStoreChanged` and a new calendar selection ask for a fresh busy copy on the next run.
     func markBusyDirty() {
-        busyDirty = true
+        busyInvalidation.invalidate()
         requestReconcile()
     }
 
@@ -26,7 +26,8 @@ extension AppModel {
             return reportScheduler(logged("read the work schedule", error))
         }
         var failure: String?
-        let dirty = busyDirty || lastBusyIds != schedule.busyCalendarIds
+        let read = busyInvalidation.begin()
+        let dirty = busyInvalidation.isDirty || lastBusyIds != schedule.busyCalendarIds
         let wroteBusy: Bool
         do {
             wroteBusy = try await refreshBusy(store: store, schedule: schedule, dirty: dirty)
@@ -35,7 +36,7 @@ extension AppModel {
             wroteBusy = false
         }
         // Still dirty only when access exists but the write failed; without access there is nothing to retry.
-        busyDirty = dirty && !wroteBusy && calendarSync.hasAccess && !isDemo
+        busyInvalidation.finish(read, stillDirty: dirty && !wroteBusy && calendarSync.hasAccess && !isDemo)
         lastBusyIds = schedule.busyCalendarIds
         let cause = pendingScheduleCause ?? (dirty ? .calendar : .routine)
         pendingScheduleCause = nil
