@@ -83,6 +83,16 @@ tickler hook install
 
 `tickler statusline` prints a segment for the Claude Code status line, such as `⏰ 2 (1 overdue)`; see [docs/cli.md](docs/cli.md#statusline) to add it to your own status line script.
 
+## Claude Code plugin
+
+In the Claude desktop app and VS Code, a row above the prompt shows the reminders due for the session's repository, such as `⏰ 2 (1 overdue)`, refreshed every minute. The terminal uses `tickler statusline` instead. Needs Claude Code 2.1.286 or later and the CLI in `/opt/homebrew/bin`, `/usr/local/bin` or `~/.local/bin`.
+
+```bash
+claude plugin install tickler --marketplace PixiBixi/tickler
+```
+
+At a terminal prompt: `/plugin install tickler --marketplace PixiBixi/tickler`. In the desktop app: + next to the prompt box, Plugins, Add marketplace `PixiBixi/tickler`, then Add plugin.
+
 ## CLI
 
 | Command | Does |

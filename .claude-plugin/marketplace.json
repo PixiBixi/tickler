@@ -1,0 +1,13 @@
+{
+  "name": "tickler",
+  "owner": {
+    "name": "PixiBixi"
+  },
+  "plugins": [
+    {
+      "name": "tickler",
+      "source": "./plugins/tickler"
+    }
+  ],
+  "description": "Tickler plugins for Claude Code"
+}
