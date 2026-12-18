@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import os
 
 public enum StoreError: Error, Equatable, CustomStringConvertible {
     case notFound(String)
@@ -37,6 +38,19 @@ public final class ReminderStore: Sendable {
         self.calendar = calendar
         self.now = now
         self.onChange = onChange
+    }
+
+    /// Runs `body` on a store that holds its changes, then posts one if it wrote, even when `body` throws.
+    /// #105: an add and its placement post once, after the placement, or the app replans the reminder as an old one.
+    public func batchingChanges<T>(_ body: (ReminderStore) throws -> T) rethrows -> T {
+        let wrote = OSAllocatedUnfairLock(initialState: false)
+        let held = ReminderStore(database: database, calendar: calendar, now: now, onChange: { wrote.withLock { $0 = true } })
+        defer {
+            if wrote.withLock({ $0 }) {
+                onChange()
+            }
+        }
+        return try body(held)
     }
 
     // MARK: Reads

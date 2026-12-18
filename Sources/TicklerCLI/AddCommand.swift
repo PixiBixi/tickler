@@ -101,12 +101,14 @@ struct AddCommand: TicklerSubcommand {
             durationMinutes: minutes ?? schedule.defaultDurationMinutes,
             fixed: fixed, notBefore: fixed ? nil : start, deadline: latest, availability: availability?.stored
         )
-        let added = if let every {
-            try addSeries(draft, rule: context.parseRule(every, store: store), context: context, store: store)
-        } else {
-            try store.add(draft)
+        let (added, outcome) = try store.batchingChanges { store in
+            let added = if let every {
+                try addSeries(draft, rule: context.parseRule(every, store: store), context: context, store: store)
+            } else {
+                try store.add(draft)
+            }
+            return try (added, context.runSchedule(store, cause: .reminderAdded, touched: added.id, isNew: true))
         }
-        let outcome = try context.runSchedule(store, cause: .reminderAdded, touched: added.id, isNew: true)
         let shown = try store.require(added.id)
         let typed = asked.flatMap { $0.hasTime && !fixed ? $0.date : nil }
         try printSchedule(outcome, placed: shown, asked: typed, context: context, store: store, json: json)
