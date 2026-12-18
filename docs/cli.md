@@ -25,8 +25,29 @@
 | `tickler skill install` / `status` | Installs the Claude Code skill of this version in `~/.claude/skills/tickler` (`$CLAUDE_CONFIG_DIR` honored); an edited skill is only replaced with `--force` |
 | `tickler hook install` / `status` / `uninstall` | Adds, checks or removes the SessionStart hook in `~/.claude/settings.json` (`$CLAUDE_CONFIG_DIR` honored); only Tickler's own entry is touched |
 | `tickler hook session-start` | Run by Claude Code, not by hand: reads the hook JSON on stdin, prints the digest of the session's repository (for Claude) and a summary line (for the terminal), or nothing; always exits 0 |
+| `tickler statusline` | A Claude Code status line segment ([setup](#statusline)): reads the status line JSON on stdin (or `--cwd <dir>`), prints `⏰ 2 (1 overdue)` for the repository's reminders due today or overdue, or nothing; read-only, always exits 0 |
 | `tickler version` | Prints the version (also `--version`) |
 | `tickler import-apple --list Claude` | One-shot import of the open reminders of an Apple Reminders list, which is left untouched |
+
+## statusline
+
+`tickler statusline [--cwd <dir>]`
+
+Prints one short segment for the repository of the session: `⏰ 2 (1 overdue)` or `⏰ 1`, counts only, no title and no color. Reminders waiting for an event are not counted. It prints nothing, and exits 0 without writing to stderr, when nothing is due, the input is empty or invalid, the database is missing or anything fails.
+
+It runs every few seconds, so it opens the database read-only (no migration, no write, no notification) and uses no network or external tool except `git rev-parse` to find the repository. The folder comes from `cwd`, then `workspace.current_dir`, then `workspace.project_dir` of the JSON Claude Code sends on stdin. `--cwd <dir>` replaces stdin, for a caller that has no stdin.
+
+Claude Code runs a single `statusLine` command, so there is no installer: add the segment to your own script. This reads the JSON once and passes it on:
+
+```bash
+#!/usr/bin/env bash
+input=$(cat)
+model=$(printf '%s' "$input" | jq -r '.model.display_name')
+seg=$(printf '%s' "$input" | tickler statusline)
+printf '%s%s\n' "$model" "${seg:+ | $seg}"
+```
+
+Without a script yet, `"statusLine": {"type": "command", "command": "tickler statusline"}` in `~/.claude/settings.json` shows only the segment.
 
 ## add
 

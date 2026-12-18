@@ -18,8 +18,8 @@ public enum SessionDigest {
         sessionFolder: String,
         now: Date,
         calendar: Calendar,
-        gitRoot: (String) -> String?,
-        folderExists: (String) -> Bool
+        gitRoot: @escaping (String) -> String?,
+        folderExists: @escaping (String) -> Bool
     ) -> String? {
         digest(
             reminders: reminders, moves: moves, sessionFolder: sessionFolder, now: now, calendar: calendar,
@@ -34,26 +34,12 @@ public enum SessionDigest {
         sessionFolder: String,
         now: Date,
         calendar: Calendar,
-        gitRoot: (String) -> String?,
-        folderExists: (String) -> Bool
+        gitRoot: @escaping (String) -> String?,
+        folderExists: @escaping (String) -> Bool
     ) -> Digest? {
-        var roots: [String: String?] = [:]
-        func root(_ folder: String) -> String? {
-            if let cached = roots[folder] {
-                return cached
-            }
-            let found = gitRoot(folder)
-            roots[folder] = found
-            return found
-        }
-        let folder = (sessionFolder as NSString).standardizingPath
-        let sessionRoot = root(folder)
+        let matcher = RepositoryMatcher(sessionFolder: sessionFolder, gitRoot: gitRoot, folderExists: folderExists)
         func attached(_ reminder: Reminder) -> Bool {
-            guard let cwd = reminder.cwd.map({ ($0 as NSString).standardizingPath }) else { return false }
-            if let sessionRoot {
-                return root(cwd) == sessionRoot
-            }
-            return folderExists(cwd) && (cwd == folder || cwd.hasPrefix(folder + "/"))
+            matcher.attached(reminder)
         }
 
         let open = reminders.filter { $0.status == .open }
@@ -72,7 +58,7 @@ public enum SessionDigest {
         ].compactMap(\.self).joined(separator: ", ")
         guard !lines.isEmpty || !elsewhere.isEmpty else { return nil }
 
-        let name = title(((sessionRoot ?? folder) as NSString).lastPathComponent)
+        let name = title(matcher.name)
         var out: [String]
         if lines.isEmpty {
             out = [

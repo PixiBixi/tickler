@@ -16,6 +16,15 @@ public final class TicklerDatabase: Sendable {
         try Self.migrator.migrate(pool)
     }
 
+    /// Opens an existing file for reading only: no directory, no migration, nothing written. Throws when the file is missing.
+    public init(readOnlyPath path: String) throws {
+        guard FileManager.default.fileExists(atPath: path) else { throw CocoaError(.fileNoSuchFile) }
+        var configuration = Configuration()
+        configuration.readonly = true
+        configuration.busyMode = .timeout(1)
+        pool = try DatabasePool(path: path, configuration: configuration)
+    }
+
     /// `TICKLER_DB` overrides the default location, for tests and experiments.
     public static func defaultPath(environment: [String: String] = ProcessInfo.processInfo.environment) -> String {
         if let override = environment["TICKLER_DB"], !override.isEmpty {
