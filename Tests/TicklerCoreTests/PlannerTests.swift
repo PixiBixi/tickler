@@ -329,6 +329,34 @@ struct AutoRunNotificationTests {
         #expect(NotificationPlanner.catchUp(reminders: [item], alreadyShownIds: [], now: Fixture.now) == .none)
     }
 
+    /// #77: a waiting auto-run reminder is told at its fallback deadline like a plain one; it runs only once the event fires.
+    @Test func waitingAutoRunNotifiesAtItsDeadline() {
+        var item = auto("auto01", at: "2026-10-01 11:00")
+        item.trigger = "mr-merged"
+        let plan = NotificationPlanner.plan(reminders: [item], links: [:], pendingIds: [], now: Fixture.now)
+        #expect(plan.add.map(\.id) == [NotificationPlanner.requestId(for: item, links: [])])
+        #expect(NotificationPlanner.catchUp(reminders: [item], alreadyShownIds: [], now: Fixture.now) == .none)
+        item.dueAt = Fixture.date("2026-10-01 10:00")
+        #expect(NotificationPlanner.catchUp(reminders: [item], alreadyShownIds: [], now: Fixture.now) == .individual([item]))
+    }
+
+    /// The event fired before the deadline: the run reports, so the deadline request and banner go, with nothing in their place.
+    @Test func firedAutoRunDropsItsDeadlineNotification() {
+        var waiting = auto("auto01", at: "2026-10-01 12:00")
+        waiting.trigger = "mr-merged"
+        let deadline = NotificationPlanner.requestId(for: waiting, links: [])
+        var fired = waiting
+        fired.trigger = nil
+        fired.dueAt = Fixture.date("2026-10-01 10:30")
+        fired.firedAt = fired.dueAt
+        fired.firedReason = "MR !412 merged"
+        let plan = NotificationPlanner.plan(reminders: [fired], links: [:], pendingIds: [deadline], now: Fixture.now)
+        #expect(plan.add.isEmpty)
+        #expect(plan.remove == [deadline])
+        #expect(NotificationPlanner.catchUp(reminders: [fired], alreadyShownIds: [], now: Fixture.now) == .none)
+        #expect(NotificationPlanner.staleDelivered(deliveredIds: [deadline], reminders: [fired]) == [deadline])
+    }
+
     @Test func runNotificationNotStale() {
         let item = auto("auto01", at: "2026-10-01 09:30")
         let id = NotificationPlanner.runRequestId(reminderId: "auto01", runId: "r1")

@@ -51,10 +51,26 @@ struct AutoRunPlannerTests {
         #expect(decide([autoReminder("a", at: "2026-10-01 11:00")]).isEmpty)
     }
 
+    /// #77: past its fallback deadline with the event pending, a waiting reminder notifies instead: the prompt may assume the event.
     @Test func notWhileWaitingForTrigger() {
         let waiting = autoReminder("a", trigger: "mr-merged")
         #expect(waiting.isWaiting)
         #expect(decide([waiting]).isEmpty)
+        #expect(AutoRunPlanner.nextDue(
+            reminders: [autoReminder("b", at: "2026-10-01 11:00", trigger: "mr-merged")],
+            lastRuns: [:],
+            now: Fixture.now
+        ) == nil)
+    }
+
+    /// The event fired before the deadline: due at the firing, it runs then, and not again at the old deadline.
+    @Test func firedBeforeItsDeadlineRunsAtTheFiring() {
+        var fired = autoReminder("a", at: "2026-10-01 10:30")
+        fired.firedAt = fired.dueAt
+        fired.firedReason = "MR !412 merged"
+        fired.originalDueAt = Fixture.date("2026-10-01 12:00")
+        #expect(decide([fired]) == [.start(fired)])
+        #expect(decide([fired], lastRuns: ["a": run(fired, state: .succeeded)]).isEmpty)
     }
 
     @Test func notWithoutAutoRunOrWhenDone() {
