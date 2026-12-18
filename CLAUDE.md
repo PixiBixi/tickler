@@ -38,6 +38,8 @@ Three products share one library, `Sources/TicklerCore`:
 - SwiftLint runs strict: line length 140, cyclomatic complexity 15. A switch over several status kinds goes over 15 quickly, so write one private helper per case from the start. SwiftFormat removes redundant `return` and prefers switch expressions.
 - `Sources/TicklerCore/Skill/SkillContent.swift` is generated: edit `skills/tickler/SKILL.md`, then run `scripts/embed-skill.sh`. The skill ships inside the binary and `tickler skill install` copies it to `~/.claude/skills/tickler`.
 - App strings are English with French translations in `App/Resources/Localizable.xcstrings`; CLI output is English only.
+- A change to a command, flag, JSON field or exit code updates `docs/cli.md` in the same commit; a change to an app feature, setting or shortcut updates `docs/app.md`. The README only lists the main commands and app areas: touch it when one of those is added or renamed.
+- `AGENTS.md` is a symlink to this file, for Codex: edit `CLAUDE.md` only.
 
 ## Text that reaches Claude
 
