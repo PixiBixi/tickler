@@ -53,6 +53,27 @@ struct LiveStatusParserTests {
         #expect(status.author == "alice")
     }
 
+    @Test func approvalOutsideTheRulesDoesNotCount() throws {
+        let mr = #"{"iid":7,"title":"t","state":"opened","draft":false,"detailed_merge_status":"not_approved","has_conflicts":false,"blocking_discussions_resolved":true,"web_url":"u","author":{"username":"bob"},"head_pipeline":null}"#
+        let approvals = #"{"approvals_required":1,"approvals_left":1,"user_has_approved":false,"user_can_approve":true,"approved_by":[{"user":{"username":"GitLabDuo"}}]}"#
+        let status = try LiveStatusParser.mergeRequest(mr: Data(mr.utf8), approvals: Data(approvals.utf8))
+        #expect(status.approvalsGiven == 1)
+        #expect(status.approvalsCounted == 0)
+        #expect(!status.isApproved)
+    }
+
+    @Test func approvalCountFallsBackToTheRawCount() {
+        var status = MergeRequestStatus(
+            iid: 1, title: "t", state: "opened", draft: false, pipeline: nil, pipelineURL: nil,
+            approvalsRequired: 2, approvalsGiven: 2, approvedBy: [], userHasApproved: false, userCanApprove: false,
+            mergeStatus: "mergeable", hasConflicts: false, discussionsResolved: true, webURL: "u", author: nil, approvalsLeft: nil
+        )
+        #expect(status.approvalsCounted == 2)
+        #expect(status.isApproved)
+        status.approvalsGiven = 1
+        #expect(!status.isApproved)
+    }
+
     @Test func mergedOrApprovedCannotBeApproved() throws {
         let mr = #"{"iid":3,"title":"t","state":"merged","draft":false,"detailed_merge_status":"mergeable","has_conflicts":false,"blocking_discussions_resolved":true,"web_url":"u","author":{"username":"bob"},"head_pipeline":null}"#
         let approvals = #"{"approvals_required":2,"approvals_left":0,"user_has_approved":true,"user_can_approve":true,"approved_by":[{"user":{"username":"alice"}},{"user":{"username":"carol"}}]}"#

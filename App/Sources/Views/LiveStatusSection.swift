@@ -153,8 +153,8 @@ private struct LiveCard: View {
             }
             fact(
                 "person.2",
-                "\(mr.approvalsGiven)/\(mr.approvalsRequired)",
-                mr.approvalsGiven >= mr.approvalsRequired ? .green : .secondary
+                "\(mr.approvalsCounted)/\(mr.approvalsRequired)",
+                mr.isApproved ? .green : .secondary
             )
             .help(mr.approvedBy.isEmpty ? String(localized: "No approval yet") : mr.approvedBy.joined(separator: ", "))
             if !mr.discussionsResolved {

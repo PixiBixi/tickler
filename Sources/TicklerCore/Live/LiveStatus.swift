@@ -67,6 +67,16 @@ public struct MergeRequestStatus: Codable, Hashable, Sendable {
     /// GitLab's count of approvals still missing under the project's approval rules; nil when the API did not say.
     public var approvalsLeft: Int?
 
+    /// Approvals that count toward the rules: a bot or someone outside the code owners leaves `approvals_left` unchanged.
+    public var approvalsCounted: Int {
+        approvalsLeft.map { max(0, approvalsRequired - $0) } ?? approvalsGiven
+    }
+
+    /// The approval rules are met, by GitLab's count when it gave one.
+    public var isApproved: Bool {
+        approvalsLeft.map { $0 == 0 } ?? (approvalsGiven >= approvalsRequired)
+    }
+
     /// GitLab has the last word: it says who may approve. Tickler only adds "still open and not approved by you yet".
     public var canApproveNow: Bool {
         state == "opened" && userCanApprove && !userHasApproved
