@@ -150,9 +150,10 @@ public enum NotificationPlanner {
         requestId.contains(runMarker)
     }
 
-    /// Auto-run reminders never get a due notification: their run reports instead.
+    /// Auto-run reminders get no due notification, their run reports instead; except while waiting for their event (#77):
+    /// the fallback deadline notifies, since the prompt may assume the event happened.
     private static func notifiable(_ reminders: [Reminder]) -> [Reminder] {
-        reminders.filter { $0.autoRun == nil }
+        reminders.filter { $0.autoRun == nil || $0.isWaiting }
     }
 
     /// What a due notification's calendar trigger matches: the wall-clock fields and the time zone, so the instant

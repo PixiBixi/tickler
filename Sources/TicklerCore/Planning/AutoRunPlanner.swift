@@ -58,6 +58,7 @@ public enum AutoRunPlanner {
             .min()
     }
 
+    /// A waiting reminder notifies at its fallback deadline instead (#77): it runs once its trigger fires.
     private static func isCandidate(_ reminder: Reminder, lastRuns: [String: AutoRun]) -> Bool {
         reminder.status == .open && reminder.autoRunMode != nil && !reminder.isWaiting
             && !hasRun(reminder, lastRun: lastRuns[reminder.id])
