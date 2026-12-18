@@ -83,7 +83,12 @@ struct ScheduleLogPruneTests {
             at: old
         )
         try store.pruneScheduleLogs(olderThan: cutoff)
-        #expect(try store.conflictedReminderIds(endingAfter: Fixture.now) == [created.id])
+        let kept = try store.database.pool.read { db in try String.fetchAll(
+            db,
+            sql: #"SELECT reminderId FROM scheduleConflict WHERE "end" > ?"#,
+            arguments: [Fixture.now]
+        ) }
+        #expect(kept == [created.id])
         let count = try store.database.pool.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM scheduleConflict") }
         #expect(count == 1)
     }

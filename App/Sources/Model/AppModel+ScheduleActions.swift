@@ -10,7 +10,7 @@ extension AppModel {
         // Moves come oldest first: the last one of a reminder wins.
         let unseen = moves.filter { !$0.seen }.map { ($0.reminderId, $0) }
         assignIfChanged(\.unseenMoves, Dictionary(unseen, uniquingKeysWith: { _, last in last }))
-        assignIfChanged(\.conflictedIds, (try? store.conflictedReminderIds(endingAfter: Date())) ?? [])
+        assignIfChanged(\.conflictedIds, (try? ScheduleRunner.conflictedReminderIds(store: store, now: Date())) ?? [])
     }
 
     func currentSchedule() -> WorkSchedule {
