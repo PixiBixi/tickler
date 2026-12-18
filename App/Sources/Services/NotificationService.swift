@@ -86,7 +86,8 @@ final class NotificationService: NSObject {
         return NotificationPlanner.deliveredUnrecorded(deliveredIds: delivered, reminders: reminders)
     }
 
-    /// Returns the ids of the reminders it notified, for the model to record.
+    /// Returns the ids of the reminders whose banner macOS accepted, for the model to record: a failed request
+    /// leaves its reminders unrecorded, so the next catch-up retries them (#78).
     func catchUp(reminders: [Reminder], links: [String: [ReminderLink]]) async -> [String] {
         let delivered = await center.deliveredNotifications().map(\.request.identifier)
         let pending = await center.pendingNotificationRequests().map(\.identifier)
@@ -99,6 +100,7 @@ final class NotificationService: NSObject {
         case let .summary(missed): summary = missed
         case let .summaryAndIndividual(summarized, single): (summary, individual) = (summarized, single)
         }
+        var notified: [String] = []
         for reminder in individual {
             let reminderLinks = links[reminder.id] ?? []
             let category = NotificationCategory.for(links: reminderLinks)
@@ -107,7 +109,9 @@ final class NotificationService: NSObject {
                 content: content(for: reminder, category: category),
                 trigger: nil
             )
-            await add(request)
+            if await add(request) {
+                notified.append(reminder.id)
+            }
         }
         if !summary.isEmpty {
             let content = UNMutableNotificationContent()
@@ -120,9 +124,11 @@ final class NotificationService: NSObject {
                 content: content,
                 trigger: nil
             )
-            await add(request)
+            if await add(request) {
+                notified += summary.map(\.id)
+            }
         }
-        return (individual + summary).map(\.id)
+        return notified
     }
 
     /// "Claude added a reminder": one banner each, a single summary beyond three (an import, a burst of follow-ups).
@@ -196,12 +202,16 @@ final class NotificationService: NSObject {
         }
     }
 
-    /// #104: a refused request is logged and kept for AppModel to show once; the retry logic stays with the planner (#78).
-    private func add(_ request: UNNotificationRequest) async {
+    /// #104: a refused request is logged and kept for AppModel to show once. Returns false then, so catch-up leaves
+    /// its reminders unrecorded and retries them (#78).
+    @discardableResult
+    private func add(_ request: UNNotificationRequest) async -> Bool {
         do {
             try await center.add(request)
+            return true
         } catch {
             recordFailure("schedule a notification", error)
+            return false
         }
     }
 
