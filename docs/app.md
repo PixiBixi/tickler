@@ -13,6 +13,7 @@
 - Projects come from the session folder, plus a Waiting group.
 - A 7-day strip filters on a day; there is a search.
 - A detail pane where title, date, notes and resume prompt edit in place.
+- The detail pane shows a reminder's claude flags (`--claude-arg`) as a read-only chip; change them with `tickler edit --claude-arg`. They apply when Resume or an auto-run starts `claude`, not to a running session or a Claude desktop app session; a fresh reminder with flags opens in a terminal.
 
 ## Series
 

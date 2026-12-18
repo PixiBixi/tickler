@@ -204,6 +204,16 @@
         }
       }
     },
+    "Added to the claude command Tickler starts for it": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouté à la commande claude que Tickler lance pour ce rappel"
+          }
+        }
+      }
+    },
     "Allow access in the Calendar tab": {
       "localizations": {
         "fr": {
@@ -290,6 +300,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Changer l'échéance"
+          }
+        }
+      }
+    },
+    "Claude flags": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Options de Claude"
           }
         }
       }

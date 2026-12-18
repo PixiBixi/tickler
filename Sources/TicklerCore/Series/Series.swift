@@ -34,6 +34,8 @@ public struct Series: Codable, Hashable, Sendable, Identifiable, FetchableRecord
     public var generatedThrough: Date?
     public var createdAt: Date
     public var updatedAt: Date
+    /// JSON array of the `ClaudeArgs` entries every occurrence gets; nil when none.
+    public var claudeArgs: String? = nil // swiftlint:disable:this implicit_optional_initialization
 
     public var parsedRule: SeriesRule? {
         SeriesRule(canonical: rule)

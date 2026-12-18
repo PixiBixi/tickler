@@ -76,6 +76,8 @@ struct EditCommand: TicklerSubcommand {
     var fresh: Bool?
     @Option(help: "How its calendar event shows: busy, free, or default (the Tickler.app setting).")
     var availability: AvailabilityOption?
+    @Option(name: .customLong("claude-arg"), parsing: .unconditionalSingleValue, help: ClaudeArgOption.editHelp)
+    var claudeArgs: [String] = []
     @Flag(help: "Change the whole series and its future occurrences not edited on their own.") var series = false
     @Option(help: "New repeat rule (with --series): day, weekday, week, <n>w, month, or weekdays like mon,thu.") var every: String?
     @Option(help: "New last day of the series, \"YYYY-MM-DD\" (with --series).") var until: String?
@@ -86,11 +88,12 @@ struct EditCommand: TicklerSubcommand {
     func validate() throws {
         let changes: [Any?] = [
             title, at, duration, fixed, deadline, notes, prompt, when, autoRun, fresh, availability, every, until, length,
+            claudeArgs.isEmpty ? nil : claudeArgs,
         ]
         guard changes.contains(where: { $0 != nil }) else {
             throw ValidationError(
                 "nothing to change: pass --title, --at, --duration, --fixed, --deadline, --notes, --prompt, --when, --auto-run, --fresh"
-                    + " or --availability"
+                    + ", --availability or --claude-arg"
             )
         }
         if !series, every != nil || until != nil || length != nil {
@@ -114,6 +117,7 @@ struct EditCommand: TicklerSubcommand {
         if fixed == true, let deadline, deadline != "none" {
             throw ValidationError("--deadline cannot be used with --fixed")
         }
+        try ClaudeArgOption.validate(claudeArgs)
     }
 
     func execute(_ context: CLIContext) throws {
@@ -123,6 +127,7 @@ struct EditCommand: TicklerSubcommand {
             return try editSeries(context, store: store, schedule: schedule)
         }
         let existing = try context.loadReminder(id, from: store)
+        let claudeFlags = try claudeArgs.isEmpty ? nil : context.claudeArgs(claudeArgs)
         let holdsTime = (fixed ?? existing.fixed) || (autoRun.map { $0 != .off } ?? (existing.autoRun != nil))
         let asked = try at.map {
             try context.parseScheduleDate($0, flag: "--at", dayTime: schedule.start, startsNow: !holdsTime)
@@ -133,7 +138,8 @@ struct EditCommand: TicklerSubcommand {
         let changes = ReminderChanges(
             title: title, notes: notes.map(context.readNotes), dueAt: asked?.date, resumePrompt: prompt,
             trigger: when.map { Trigger($0) }, autoRun: autoRun.map(\.mode), fresh: fresh, fixed: fixed,
-            durationMinutes: minutes, deadline: deadline.map { _ in latest }, availability: availability.map(\.stored)
+            durationMinutes: minutes, deadline: deadline.map { _ in latest }, availability: availability.map(\.stored),
+            claudeArgs: claudeFlags
         )
         try apply(changes, store: store, environment: context.environment)
         let outcome = try context.runSchedule(store, cause: .routine, touched: id)
@@ -177,7 +183,8 @@ struct EditCommand: TicklerSubcommand {
         let anchor = try at.map { try context.parseScheduleDate($0, flag: "--at", dayTime: schedule.start).date }
         let template = try ReminderChanges(
             title: title, notes: notes.map(context.readNotes), resumePrompt: prompt, autoRun: autoRun.map(\.mode), fresh: fresh,
-            fixed: fixed, durationMinutes: duration.map { try context.parseDurationMinutes($0, schedule: schedule) }
+            fixed: fixed, durationMinutes: duration.map { try context.parseDurationMinutes($0, schedule: schedule) },
+            claudeArgs: claudeArgs.isEmpty ? nil : context.claudeArgs(claudeArgs)
         )
         let bound = try context.parseBound(until: until, for: length, from: current.anchorAt)
         let changes = try SeriesChanges(

@@ -65,6 +65,18 @@ public struct Reminder: Codable, Hashable, Sendable, Identifiable, FetchableReco
     public var skipped: Bool = false
     /// Its calendar event's availability; nil follows the app's default.
     public var availability: Availability? = nil // swiftlint:disable:this implicit_optional_initialization
+    /// JSON array of the `ClaudeArgs` entries added to the `claude` command Tickler starts for it; nil when none.
+    public var claudeArgs: String? = nil // swiftlint:disable:this implicit_optional_initialization
+
+    /// Its claude flags as stored, minus any the allowlist refuses.
+    public var claudeArguments: [String] {
+        ClaudeArgs.decode(claudeArgs).valid
+    }
+
+    /// The words a launch adds to `claude`, checked again at launch time.
+    public var claudeLaunchArguments: [String] {
+        ClaudeArgs.launchArguments(claudeArgs, reminderId: id)
+    }
 
     /// The planner must leave it where it is.
     public var holdsItsTime: Bool {
@@ -150,6 +162,8 @@ public struct ReminderDraft: Sendable {
     public var notBefore: Date?
     public var deadline: Date?
     public var availability: Reminder.Availability?
+    /// Typed `ClaudeArgs` entries; the store checks and canonicalizes them.
+    public var claudeArgs: [String]
 
     public init(
         title: String,
@@ -168,7 +182,8 @@ public struct ReminderDraft: Sendable {
         fixed: Bool = false,
         notBefore: Date? = nil,
         deadline: Date? = nil,
-        availability: Reminder.Availability? = nil
+        availability: Reminder.Availability? = nil,
+        claudeArgs: [String] = []
     ) {
         self.title = title
         self.notes = notes
@@ -187,6 +202,7 @@ public struct ReminderDraft: Sendable {
         self.notBefore = notBefore
         self.deadline = deadline
         self.availability = availability
+        self.claudeArgs = claudeArgs
     }
 }
 

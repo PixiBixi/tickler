@@ -113,6 +113,7 @@ public final class ReminderStore: Sendable {
     @discardableResult
     public func add(_ draft: ReminderDraft) throws -> Reminder {
         let stamp = now()
+        let claudeArgs = try Self.storedClaudeArgs(draft.claudeArgs)
         let reminder = try database.pool.write { db in
             var id = ReminderID.generate()
             while try Reminder.exists(db, key: id) {
@@ -125,7 +126,7 @@ public final class ReminderStore: Sendable {
                 externalRef: draft.externalRef, notifiedAt: nil, doneAt: nil, createdAt: stamp, updatedAt: stamp,
                 trigger: draft.trigger?.rawValue, autoRun: draft.autoRun?.rawValue, fresh: draft.fresh,
                 durationMinutes: draft.durationMinutes, fixed: draft.fixed, notBefore: draft.notBefore,
-                deadline: draft.deadline, availability: draft.availability
+                deadline: draft.deadline, availability: draft.availability, claudeArgs: claudeArgs
             )
             try reminder.insert(db)
             for link in LinkExtractor.links(reminderId: id, notes: draft.notes, explicit: draft.links) {
@@ -162,6 +163,15 @@ public final class ReminderStore: Sendable {
         resumePrompt: String? = nil
     ) throws -> Reminder {
         try edit(id, ReminderChanges(title: title, notes: notes, dueAt: dueAt, resumePrompt: resumePrompt))
+    }
+
+    /// The column value of typed claude flags, checked against the allowlist; nil when none.
+    public static func storedClaudeArgs(_ entries: [String]) throws -> String? {
+        do {
+            return try ClaudeArgs.encode(ClaudeArgs.canonical(entries))
+        } catch {
+            throw StoreError.invalid("--claude-arg: \(error)")
+        }
     }
 
     /// One line, no control or format characters, trimmed; nothing left means no prompt.

@@ -2,7 +2,8 @@ import Foundation
 import GRDB
 
 /// A change to a series: its rule, its time (a new anchor), its bound (`.some(nil)` removes it) and its template.
-/// The template takes title, notes, resume prompt, auto-run, fresh, fixed and duration; a date, trigger or deadline is refused.
+/// The template takes title, notes, resume prompt, auto-run, fresh, fixed, duration and claude flags; a date, trigger or deadline is
+/// refused.
 public struct SeriesChanges: Sendable {
     public var rule: SeriesRule?
     public var anchorAt: Date?
@@ -45,7 +46,7 @@ public extension ReminderStore {
             guard series.status != .stopped else { throw StoreError.invalid("series \(id) is stopped") }
             // The template must pass the checks a one-occurrence edit runs (prompt and folder for auto-run, duration, fixed).
             _ = try Self.applying(template, to: Self.occurrence(of: series, id: id, at: series.anchorAt, now: stamp))
-            Self.applyTemplate(template, to: &series)
+            try Self.applyTemplate(template, to: &series)
             if let until = changes.until {
                 series.until = until
             }
@@ -103,7 +104,7 @@ public extension ReminderStore {
         try request.updateAll(db, Column("status").set(to: Reminder.Status.deleted.rawValue), Column("updatedAt").set(to: now))
     }
 
-    private static func applyTemplate(_ changes: ReminderChanges, to series: inout Series) {
+    private static func applyTemplate(_ changes: ReminderChanges, to series: inout Series) throws {
         if let title = changes.title {
             series.title = title
         }
@@ -124,6 +125,9 @@ public extension ReminderStore {
         }
         if let minutes = changes.durationMinutes {
             series.durationMinutes = minutes
+        }
+        if let claudeArgs = changes.claudeArgs {
+            series.claudeArgs = try storedClaudeArgs(claudeArgs)
         }
     }
 
@@ -165,6 +169,7 @@ public extension ReminderStore {
             reminder.fresh = series.fresh
             reminder.fixed = series.fixed
             reminder.durationMinutes = series.durationMinutes
+            reminder.claudeArgs = series.claudeArgs
             if resetPlacement, let occurrence = reminder.occurrenceAt {
                 reminder.dueAt = occurrence
                 reminder.notBefore = series.fixed ? nil : occurrence

@@ -25,6 +25,9 @@ struct DetailChipRow: View {
             if reminder.autoRunMode != nil || (open && AutoRunChip.canOffer(reminder)) {
                 AutoRunChip(reminder: reminder)
             }
+            if !reminder.claudeArguments.isEmpty {
+                ClaudeArgsChip(flags: reminder.claudeArguments)
+            }
             // Once or twice is the planner doing its job; from three it says the reminder keeps being pushed back.
             if reminder.rescheduleCount >= 3 {
                 Text("rescheduled \(reminder.rescheduleCount)×")
@@ -179,6 +182,25 @@ struct DeadlineChip: View {
                 )
             }
         }
+    }
+}
+
+/// Read only: the flags Tickler adds to the `claude` command it starts; `tickler edit --claude-arg` changes them.
+struct ClaudeArgsChip: View {
+    let flags: [String]
+
+    var body: some View {
+        ChipLabel(style: .neutral) {
+            Label {
+                Text(verbatim: flags.joined(separator: " "))
+            } icon: {
+                Image(systemName: "terminal")
+            }
+        }
+        .help("Added to the claude command Tickler starts for it")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Claude flags"))
+        .accessibilityValue(Text(verbatim: flags.joined(separator: " ")))
     }
 }
 

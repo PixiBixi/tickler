@@ -9,7 +9,8 @@ import TicklerCore
 /// `trigger` (awaited event or null), `waiting` (open and waiting), `firedAt`, `firedReason` (why the trigger fired),
 /// `autoRun` (read|write or null), `fresh` (Resume starts a new session in `cwd`), `lastRun` (latest background run or null:
 /// `{state, verdict, headline, figures, nextStep, denials, startedAt, endedAt}`; `figures` is an array, dates are local like `firedAt`),
-/// `durationMinutes`, `fixed`, `notBefore` and `deadline` (local dates or null), `late` (placed past its deadline).
+/// `durationMinutes`, `fixed`, `notBefore` and `deadline` (local dates or null), `late` (placed past its deadline),
+/// `claudeArgs` (flags added to the `claude` command Tickler starts, `[]` when none).
 struct ReminderJSON: Encodable {
     struct Link: Encodable {
         let kind: String
@@ -75,6 +76,7 @@ struct ReminderJSON: Encodable {
     let series: SeriesJSON?
     /// Nil follows the app's default.
     let availability: String?
+    let claudeArgs: [String]
 
     init(_ reminder: Reminder, links: [ReminderLink], lastRun: AutoRun? = nil, series: SeriesJSON? = nil, context: CLIContext) {
         let formatter = ISO8601DateFormatter()
@@ -107,6 +109,7 @@ struct ReminderJSON: Encodable {
         late = reminder.isLate
         skipped = reminder.skipped
         availability = reminder.availability?.rawValue
+        claudeArgs = reminder.claudeArguments
         self.series = series
         self.lastRun = lastRun.map { run in
             Run(
@@ -124,6 +127,7 @@ struct ReminderJSON: Encodable {
             case id, title, notes, due, dueISO, originalDue, rescheduleCount, status, source
             case sessionId, cwd, project, resumePrompt, overdue, links, trigger, waiting, firedAt, firedReason
             case autoRun, fresh, lastRun, durationMinutes, fixed, notBefore, deadline, late, skipped, series, availability
+            case claudeArgs
         }
         var container = encoder.container(keyedBy: Key.self)
         try container.encode(id, forKey: .id)
@@ -156,6 +160,7 @@ struct ReminderJSON: Encodable {
         try container.encode(skipped, forKey: .skipped)
         try container.encode(series, forKey: .series)
         try container.encode(availability, forKey: .availability)
+        try container.encode(claudeArgs, forKey: .claudeArgs)
     }
 }
 
@@ -255,6 +260,9 @@ extension CLIContext {
         }
         if reminder.fresh {
             lines.append("resume: fresh session")
+        }
+        if !reminder.claudeArguments.isEmpty {
+            lines.append("claude flags: \(reminder.claudeArguments.joined(separator: " ").displaySafeLine)")
         }
         if let lastRun {
             lines += RunSummary(run: lastRun, calendar: calendar).lines
