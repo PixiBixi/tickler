@@ -1,21 +1,51 @@
 import SwiftUI
 import TicklerCore
 
+/// One equal-width tile of a choice row: accent fill when selected, a light fill otherwise.
+struct ChoiceTile<Label: View>: View {
+    let selected: Bool
+    let action: () -> Void
+    @ViewBuilder let label: Label
+
+    var body: some View {
+        Button(action: action) {
+            label
+                .font(.system(size: 12.5, weight: selected ? .semibold : .regular))
+                .foregroundStyle(selected ? Color.white : Color.primary)
+                .frame(maxWidth: .infinity, minHeight: 30)
+                .background(
+                    RoundedRectangle(cornerRadius: 7).fill(selected ? Theme.accent : Color.primary.opacity(0.06))
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
 /// The scheduling mode, with one line saying what it does. Shared by Settings and onboarding.
 struct SchedulingModeRow: View {
     @Binding var schedule: WorkSchedule
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Picker("Scheduling", selection: $schedule.mode) {
-                Text("Automatic").tag(SchedulingMode.auto)
-                Text("Place only").tag(SchedulingMode.placeOnly)
-                Text("Off").tag(SchedulingMode.off)
+        VStack(alignment: .leading, spacing: 8) {
+            // Equal-width tiles across the row: the native segmented control drew stray dividers and uneven segments.
+            HStack(spacing: 6) {
+                tile("Automatic", systemImage: "wand.and.stars", .auto)
+                tile("Place only", systemImage: "calendar.badge.plus", .placeOnly)
+                tile("Off", systemImage: "pause.circle", .off)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Scheduling"))
             Text(caption).font(.caption).foregroundStyle(.secondary)
         }
+        .animation(.easeOut(duration: 0.15), value: schedule.mode)
+    }
+
+    private func tile(_ title: LocalizedStringKey, systemImage: String, _ mode: SchedulingMode) -> some View {
+        ChoiceTile(selected: schedule.mode == mode, action: { schedule.mode = mode }, label: {
+            SwiftUI.Label(title, systemImage: systemImage)
+        })
     }
 
     private var caption: LocalizedStringKey {
@@ -27,7 +57,7 @@ struct SchedulingModeRow: View {
     }
 }
 
-/// One toggle button per weekday, Monday first; at least one stays on.
+/// One tile per weekday, Monday first, sharing the row evenly; at least one stays on.
 struct WorkingDaysRow: View {
     @Binding var schedule: WorkSchedule
 
@@ -36,25 +66,25 @@ struct WorkingDaysRow: View {
     var body: some View {
         HStack(spacing: 6) {
             ForEach(Self.weekOrder, id: \.self) { day in
-                dayToggle(day)
+                dayTile(day)
             }
         }
+        .animation(.easeOut(duration: 0.15), value: schedule.workingDays)
     }
 
-    private func dayToggle(_ day: Int) -> some View {
-        let isOn = schedule.workingDays.contains(day)
-        return Toggle(Self.symbols().shortStandaloneWeekdaySymbols[day - 1], isOn: Binding(
-            get: { isOn },
-            set: { enabled in
-                if enabled {
-                    schedule.workingDays.insert(day)
-                } else if schedule.workingDays.count > 1 {
-                    schedule.workingDays.remove(day)
-                }
-            }
-        ))
-        .toggleStyle(.button)
+    private func dayTile(_ day: Int) -> some View {
+        ChoiceTile(selected: schedule.workingDays.contains(day), action: { toggle(day) }, label: {
+            Text(Self.symbols().shortStandaloneWeekdaySymbols[day - 1].capitalized(with: Format.locale))
+        })
         .accessibilityLabel(Text(Self.symbols().standaloneWeekdaySymbols[day - 1]))
+    }
+
+    private func toggle(_ day: Int) {
+        if !schedule.workingDays.contains(day) {
+            schedule.workingDays.insert(day)
+        } else if schedule.workingDays.count > 1 {
+            schedule.workingDays.remove(day)
+        }
     }
 
     private static func symbols() -> Calendar {

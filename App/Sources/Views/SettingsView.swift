@@ -50,6 +50,8 @@ struct SettingsTab<Content: View>: View {
         Form { content }
             .formStyle(.grouped)
             .scrollDisabled(true)
+            // The grouped form leaves little room under the last section or footer.
+            .padding(.bottom, 12)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -77,10 +79,13 @@ private struct GeneralSettings: View {
                         Button("Relaunch Now", action: relaunch).buttonStyle(SecondaryButtonStyle())
                     }
                 }
-                Picker("Appearance", selection: $preferences.appearance) {
-                    Text("System").tag(Preferences.Appearance.system)
-                    Text("Light").tag(Preferences.Appearance.light)
-                    Text("Dark").tag(Preferences.Appearance.dark)
+                LabeledContent("Appearance") {
+                    HStack(spacing: 6) {
+                        appearanceTile("System", systemImage: "circle.lefthalf.filled", .system)
+                        appearanceTile("Light", systemImage: "sun.max", .light)
+                        appearanceTile("Dark", systemImage: "moon", .dark)
+                    }
+                    .frame(maxWidth: 300)
                 }
                 Toggle("Open at login", isOn: Binding(
                     get: { launchAtLogin },
@@ -125,6 +130,12 @@ private struct GeneralSettings: View {
         .onAppear { launchAtLogin = preferences.launchAtLogin }
     }
 
+    private func appearanceTile(_ title: LocalizedStringKey, systemImage: String, _ value: Preferences.Appearance) -> some View {
+        ChoiceTile(selected: model.preferences.appearance == value, action: { model.preferences.appearance = value }, label: {
+            Label(title, systemImage: systemImage)
+        })
+    }
+
     private func relaunch() {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
@@ -145,8 +156,8 @@ private struct CalendarSettings: View {
     var body: some View {
         @Bindable var preferences = model.preferences
         SettingsTab {
-            Section {
-                if model.calendarSync.hasAccess {
+            if model.calendarSync.hasAccess {
+                Section {
                     Picker("Copy reminders to", selection: Binding(
                         get: { preferences.calendarId ?? "" },
                         set: { value in
@@ -159,13 +170,21 @@ private struct CalendarSettings: View {
                             Text("\(calendar.title) (\(calendar.source.title))").tag(calendar.calendarIdentifier)
                         }
                     }
+                    CalendarStatusLabel()
+                } footer: {
+                    Text("In Google Calendar, set this calendar's default notifications to none to avoid double alerts.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Section {
                     CalendarAvailabilityPicker()
-                    (Text("Events have no alert. A reminder can choose its own availability in its details.")
-                        + Text(" ")
-                        + Text("In Google Calendar, set this calendar's default notifications to none to avoid double alerts."))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
+                } header: {
+                    Text("Events show as")
+                } footer: {
+                    Text("Events have no alert. A reminder can choose its own availability in its details.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            } else {
+                Section {
                     Button(model.calendarSync.isRefused ? "Allow in System Settings" : "Allow Calendar Access") {
                         Task { await model.calendarSync.requestOrOpenSettings() }
                     }
@@ -174,31 +193,36 @@ private struct CalendarSettings: View {
                         Text("Access was refused, and macOS only asks once: switch Tickler on in Privacy & Security > Calendars.")
                             .font(.caption).foregroundStyle(.orange)
                     }
+                    CalendarStatusLabel()
+                } footer: {
                     Text("Tickler only writes to the calendar you pick.").font(.caption).foregroundStyle(.secondary)
                 }
-                CalendarStatusLabel()
             }
         }
         .onAppear { model.calendarSync.loadCalendars() }
     }
 }
 
-/// The availability of the events of reminders that do not choose their own. Changing it rewrites those events.
+/// Free (green) or Busy (red) for the events of reminders that do not choose their own. Changing it rewrites those events.
 struct CalendarAvailabilityPicker: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Picker("Events show as", selection: Binding(
-            get: { model.preferences.calendarAvailability },
-            set: { value in
-                model.preferences.calendarAvailability = value
-                model.requestReconcile()
-            }
-        )) {
+        HStack(spacing: 6) {
             ForEach(Reminder.Availability.allCases, id: \.self) { choice in
-                Text(AvailabilityText.name(choice)).tag(choice)
+                ChoiceTile(selected: model.preferences.calendarAvailability == choice, action: {
+                    model.preferences.calendarAvailability = choice
+                    model.requestReconcile()
+                }, label: {
+                    HStack(spacing: 6) {
+                        Circle().fill(choice == .busy ? Color.red : Color.green).frame(width: 8, height: 8)
+                        Text(AvailabilityText.name(choice))
+                    }
+                })
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Events show as"))
     }
 }
 
@@ -220,17 +244,22 @@ private struct SessionSettings: View {
                         }
                     }
                 }
+            } footer: {
                 Text(
                     "Running sessions are found in any terminal; new tabs open in this one. Automatic uses the first one running."
                 )
                 .font(.caption).foregroundStyle(.secondary)
-                // Only WezTerm is driven through its binary; Ghostty and iTerm2 go through AppleScript.
-                if preferences.terminal == .wezterm || preferences.terminal == .auto {
+            }
+            // Only WezTerm is driven through its binary; Ghostty and iTerm2 go through AppleScript.
+            if preferences.terminal == .wezterm || preferences.terminal == .auto {
+                Section {
                     TextField(
                         "WezTerm binary",
                         text: $preferences.weztermPath,
                         prompt: Text(WezTermDriver.resolveBinary()?.path ?? "/opt/homebrew/bin/wezterm")
                     )
+                    .font(.system(.body, design: .monospaced))
+                } footer: {
                     Text("Leave empty to use the one found automatically.").font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -261,10 +290,14 @@ private struct LiveStatusSettings: View {
                             }
                         }
                     )) {
-                        Text(verbatim: tool.rawValue).font(.system(.body, design: .monospaced)) + Text(verbatim: "  ") + Text(tool.purpose)
-                            .foregroundStyle(.secondary)
+                        ToolLabel(tool: tool)
                     }
+                    .toggleStyle(.switch)
                 }
+            } footer: {
+                Text("Tickler runs these command line tools with your own login to show the status of linked MRs, tickets and PRs.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             if preferences.enabledTools.contains(.jira) {
                 Section {
@@ -272,6 +305,36 @@ private struct LiveStatusSettings: View {
                 }
             }
         }
+    }
+}
+
+/// The service's logo, what it shows, and the command line tool it runs underneath.
+private struct ToolLabel: View {
+    let tool: ExternalTool
+
+    private var kind: LinkKind {
+        switch tool {
+        case .glab: .gitlabMR
+        case .jira: .jira
+        case .gh: .githubPR
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Theme.logo(for: kind)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .foregroundStyle(Theme.tag(for: kind).color)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(tool.purpose)
+                Text(verbatim: tool.rawValue)
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 2)
     }
 }
 
