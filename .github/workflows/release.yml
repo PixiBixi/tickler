@@ -83,15 +83,25 @@ jobs:
           # The section scripts/bump.sh committed for this tag: no tool installed in the job that holds the signing key.
           awk -v tag="$GITHUB_REF_NAME" '$0 ~ "^## \\[" tag "\\]" {found=1; next} found && /^- - -/ {exit} found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           [[ -s "$RUNNER_TEMP/notes.md" ]] || echo "Release $GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
-          gh release create "$GITHUB_REF_NAME" "dist/tickler-${version}.zip" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+          # Idempotent: a re-run after a later step failed replaces the asset instead of dying on the existing release.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "dist/tickler-${version}.zip" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "dist/tickler-${version}.zip" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
 
       - name: Bump the Homebrew cask
         env:
           GH_TOKEN: ${{ secrets.HOMEBREW_TAP_DISPATCH_TOKEN }}
+          RELEASE_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
-          sha256="$(shasum -a 256 "dist/tickler-${version}.zip" | cut -d' ' -f1)"
+          # The sha256 of the asset users download, not of the local build (a re-run rebuilds a different zip).
+          mkdir "$RUNNER_TEMP/published"
+          GH_TOKEN="$RELEASE_TOKEN" gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --pattern "tickler-${version}.zip" --dir "$RUNNER_TEMP/published"
+          sha256="$(shasum -a 256 "$RUNNER_TEMP/published/tickler-${version}.zip" | cut -d' ' -f1)"
           gh api "repos/${TAP_REPOSITORY}/dispatches" \
             -f event_type=bump-cask \
             -f "client_payload[cask]=tickler" \
