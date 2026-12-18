@@ -40,8 +40,10 @@ struct AutoRunResultBlock: View {
     private var meta: String {
         var parts = [Format.time(run.startedAt)]
         if !Calendar.current.isDateInToday(run.endedAt ?? run.startedAt) {
-            parts[0] = (run.endedAt ?? run.startedAt).formatted(Date.FormatStyle().weekday(.abbreviated).day().month(.abbreviated)
-                .locale(Format.locale)) + " " + parts[0]
+            parts[0] = (run.endedAt ?? run.startedAt).formatted(
+                Date.FormatStyle().weekday(.abbreviated).day().month(.abbreviated)
+                    .locale(Format.locale)
+            ) + " " + parts[0]
         }
         if let ended = run.endedAt {
             parts[0] += " → " + Format.time(ended)

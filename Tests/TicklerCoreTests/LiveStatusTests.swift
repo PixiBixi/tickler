@@ -207,7 +207,7 @@ struct LiveStatusFetcherTests {
         #expect(runner.calls.isEmpty)
     }
 
-    @Test func aJiraLinkToAnotherServerIsNeverQueried() async throws {
+    @Test func aJiraLinkToAnotherServerIsNeverQueried() async {
         let runner = FakeRunner()
         let fetcher = LiveStatusFetcher(runner: runner, jiraHost: "acme.atlassian.net")
         await #expect(throws: LiveError.otherJiraServer("other.example.org")) {
