@@ -297,10 +297,10 @@ struct LiveStatusFetcherTests {
         let runner = AppToolRunner(timeout: 0.5)
         let start = Date()
         await #expect(throws: LiveError.timedOut(tool: "sleep", seconds: 0.5)) {
-            try await runner.run("sleep", ["10"])
+            try await runner.run("sleep", ["60"])
         }
-        // Without the timeout this takes 10 s; 6 s leaves room for slow CI runners (seen at 3.4 s).
-        #expect(Date().timeIntervalSince(start) < 6)
+        // Without the timeout this takes 60 s; 20 s leaves room for loaded CI runners (seen at 6.6 s).
+        #expect(Date().timeIntervalSince(start) < 20)
     }
 
     @Test func timeoutReadsAsAFailureOfTheTool() {
