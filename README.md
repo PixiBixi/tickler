@@ -81,6 +81,8 @@ tickler hook install
 
 `tickler hook status` tells whether it is there, `tickler hook uninstall` removes it; the file's other content and key order are kept, and a symlinked settings file stays linked.
 
+`tickler statusline` prints a segment for the Claude Code status line, such as `⏰ 2 (1 overdue)`; see [docs/cli.md](docs/cli.md#statusline) to add it to your own status line script.
+
 ## CLI
 
 | Command | Does |
