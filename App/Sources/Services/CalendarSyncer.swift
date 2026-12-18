@@ -81,18 +81,19 @@ actor CalendarSyncer {
         return event.attendees?.first(where: \.isCurrentUser)?.participantStatus != .declined
     }
 
+    /// #81: mappings are dropped only once their events are removed. Without access they are kept, and so on a failed
+    /// removal (it throws first): the next run with access, after every reload, removes the events. Do NOT drop them early.
     private func removeAll(store: ReminderStore, hasAccess: Bool) throws {
+        guard hasAccess else { return }
         let mappings = try store.calendarMappings()
         guard !mappings.isEmpty else { return }
-        if hasAccess {
-            let events = currentStore()
-            for mapping in mappings {
-                if let event = events.event(withIdentifier: mapping.eventIdentifier) {
-                    try events.remove(event, span: .thisEvent, commit: false)
-                }
+        let events = currentStore()
+        for mapping in mappings {
+            if let event = events.event(withIdentifier: mapping.eventIdentifier) {
+                try events.remove(event, span: .thisEvent, commit: false)
             }
-            try events.commit()
         }
+        try events.commit()
         try store.updateMappings(saving: [], deleting: mappings.map(\.reminderId))
     }
 
