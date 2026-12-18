@@ -9,6 +9,7 @@ final class FakeInspector: ProcessInspecting, @unchecked Sendable {
     var ttys: [Int32: String] = [:]
     var resumePid: Int32?
     var commandLines: [Int32: [String]] = [:]
+    var startTimes: [Int32: Date] = [:]
 
     func isAlive(_ pid: Int32) -> Bool {
         alive.contains(pid)
@@ -21,6 +22,10 @@ final class FakeInspector: ProcessInspecting, @unchecked Sendable {
     /// Alive pids look like Claude unless a test says otherwise.
     func commandLine(of pid: Int32) -> [String]? {
         commandLines[pid] ?? (alive.contains(pid) ? ["claude"] : nil)
+    }
+
+    func startTime(of pid: Int32) -> Date? {
+        startTimes[pid]
     }
 
     func resumedSessions() -> [String: Int32] {
@@ -107,8 +112,9 @@ struct SessionResumerTests {
         try json.write(to: dir.appendingPathComponent("local_file-\(UUID().uuidString).json"), atomically: true, encoding: .utf8)
     }
 
-    func writeRecord(pid: Int32, cwd: String = "/tmp", id: String = sessionId) throws {
-        let json = #"{"sessionId":"\#(id)","pid":\#(pid),"cwd":"\#(cwd)","status":"idle"}"#
+    func writeRecord(pid: Int32, cwd: String = "/tmp", id: String = sessionId, startedAt: Date? = nil) throws {
+        let started = startedAt.map { #","startedAt":\#(Int64($0.timeIntervalSince1970 * 1000))"# } ?? ""
+        let json = #"{"sessionId":"\#(id)","pid":\#(pid),"cwd":"\#(cwd)","status":"idle"\#(started)}"#
         try json.write(to: registryDir.appendingPathComponent("\(pid).json"), atomically: true, encoding: .utf8)
     }
 
@@ -219,6 +225,26 @@ struct SessionResumerTests {
         let driver = FakeDriver()
         #expect(try resumer(inspector, driver).resume(sessionId: sessionId, fallbackCwd: folder) == .spawned(paneId: "42"))
         #expect(resumer(inspector, driver).runningSessions([sessionId]).isEmpty)
+    }
+
+    @Test func pidReusedByALaterClaudeIsNotTheSession() throws {
+        let written = Date(timeIntervalSince1970: 1_800_000_000)
+        try writeRecord(pid: 100, startedAt: written)
+        let inspector = FakeInspector()
+        inspector.alive = [100]
+        inspector.startTimes = [100: written.addingTimeInterval(3600)]
+        let driver = FakeDriver()
+        #expect(try resumer(inspector, driver).resume(sessionId: sessionId, fallbackCwd: folder) == .spawned(paneId: "42"))
+        #expect(resumer(inspector, driver).runningSessions([sessionId]).isEmpty)
+    }
+
+    @Test func processStartedJustBeforeItsRecordIsTheSession() throws {
+        let written = Date(timeIntervalSince1970: 1_800_000_000)
+        try writeRecord(pid: 100, startedAt: written)
+        let inspector = FakeInspector()
+        inspector.alive = [100]
+        inspector.startTimes = [100: written.addingTimeInterval(-1)]
+        #expect(resumer(inspector, FakeDriver()).runningSessions([sessionId]) == [sessionId])
     }
 
     @Test func runningSessionsChecksEachIdOnce() throws {
@@ -470,6 +496,13 @@ struct WezTermSocketTests {
 }
 
 struct ProcessArgumentsTests {
+    @Test func readsTheStartTimeOfARunningProcess() throws {
+        let started = try #require(SystemProcessInspector().startTime(of: getpid()))
+        #expect(started <= Date())
+        #expect(started > Date().addingTimeInterval(-3600))
+        #expect(SystemProcessInspector().startTime(of: 99_999_999) == nil)
+    }
+
     @Test func parsesKernProcArgs2Layout() {
         var buffer = Data()
         var argc: Int32 = 3

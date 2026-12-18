@@ -141,10 +141,17 @@ public struct SessionResumer: Sendable {
         return inspector.pid(runningResumeOf: sessionId)
     }
 
-    /// Registry files outlive their process and pids get reused: the pid must still be a Claude process.
+    /// Registry files outlive their process and pids get reused: the pid must still be a Claude process,
+    /// started before the record (#107: a later `claude` on the same pid is another session).
     private func isLive(_ record: SessionRegistry.Record) -> Bool {
-        inspector.isAlive(record.pid) && inspector.commandLine(of: record.pid).map(SystemProcessInspector.isClaude) == true
+        guard inspector.isAlive(record.pid), inspector.commandLine(of: record.pid).map(SystemProcessInspector.isClaude) == true
+        else { return false }
+        guard let recorded = record.startDate, let started = inspector.startTime(of: record.pid) else { return true }
+        return started <= recorded.addingTimeInterval(Self.startTolerance)
     }
+
+    /// Claude Code writes `startedAt` about a second after its process starts.
+    static let startTolerance: TimeInterval = 5
 
     /// Which of `sessionIds` still run, reading the registry once and the process table once.
     public func runningSessions(_ sessionIds: Set<String>) -> Set<String> {
@@ -180,6 +187,12 @@ public struct SessionRegistry: Sendable {
         public let sessionId: String
         public let pid: Int32
         public let cwd: String?
+        /// Milliseconds since 1970, written by Claude Code when the session starts.
+        public let startedAt: Double?
+
+        public var startDate: Date? {
+            startedAt.map { Date(timeIntervalSince1970: $0 / 1000) }
+        }
     }
 
     let directory: URL

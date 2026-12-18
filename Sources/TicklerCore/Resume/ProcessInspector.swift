@@ -6,6 +6,7 @@ public protocol ProcessInspecting: Sendable {
     /// `/dev/ttysNNN` of the process' controlling terminal.
     func ttyPath(of pid: Int32) -> String?
     func commandLine(of pid: Int32) -> [String]?
+    func startTime(of pid: Int32) -> Date?
     /// One pass over the process table: the session id of every running `claude --resume <id>`, with its pid.
     func resumedSessions() -> [String: Int32]
 }
@@ -35,6 +36,15 @@ public struct SystemProcessInspector: ProcessInspecting {
 
     public func commandLine(of pid: Int32) -> [String]? {
         arguments(of: pid)
+    }
+
+    public func startTime(of pid: Int32) -> Date? {
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
+        guard sysctl(&mib, 4, &info, &size, nil, 0) == 0, size > 0 else { return nil }
+        let start = info.kp_proc.p_un.__p_starttime
+        return Date(timeIntervalSince1970: TimeInterval(start.tv_sec) + TimeInterval(start.tv_usec) / 1_000_000)
     }
 
     public func resumedSessions() -> [String: Int32] {
