@@ -24,6 +24,8 @@ struct AddCommand: TicklerSubcommand {
     @Flag(help: "Resume starts a new session in the folder with the prompt; use it with a handoff file.") var fresh = false
     @Option(help: "How its calendar event shows: busy, free, or default (the Tickler.app setting).")
     var availability: AvailabilityOption?
+    @Option(name: .customLong("claude-arg"), parsing: .unconditionalSingleValue, help: ClaudeArgOption.addHelp)
+    var claudeArgs: [String] = []
     @Option(help: "Repeat it: day, weekday (the working days), week, <n>w, month, or weekdays like mon,thu. Needs --at.")
     var every: String?
     @Option(help: "Last day of the repetition, \"YYYY-MM-DD\" (included). Needs --every.") var until: String?
@@ -57,6 +59,7 @@ struct AddCommand: TicklerSubcommand {
         if fresh, ReminderStore.normalized(prompt) == nil {
             throw ValidationError("--fresh needs --prompt: it is the first message of the new session")
         }
+        try ClaudeArgOption.validate(claudeArgs)
     }
 
     func execute(_ context: CLIContext) throws {
@@ -87,6 +90,7 @@ struct AddCommand: TicklerSubcommand {
         if autoRun != nil, folderForFresh?.isEmpty != false {
             throw CLIError.usage("--auto-run needs --cwd, or a session id so the current directory is used")
         }
+        let claudeFlags = try context.claudeArgs(claudeArgs)
         // The store is opened after every usage check: a usage error leaves no database behind.
         let store = try checkedStore ?? context.openStore(options)
         let schedule = try store.schedule()
@@ -99,7 +103,8 @@ struct AddCommand: TicklerSubcommand {
             resumePrompt: prompt, source: sessionId == nil ? .human : .claude, trigger: trigger,
             autoRun: autoRun?.mode, fresh: fresh || (every != nil && ReminderStore.normalized(prompt) != nil),
             durationMinutes: minutes ?? schedule.defaultDurationMinutes,
-            fixed: fixed, notBefore: fixed ? nil : start, deadline: latest, availability: availability?.stored
+            fixed: fixed, notBefore: fixed ? nil : start, deadline: latest, availability: availability?.stored,
+            claudeArgs: claudeFlags
         )
         let (added, outcome) = try store.batchingChanges { store in
             let added = if let every {

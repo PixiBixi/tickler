@@ -47,6 +47,7 @@
 | `--auto-run` | `read` or `write` | Runs the prompt on its own. Needs `--prompt` and a folder |
 | `--fresh` | none | Resume starts a new session in the folder with the prompt; use it with a handoff file. Needs `--prompt` |
 | `--availability` | `busy`, `free`, `default` | How its calendar event shows; `default` follows the app setting. Not with `--every` |
+| `--claude-arg` | `--chrome`, `--model=<name>`, `--add-dir=<path>` | A flag for the `claude` command Tickler starts for it (see resume); repeatable. `--model opus` also works; `~` expands, the path must be absolute. Any other flag is refused (exit 2). With `--every`, every occurrence gets it |
 | `--every` | `day`, `weekday`, `week`, `<n>w`, `month`, `mon,thu` | Repeats it from `--at`, which it needs. With `--prompt`, every occurrence starts a fresh session. Not with `--when` or `--deadline` |
 | `--until` | `"YYYY-MM-DD"` | End of the series |
 | `--for` | `10d`, `8w`, `2mo` | End of the series, as a length |
@@ -69,6 +70,7 @@
 | `--auto-run` | `read`, `write`, `off` | Sets or turns off the auto-run |
 | `--fresh` / `--no-fresh` | none | Sets or clears the fresh session |
 | `--availability` | `busy`, `free`, `default` | Calendar availability. Not with `--series` |
+| `--claude-arg` | `--chrome`, `--model=<name>`, `--add-dir=<path>`, or `""` | Replaces its claude flags; repeatable. `""` removes them |
 
 ## edit --series
 
@@ -104,6 +106,7 @@
 - A resume prompt is sent as the first message of a reopened session, and typed without Return into a running one (WezTerm, iTerm2).
 - A `--fresh` reminder skips all of this and starts a new session in its folder with `claude -- <prompt>`.
 - A `--fresh` reminder created in the Claude desktop app opens the new session there instead (`claude://code/new`), with the prompt in its input waiting for Return; a terminal takes over if the app cannot open.
+- `--claude-arg` flags go on `claude --resume <id> <flags> -- <prompt>`, `claude <flags> -- <prompt>` and the auto-run's `claude -p`. A running session keeps its own flags, and a desktop app session opens without them; a `--fresh` reminder with flags starts in a terminal, never in the desktop app.
 - `TICKLER_TERMINAL=wezterm|ghostty|iterm` picks where new tabs open.
 
 ## Notes
@@ -150,6 +153,7 @@
   "autoRun": null,
   "fresh": false,
   "lastRun": null,
+  "claudeArgs": ["--chrome"],
   "links": [{ "kind": "jira", "label": "OPS-2204", "url": "https://acme.atlassian.net/browse/OPS-2204" }]
 }
 ```
@@ -166,6 +170,7 @@
 | `autoRun` | `read`, `write` or null; with a `trigger`, the run starts only once the event fires, and a deadline passed with the event still pending notifies like a plain reminder |
 | `fresh` | True when Resume, and an auto-run, start a new session in `cwd` instead of continuing `sessionId` |
 | `lastRun` | Null or `{state, verdict, headline, figures, nextStep, denials, startedAt, endedAt}` |
+| `claudeArgs` | The `--claude-arg` flags as stored (`--model=opus`, `--add-dir=/abs/path`), `[]` when none |
 
 Runs happen in Tickler.app only, never from the CLI; at most two start on their own at a time, the others wait for one to end (Run now is not held back). `read` runs only what your Claude Code allow rules already permit (`dontAsk`), so a broad allowlist widens it.
 

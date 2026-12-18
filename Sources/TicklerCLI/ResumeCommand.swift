@@ -18,9 +18,15 @@ struct ResumeCommand: TicklerSubcommand {
         guard let driver = context.makeDriver() else { throw CLIError.runtime("no supported terminal found (WezTerm, Ghostty or iTerm2)") }
         let resumer = SessionResumer(driver: driver)
         let outcome = if let sessionId = reminder.continuedSessionId {
-            try resumer.resume(sessionId: sessionId, fallbackCwd: reminder.cwd, prompt: reminder.resumeMessage)
+            try resumer.resume(
+                sessionId: sessionId, fallbackCwd: reminder.cwd, prompt: reminder.resumeMessage,
+                claudeArguments: reminder.claudeLaunchArguments
+            )
         } else {
-            try resumer.startFresh(cwd: reminder.cwd, prompt: reminder.resumeMessage, originSessionId: reminder.sessionId)
+            try resumer.startFresh(
+                cwd: reminder.cwd, prompt: reminder.resumeMessage, originSessionId: reminder.sessionId,
+                claudeArguments: reminder.claudeLaunchArguments
+            )
         }
         context.stdout.line(Self.describe(outcome, fresh: reminder.fresh))
         if let pane = Self.callingPaneToClose(after: outcome, environment: context.environment) {
