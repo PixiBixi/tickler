@@ -13,12 +13,15 @@ document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]").forEach((b) 
 );
 
 document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((btn) => {
+  // The label is read once: a second click while "Copied" shows must not store it as the label.
+  const label = btn.textContent;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   btn.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(btn.dataset.copy ?? "");
-      const label = btn.textContent;
       btn.textContent = btn.dataset.copied ?? label;
-      setTimeout(() => (btn.textContent = label), 1400);
+      clearTimeout(timer);
+      timer = setTimeout(() => (btn.textContent = label), 1400);
     } catch {}
   });
 });
