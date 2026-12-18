@@ -4,6 +4,12 @@ All notable changes to Tickler, generated from the commits by [cocogitto](https:
 
 - - -
 
+## [v0.20.0](https://github.com/PixiBixi/tickler/compare/v0.19.0..v0.20.0) - 2026-12-18
+#### Features
+- (**cli**) add tickler statusline for the Claude Code status line - ([8fd5840](https://github.com/PixiBixi/tickler/commit/8fd584058c4d5068aa9a59adc2c392fe93e5c666)) - [@PixiBixi](https://github.com/PixiBixi)
+
+- - -
+
 ## [v0.19.0](https://github.com/PixiBixi/tickler/compare/v0.18.1..v0.19.0) - 2026-12-18
 #### Features
 - (**app**) show a reminder's claude flags and launch with them - ([3fc0448](https://github.com/PixiBixi/tickler/commit/3fc0448da70de8da0c09118a70eb39a22e09701e)) - [@PixiBixi](https://github.com/PixiBixi)
