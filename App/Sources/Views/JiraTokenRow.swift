@@ -18,15 +18,18 @@ struct JiraTokenRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Jira API Token")
+            HStack(spacing: 8) {
+                // The status sits under the title, so it never wraps next to the buttons.
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Jira API Token")
+                    Label(
+                        saved ? "Saved in the keychain" : "No token saved",
+                        systemImage: saved ? "checkmark.seal.fill" : "exclamationmark.triangle"
+                    )
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(saved ? .green : .orange)
+                }
                 Spacer()
-                Label(
-                    saved ? "Saved in the keychain" : "No token saved",
-                    systemImage: saved ? "checkmark.seal.fill" : "exclamationmark.triangle"
-                )
-                .font(.system(size: 11.5))
-                .foregroundStyle(saved ? .green : .orange)
                 if saved, !replacing {
                     Button("Test", action: test).disabled(testing)
                     Button("Replace…") { replacing = true }

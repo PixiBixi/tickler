@@ -1114,6 +1114,16 @@
         }
       }
     },
+    "Tickler runs these command line tools with your own login to show the status of linked MRs, tickets and PRs.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tickler lance ces outils en ligne de commande avec tes propres identifiants pour afficher le statut des MR, tickets et PR liés."
+          }
+        }
+      }
+    },
     "Tickler, %lld due today, %lld overdue": {
       "localizations": {
         "fr": {
