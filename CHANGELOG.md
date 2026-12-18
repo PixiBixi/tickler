@@ -4,6 +4,12 @@ All notable changes to Tickler, generated from the commits by [cocogitto](https:
 
 - - -
 
+## [v0.18.0](https://github.com/PixiBixi/tickler/compare/v0.17.0..v0.18.0) - 2026-12-18
+#### Features
+- (**app**) restyle the settings tabs - ([fec6375](https://github.com/PixiBixi/tickler/commit/fec63750493ceab3da4ee36c9d70969a65c73930)) - [@PixiBixi](https://github.com/PixiBixi)
+
+- - -
+
 ## [v0.17.0](https://github.com/PixiBixi/tickler/compare/v0.16.0..v0.17.0) - 2026-12-18
 #### Features
 - (**calendar**) choose Free or Busy for calendar events - ([7ab0cef](https://github.com/PixiBixi/tickler/commit/7ab0cef308f2bb2204804b18bacc65f759b3e9b5)) - [@PixiBixi](https://github.com/PixiBixi)
