@@ -52,4 +52,11 @@ struct AutoRunCommandTests {
         #expect(Array(command[zsh...].prefix(4)) == ["zsh", "-lic", AutoRunCommand.script, "claude"])
         #expect(Array(command[(zsh + 4)...]) == args)
     }
+
+    @Test func claudeFlagsGoBeforeTheSeparator() {
+        let args = AutoRunCommand.claudeArguments(prompt: "go", sessionId: "abc", mode: .read, extra: ["--chrome", "--model", "opus"])
+        #expect(Array(args.prefix(6)) == ["-p", "--resume", "abc", "--chrome", "--model", "opus"])
+        #expect(args.firstIndex(of: "--") == args.count - 2)
+        #expect(args.contains("dontAsk"))
+    }
 }

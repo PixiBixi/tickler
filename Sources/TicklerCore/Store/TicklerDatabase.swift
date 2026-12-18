@@ -61,6 +61,15 @@ public final class TicklerDatabase: Sendable {
                 table.add(column: "availability", .text)
             }
         }
+        // Additive and nullable: NULL means no extra flag, so an older CLI's inserts keep working.
+        migrator.registerMigration("v11-claude-args") { db in
+            try db.alter(table: "reminder") { table in
+                table.add(column: "claudeArgs", .text)
+            }
+            try db.alter(table: "series") { table in
+                table.add(column: "claudeArgs", .text)
+            }
+        }
         return migrator
     }
 

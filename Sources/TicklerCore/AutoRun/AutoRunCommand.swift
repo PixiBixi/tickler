@@ -11,12 +11,14 @@ public enum AutoRunCommand {
     Next step: the next action, or none
     """
 
-    /// `--` ends the options, so a prompt starting with a dash is not read as a flag.
-    public static func claudeArguments(prompt: String, sessionId: String?, mode: AutoRunMode) -> [String] {
+    /// `--` ends the options, so a prompt starting with a dash is not read as a flag. `extra` (checked `ClaudeArgs`
+    /// words) goes before the permission flags and `--`.
+    public static func claudeArguments(prompt: String, sessionId: String?, mode: AutoRunMode, extra: [String] = []) -> [String] {
         var args = ["-p"]
         if let sessionId {
             args += ["--resume", sessionId]
         }
+        args += extra
         args += [
             "--output-format", "json", "--permission-mode", mode.permissionMode, "--permission-prompts", "none",
             "--", "\(prompt)\n\n\(reportFormat)",

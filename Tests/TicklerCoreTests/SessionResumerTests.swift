@@ -427,6 +427,42 @@ struct SessionResumerTests {
         #expect(WezTermDriver.focusedPane(Data("[]".utf8)) == nil)
         #expect(WezTermDriver.focusedPane(Data("not json".utf8)) == nil)
     }
+
+    @Test func reopenedSessionGetsTheClaudeFlagsBeforeThePrompt() throws {
+        let driver = FakeDriver()
+        _ = try resumer(FakeInspector(), driver)
+            .resume(sessionId: sessionId, fallbackCwd: folder, prompt: "go", claudeArguments: ["--chrome", "--add-dir", "/tmp/a b"])
+        #expect(driver.lastCommand.last == "claude --resume \(sessionId) --chrome --add-dir '/tmp/a b' -- go")
+        #expect(SessionResumer.resumeCommand(sessionId: sessionId, claudeArguments: ["--chrome"]).last
+            == "claude --resume \(sessionId) --chrome")
+    }
+
+    @Test func freshCommandPutsTheClaudeFlagsBeforeTheSeparator() {
+        let command = SessionResumer.freshCommand(prompt: "-go", claudeArguments: ["--chrome", "--model", "opus"])
+        #expect(command.last == "claude --chrome --model opus -- -go")
+    }
+
+    @Test func freshWithClaudeFlagsSkipsTheDesktopApp() throws {
+        try writeDesktopSession("local_abc")
+        let driver = FakeDriver()
+        let outcome = try resumer(FakeInspector(), driver)
+            .startFresh(cwd: folder, prompt: "fill timmi", originSessionId: sessionId, claudeArguments: ["--chrome"])
+        #expect(outcome == .spawned(paneId: "42"))
+        #expect(opener.opened.isEmpty)
+        #expect(driver.lastCommand.last == "claude --chrome -- 'fill timmi'")
+    }
+
+    @Test func runningSessionKeepsItsFlags() throws {
+        try writeRecord(pid: 100)
+        let inspector = FakeInspector()
+        inspector.alive = [100]
+        inspector.ttys = [100: "/dev/ttys003"]
+        let driver = FakeDriver()
+        driver.panes = ["/dev/ttys003": "3"]
+        #expect(try resumer(inspector, driver).resume(sessionId: sessionId, fallbackCwd: folder, claudeArguments: ["--chrome"])
+            == .focused(paneId: "3"))
+        #expect(driver.lastCommand.isEmpty)
+    }
 }
 
 /// A fake `wezterm` answering per socket: `cli list` prints `<socket name>.json` or fails, `cli spawn` prints 42.

@@ -59,7 +59,10 @@ public struct SessionResumer: Sendable {
     }
 
     /// `prompt` becomes the first message of a reopened session; a running one gets it typed, never sent.
-    public func resume(sessionId: String, fallbackCwd: String?, prompt: String? = nil) throws -> ResumeOutcome {
+    /// `claudeArguments` (checked `ClaudeArgs` words) only apply to a session reopened in a terminal.
+    public func resume(
+        sessionId: String, fallbackCwd: String?, prompt: String? = nil, claudeArguments: [String] = []
+    ) throws -> ResumeOutcome {
         guard sessionId.wholeMatch(of: /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/) != nil else {
             throw ResumeError.invalidSessionId(sessionId)
         }
@@ -89,23 +92,25 @@ public struct SessionResumer: Sendable {
         }
 
         guard let folder = fallbackCwd, !folder.isEmpty else { throw ResumeError.noFolder }
-        return try open(Self.resumeCommand(sessionId: sessionId, prompt: prompt), in: folder)
+        return try open(Self.resumeCommand(sessionId: sessionId, prompt: prompt, claudeArguments: claudeArguments), in: folder)
     }
 
     /// Starts a new session in `cwd` with `prompt` as its first message; no running pane is focused. A reminder created
     /// in the Claude desktop app (`originSessionId`) starts it there, where it waits for Return; a terminal takes over
-    /// when the app cannot open.
-    public func startFresh(cwd: String?, prompt: String?, originSessionId: String? = nil) throws -> ResumeOutcome {
+    /// when the app cannot open, or when there are `claudeArguments`: the app's link takes no flags.
+    public func startFresh(
+        cwd: String?, prompt: String?, originSessionId: String? = nil, claudeArguments: [String] = []
+    ) throws -> ResumeOutcome {
         guard let folder = cwd, !folder.isEmpty else { throw ResumeError.freshNeedsFolder }
         guard let prompt, !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ResumeError.freshNeedsPrompt }
         try requireFolder(folder)
-        if let originSessionId, desktopSessions.desktopSessionId(wrapping: originSessionId) != nil,
+        if claudeArguments.isEmpty, let originSessionId, desktopSessions.desktopSessionId(wrapping: originSessionId) != nil,
            let url = DesktopSessionIndex.newSessionURL(prompt: prompt, folder: folder),
            (try? opener.open(url)) != nil
         {
             return .startedInDesktop
         }
-        return try open(Self.freshCommand(prompt: prompt), in: folder)
+        return try open(Self.freshCommand(prompt: prompt, claudeArguments: claudeArguments), in: folder)
     }
 
     private func requireFolder(_ folder: String) throws {
@@ -170,14 +175,20 @@ public struct SessionResumer: Sendable {
 
     /// Scrubs the calling session's markers: an inherited CLAUDE_CODE_CHILD_SESSION turns transcript saving off.
     /// Login and interactive shell, so PATH and the environment match a normal terminal tab.
-    public static func resumeCommand(sessionId: String, prompt: String? = nil) -> [String] {
+    /// The claude flags go before `--`, never after it.
+    public static func resumeCommand(sessionId: String, prompt: String? = nil, claudeArguments: [String] = []) -> [String] {
         let message = prompt.flatMap { $0.isEmpty ? nil : " -- " + shellJoin([$0]) } ?? ""
-        return ["env"] + scrubbedVariables.flatMap { ["-u", $0] } + ["zsh", "-lic", "claude --resume \(sessionId)\(message)"]
+        return ["env"] + scrubbedVariables.flatMap { ["-u", $0] }
+            + ["zsh", "-lic", "claude --resume \(sessionId)\(flags(claudeArguments))\(message)"]
     }
 
     /// A new session with `prompt` as its first message; same scrubbing and login shell as `resumeCommand`.
-    public static func freshCommand(prompt: String) -> [String] {
-        ["env"] + scrubbedVariables.flatMap { ["-u", $0] } + ["zsh", "-lic", "claude -- " + shellJoin([prompt])]
+    public static func freshCommand(prompt: String, claudeArguments: [String] = []) -> [String] {
+        ["env"] + scrubbedVariables.flatMap { ["-u", $0] } + ["zsh", "-lic", "claude\(flags(claudeArguments)) -- " + shellJoin([prompt])]
+    }
+
+    private static func flags(_ claudeArguments: [String]) -> String {
+        claudeArguments.isEmpty ? "" : " " + shellJoin(claudeArguments)
     }
 }
 

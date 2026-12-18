@@ -20,6 +20,8 @@ public struct ReminderChanges: Sendable, Equatable {
     public var deadline: Date??
     /// `.some(nil)` goes back to the app's default.
     public var availability: Reminder.Availability??
+    /// Typed `ClaudeArgs` entries replacing the stored ones; an empty list removes them.
+    public var claudeArgs: [String]?
 
     public init(
         title: String? = nil,
@@ -32,7 +34,8 @@ public struct ReminderChanges: Sendable, Equatable {
         fixed: Bool? = nil,
         durationMinutes: Int? = nil,
         deadline: Date?? = nil,
-        availability: Reminder.Availability?? = nil
+        availability: Reminder.Availability?? = nil,
+        claudeArgs: [String]? = nil
     ) {
         self.title = title
         self.notes = notes
@@ -45,6 +48,7 @@ public struct ReminderChanges: Sendable, Equatable {
         self.durationMinutes = durationMinutes
         self.deadline = deadline
         self.availability = availability
+        self.claudeArgs = claudeArgs
     }
 }
 
@@ -90,6 +94,9 @@ public extension ReminderStore {
     internal static func applying(_ changes: ReminderChanges, to before: Reminder) throws -> Reminder {
         var after = before
         applyText(changes, to: &after)
+        if let claudeArgs = changes.claudeArgs {
+            after.claudeArgs = try storedClaudeArgs(claudeArgs)
+        }
         try applySchedule(changes, to: &after)
         if let trigger = changes.trigger {
             after.trigger = trigger?.rawValue
