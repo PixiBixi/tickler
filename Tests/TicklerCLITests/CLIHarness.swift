@@ -38,6 +38,7 @@ struct CLIHarness {
     var liveRunner: CommandRunning = StubRunner(responses: [:])
     var gitRoot: @Sendable (String) -> String? = { _ in nil }
     var folderExists: @Sendable (String) -> Bool = { _ in true }
+    var notifyChange: @Sendable () -> Void = {}
 
     func run(_ arguments: String...) -> CLIResult {
         run(arguments)
@@ -51,7 +52,7 @@ struct CLIHarness {
         let clock = clock
         var context = CLIContext(
             environment: environment, currentDirectory: "/work/current", calendar: Self.calendar, now: { clock },
-            readStdin: { input }, notifyChange: {}, makeDriver: { nil }, fetchAppleReminders: apple, stdout: out, stderr: err
+            readStdin: { input }, notifyChange: notifyChange, makeDriver: { nil }, fetchAppleReminders: apple, stdout: out, stderr: err
         )
         context.liveRunner = liveRunner
         context.gitRoot = gitRoot

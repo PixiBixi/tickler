@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import TicklerCLI
 import TicklerCore
@@ -17,6 +18,32 @@ struct ScheduleCLITests {
         #expect(result.code == 0)
         #expect(result.out.contains("\t2026-10-01 10:45"))
         #expect(!result.out.contains("Placed"))
+    }
+
+    /// Due dates of the open reminders at each posted change.
+    private func dueDatesAtEachPost(_ arguments: String...) throws -> [[Date]] {
+        var cli = try freshHarness(busy: [DateInterval(start: CLIHarness.now, end: CLIHarness.now.addingTimeInterval(45 * 60))])
+        let reader = try cli.store()
+        let seen = OSAllocatedUnfairLock(initialState: [[Date]]())
+        cli.notifyChange = {
+            let due = (try? reader.list(ReminderFilter(due: .all, status: .open)).map(\.dueAt)) ?? []
+            seen.withLock { $0.append(due) }
+        }
+        let result = cli.run(arguments)
+        #expect(result.code == 0, "\(result.err)")
+        return seen.withLock { $0 }
+    }
+
+    /// #105: the app replans on the posted change, so it must only ever see the reminder already placed.
+    @Test func addPostsOnceAfterPlacement() throws {
+        let placed = try #require(StrictDate.parse("2026-10-01 11:30", calendar: CLIHarness.calendar))
+        #expect(try dueDatesAtEachPost("add", "T") == [[placed]])
+    }
+
+    @Test func addSeriesPostsOnceAfterPlacement() throws {
+        let seen = try dueDatesAtEachPost("add", "T", "--at", "2026-10-01 10:45", "--every", "day")
+        #expect(seen.count == 1)
+        #expect(try seen.first?.contains(#require(StrictDate.parse("2026-10-01 11:30", calendar: CLIHarness.calendar))) == true)
     }
 
     @Test func addOutsideHoursSlides() {

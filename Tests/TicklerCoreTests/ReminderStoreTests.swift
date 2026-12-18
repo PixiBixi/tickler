@@ -221,6 +221,32 @@ struct ReminderStoreTests {
         #expect(counter.value == 2)
     }
 
+    /// #105: held writes post once at the end, even when the batch throws after writing; none when nothing was written.
+    @Test func batchingPostsOnceAfterTheBatch() throws {
+        let counter = Counter()
+        let store = try ReminderStore(
+            database: TicklerDatabase(path: Fixture.temporaryDatabasePath()),
+            calendar: Fixture.calendar,
+            now: { Fixture.now },
+            onChange: { counter.increment() }
+        )
+        try store.batchingChanges { held in
+            let added = try held.add(Fixture.draft("a", at: "2026-10-01 11:00"))
+            _ = try held.markDone(added.id)
+            #expect(counter.value == 0)
+        }
+        #expect(counter.value == 1)
+        #expect(throws: StoreError.self) {
+            try store.batchingChanges { held in
+                _ = try held.add(Fixture.draft("b", at: "2026-10-01 11:00"))
+                throw StoreError.invalid("after the write")
+            }
+        }
+        #expect(counter.value == 2)
+        store.batchingChanges { _ in }
+        #expect(counter.value == 2)
+    }
+
     @Test func twoWritersOnTheSameFileBothLand() async throws {
         let path = Fixture.temporaryDatabasePath()
         let app = try Fixture.store(path: path)
