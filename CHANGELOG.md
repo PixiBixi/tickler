@@ -4,6 +4,16 @@ All notable changes to Tickler, generated from the commits by [cocogitto](https:
 
 - - -
 
+## [v0.23.0](https://github.com/PixiBixi/tickler/compare/v0.22.0..v0.23.0) - 2026-12-19
+#### Features
+- (**site**) French demo video on the French page - ([905f193](https://github.com/PixiBixi/tickler/commit/905f193b03509f766923f4be23ea4629da504ede)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**site**) new demo video, poster and crops - ([c7e639a](https://github.com/PixiBixi/tickler/commit/c7e639acc2fbe1165bd5b629d5f3ee05f8299d05)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**site**) graphite palette of the new app design - ([9e32157](https://github.com/PixiBixi/tickler/commit/9e32157e73996ab8e77b8ace2b60d79cc58f1b69)) - [@PixiBixi](https://github.com/PixiBixi)
+#### Bug Fixes
+- (**site**) intro title card as the demo poster - ([3bf6b88](https://github.com/PixiBixi/tickler/commit/3bf6b881a984615de6ccec191d3ecbc6cba9ff25)) - [@PixiBixi](https://github.com/PixiBixi)
+
+- - -
+
 ## [v0.22.0](https://github.com/PixiBixi/tickler/compare/v0.21.0..v0.22.0) - 2026-12-18
 #### Features
 - (**app**) closer to the mockup - ([64c777f](https://github.com/PixiBixi/tickler/commit/64c777ffae7381deec6bb951a044bc78e987ac3b)) - [@PixiBixi](https://github.com/PixiBixi)
