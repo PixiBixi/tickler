@@ -4,6 +4,12 @@ All notable changes to Tickler, generated from the commits by [cocogitto](https:
 
 - - -
 
+## [v0.23.1](https://github.com/PixiBixi/tickler/compare/v0.23.0..v0.23.1) - 2026-12-19
+#### Bug Fixes
+- (**live**) count only approvals the MR rules accept - ([c9207c5](https://github.com/PixiBixi/tickler/commit/c9207c5740878c48f6f57ddc4945c10ceb7410ae)) - [@PixiBixi](https://github.com/PixiBixi)
+
+- - -
+
 ## [v0.23.0](https://github.com/PixiBixi/tickler/compare/v0.22.0..v0.23.0) - 2026-12-19
 #### Features
 - (**site**) French demo video on the French page - ([905f193](https://github.com/PixiBixi/tickler/commit/905f193b03509f766923f4be23ea4629da504ede)) - [@PixiBixi](https://github.com/PixiBixi)
