@@ -30,8 +30,8 @@ const full = await Promise.all(
 );
 const crops = [cropNew, cropLive, cropResume];
 // Start of each sequence of the demo video, in seconds, in the order of t.chapters.
-const chapterAt = [5, 9, 19, 26, 30, 36];
-const mmss = (s: number) => `0:${String(s).padStart(2, "0")}`;
+const chapterAt = [6, 16, 24, 31, 43, 51, 73, 79, 92];
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 // Satellites of the hub: product names, never translated. ring 1 = inner, 2 = outer; angle in degrees, 0 = top.
 const hub = [
@@ -221,7 +221,7 @@ working-hours 09:30-19:30`;
     <div class="label">{t.demoLabel}</div>
     <h2>{t.demoTitle}</h2>
     <div class="player reveal">
-      <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>tickler-demo.mp4 · 0:46</span></div>
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>tickler-demo.mp4 · 1:43</span></div>
       <div class="video" data-video="/media/tickler-demo.mp4" data-label={t.videoLabel}>
         <Image src={demoPoster} alt="" widths={[640, 1280]} sizes="(max-width: 1240px) 100vw, 1240px" format="webp" />
         <button type="button" aria-label={t.playLabel}><span class="disc"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></span></button>
