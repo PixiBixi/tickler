@@ -81,7 +81,7 @@ struct StatusCommand: TicklerSubcommand {
         if let mr = entry.mergeRequest {
             var parts = [mr.draft ? "draft" : mr.state]
             parts.append("pipeline \(mr.pipeline?.rawValue ?? "none")")
-            parts.append("approvals \(mr.approvalsGiven)/\(mr.approvalsRequired)")
+            parts.append("approvals \(mr.approvalsCounted)/\(mr.approvalsRequired)")
             if mr.hasConflicts {
                 parts.append("conflicts")
             }
