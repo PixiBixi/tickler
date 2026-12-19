@@ -12,17 +12,25 @@
             let model = AppModel.shared
             model.preferences.bannerHintDismissed = true
             seedLiveStatus()
+            // TICKLER_DEMO=still: the window and the canned statuses only, for screenshots driven from outside.
+            guard ProcessInfo.processInfo.environment["TICKLER_DEMO"] != "still" else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { placeWindow() }
+                return
+            }
             let steps: [(Double, () -> Void)] = [
                 (0.5, { placeWindow() }),
                 (1.0, { model.filter = .today; model.selection = nil }),
-                (3.0, { select("Merge the scaler rollout") }),
-                (8.0, { select("Check Tempo ingestion") }),
-                (11.0, { model.showQuickAdd = true }),
-                (12.0, { type(title: "Chase Alice on the review of !87", when: "tomorrow 10am") }),
-                (17.5, { finishQuickAdd() }),
-                (19.0, { notify("Check Tempo ingestion") }),
-                (24.0, { reschedule("Merge the scaler rollout") }),
-                (29.0, { NSApp.terminate(nil) }),
+                (4.0, { select("Merge the scaler rollout") }),
+                (11.0, { model.filter = .week; select("Deploy the scaler") }),
+                (14.5, { select("Write the Q1 capacity plan") }),
+                (18.0, { select("Check the release notes") }),
+                (21.5, { model.selection = nil }),
+                (25.0, { model.filter = .today; model.showQuickAdd = true }),
+                (26.0, { type(title: "Chase Alice on the ingress review", when: "monday 10am") }),
+                (32.0, { finishQuickAdd() }),
+                (34.0, { notify("Merge the scaler rollout") }),
+                (40.0, { reschedule("Check Tempo ingestion") }),
+                (45.0, { NSApp.terminate(nil) }),
             ]
             for (delay, step) in steps {
                 DispatchQueue.main.asyncAfter(deadline: .now() + delay) { step() }
@@ -31,7 +39,8 @@
 
         private static func placeWindow() {
             guard let screen = NSScreen.main else { return }
-            let frame = NSRect(x: screen.frame.maxX - 1440, y: screen.frame.maxY - 900 - 25, width: 1440, height: 900)
+            // 180, 80 from the top left: the recorder crops the screen there, so do not move it.
+            let frame = NSRect(x: screen.frame.minX + 180, y: screen.frame.maxY - 80 - 900, width: 1440, height: 900)
             NSApp.windows.first { $0.isVisible && $0.frame.width > 800 }?.setFrame(frame, display: true, animate: false)
             NSApp.activate(ignoringOtherApps: true)
         }
@@ -105,6 +114,15 @@
                 #"atusCategory":{"key":"indeterminate"}},"assignee":{"displayName":"You"}}}"#
             if let mr = try? LiveStatusParser.mergeRequest(mr: Data(mergeRequest.utf8), approvals: Data(approvals.utf8)) {
                 store.setDemoStatus(.mergeRequest(mr), for: "https://gitlab.com/acme/platform/scaler/-/merge_requests/214")
+            }
+            let pullRequest = """
+            {"number":87,"title":"feat(chart): configurable ingress class","state":"OPEN","isDraft":false,
+            "reviewDecision":"REVIEW_REQUIRED","url":"https://github.com/acme/ingress/pull/87",
+            "statusCheckRollup":[{"status":"COMPLETED","conclusion":"SUCCESS"},
+            {"status":"COMPLETED","conclusion":"SUCCESS"},{"status":"IN_PROGRESS"}]}
+            """
+            if let pr = try? LiveStatusParser.pullRequest(Data(pullRequest.utf8)) {
+                store.setDemoStatus(.pullRequest(pr), for: "https://github.com/acme/ingress/pull/87")
             }
             if let issue = try? LiveStatusParser.ticket(Data(ticket.utf8)) {
                 store.setDemoStatus(.ticket(issue), for: "https://acme.atlassian.net/browse/OPS-1042")
