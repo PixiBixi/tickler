@@ -35,8 +35,8 @@ export const strings = {
       {
         title: "Claude writes it",
         text: "The skill tells Claude when a reminder is worth it, and saves the session, the links and the prompt to resume with. It offers follow-ups on its own.",
-        caption: '"tomorrow 10am" is a date',
-        alt: "New reminder sheet: 'tomorrow 10am' read as Tomorrow 10:00 AM",
+        caption: '"monday 10am" is a date',
+        alt: "New reminder sheet: 'monday 10am' read as Mon, Dec 21 10:00 AM",
         zoom: "Enlarge: new reminder sheet",
       },
       {
@@ -49,7 +49,7 @@ export const strings = {
       {
         title: "One click, back in",
         text: "Resume focuses the Claude tab in WezTerm, Ghostty or iTerm2, or reopens it with <code>claude --resume</code>, and sends your prompt. A Claude desktop app session opens in the app; a <code>--fresh</code> reminder starts a new session from a handoff file.",
-        caption: 'Resume and say "compare tempo writes…"',
+        caption: 'Reopen, then say "open the release notes page…"',
         alt: "Resume button that sends a prompt to Claude",
         zoom: "Enlarge: resume with a prompt",
       },
@@ -107,12 +107,12 @@ export const strings = {
     ],
     moreTitle: "And the small things",
     demoLabel: "# demo",
-    demoTitle: "A tour in under a minute",
+    demoTitle: "The whole tour in under two minutes",
     play: "Play",
     playLabel: "Play the Tickler demo video",
     videoLabel: "Tickler demo video",
     chaptersLabel: "Chapters",
-    chapters: ["Today", "Live status", "Session resume", "New reminder", "Detected links", "Reschedule"],
+    chapters: ["Claude Code", "Today", "Event triggers", "Live status", "Session resume", "Calendar", "New reminder", "Notifications", "Status line"],
     installLabel: "# install",
     tagline: "Close the tab, not the task.",
     installNote:
@@ -152,8 +152,8 @@ export const strings = {
       {
         title: "Claude l'écrit",
         text: "Le skill indique à Claude quand un rappel vaut le coup, et enregistre la session, les liens et le prompt de reprise. Il propose aussi les relances de lui-même.",
-        caption: "« tomorrow 10am » est une date",
-        alt: "Fiche de nouveau rappel : « tomorrow 10am » lu comme demain 10:00",
+        caption: "« monday 10am » est une date",
+        alt: "Fiche de nouveau rappel : « monday 10am » lu comme lundi 21 déc. 10:00",
         zoom: "Agrandir : fiche de nouveau rappel",
       },
       {
@@ -166,7 +166,7 @@ export const strings = {
       {
         title: "Un clic, et vous y êtes",
         text: "Resume ramène l'onglet Claude dans WezTerm, Ghostty ou iTerm2, ou le rouvre avec <code>claude --resume</code>, et envoie votre prompt. Une session de l'app Claude desktop s'ouvre dans l'app ; un rappel <code>--fresh</code> démarre une nouvelle session depuis un fichier de passation.",
-        caption: "Resume, avec le prompt « compare tempo writes… »",
+        caption: "Reopen, avec le prompt « open the release notes page… »",
         alt: "Bouton Resume qui envoie un prompt à Claude",
         zoom: "Agrandir : reprise avec un prompt",
       },
@@ -224,12 +224,12 @@ export const strings = {
     ],
     moreTitle: "Et les petites choses",
     demoLabel: "# démo",
-    demoTitle: "Le tour en moins d'une minute",
+    demoTitle: "Le tour complet en moins de deux minutes",
     play: "Lecture",
     playLabel: "Lire la vidéo de démo de Tickler",
     videoLabel: "Vidéo de démo de Tickler",
     chaptersLabel: "Chapitres",
-    chapters: ["Aujourd'hui", "Statut live", "Reprise de session", "Nouveau rappel", "Liens détectés", "Replanifier"],
+    chapters: ["Claude Code", "Aujourd'hui", "Déclencheurs", "Statut live", "Reprise de session", "Calendrier", "Nouveau rappel", "Notifications", "Barre de statut"],
     installLabel: "# installer",
     tagline: "Fermez l'onglet, pas la tâche.",
     installNote:
