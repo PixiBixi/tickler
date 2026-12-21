@@ -16,6 +16,7 @@ final class UpdateController {
 
     private let defaults = UserDefaults.standard
     private var timer: Timer?
+    private var process: Process?
 
     private var environment: [String: String] {
         ProcessInfo.processInfo.environment
@@ -61,7 +62,10 @@ final class UpdateController {
         {
             defaults.set(version, forKey: "notifiedUpdateVersion")
         }
-        if AppModel.shared.preferences.installUpdatesAutomatically, channel == .homebrew {
+        let lastResult = UpdateFiles.readResult(environment: environment)
+        if AppModel.shared.preferences.installUpdatesAutomatically, channel == .homebrew,
+           UpdateSchedule.shouldAutoInstall(available: check.latest, lastResult: lastResult, now: Date())
+        {
             install()
         }
     }
@@ -83,12 +87,19 @@ final class UpdateController {
             process.standardError = log
             process.standardInput = FileHandle.nullDevice
             process.terminationHandler = { _ in
-                Task { @MainActor in AppModel.shared.updates.installing = false }
+                Task { @MainActor in
+                    AppModel.shared.updates.installing = false
+                    AppModel.shared.updates.process = nil
+                    // Still here: the upgrade failed before it quit the app, so no restart will show the result.
+                    await AppModel.shared.updates.showLastResult()
+                }
             }
             installing = true
+            self.process = process
             try process.run()
         } catch {
             installing = false
+            process = nil
             AppModel.shared.showError(String(localized: "Could not start the update."))
         }
     }

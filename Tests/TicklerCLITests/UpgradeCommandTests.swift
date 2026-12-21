@@ -68,6 +68,7 @@ struct UpgradeCommandTests {
     @Test func upgradeFailureNamesTheStep() {
         let result = harness(latest: Self.newer, runner: RecordingRunner(failingOn: "upgrade --cask")).run("upgrade")
         #expect(result.code == 1)
+        #expect(result.err.contains("upgrade: /opt/homebrew/bin/brew: boom\n"))
         #expect(result.err.contains("upgrade failed at upgrade"))
     }
 
@@ -77,6 +78,27 @@ struct UpgradeCommandTests {
         #expect(result.code == 0)
         #expect(result.out == "tickler \(Self.current) is up to date\n")
         #expect(runner.lines == ["/usr/bin/open -a Tickler"])
+    }
+
+    @Test func runningAppIsReopenedWithoutRelaunch() {
+        let runner = RecordingRunner(appRunning: true)
+        #expect(harness(latest: Self.newer, runner: runner).run("upgrade").code == 0)
+        #expect(runner.lines.contains("/bin/kill -TERM 42"))
+        #expect(runner.lines.filter { $0 == Self.open }.count == 1)
+    }
+
+    @Test func closedAppStaysClosedWithoutRelaunch() {
+        let runner = RecordingRunner()
+        #expect(harness(latest: Self.newer, runner: runner).run("upgrade").code == 0)
+        #expect(!runner.lines.contains { $0.hasPrefix("/usr/bin/open") })
+    }
+
+    @Test func installedAppIsOpenedByPath() {
+        let runner = RecordingRunner()
+        var harness = harness(latest: Self.newer, runner: runner)
+        harness.fileExists = { $0 == "/opt/homebrew/Caskroom/tickler" || $0 == "/Applications/Tickler.app" }
+        #expect(harness.run("upgrade", "--relaunch").code == 0)
+        #expect(runner.lines.filter { $0 == "/usr/bin/open /Applications/Tickler.app" }.count == 1)
     }
 
     @Test func checkFailure() {

@@ -111,9 +111,11 @@ final class RecordingRunner: CommandRunning, @unchecked Sendable {
     private let lock = NSLock()
     private var recorded: [String] = []
     private let failingOn: String?
+    private let appRunning: Bool
 
-    init(failingOn: String? = nil) {
+    init(failingOn: String? = nil, appRunning: Bool = false) {
         self.failingOn = failingOn
+        self.appRunning = appRunning
     }
 
     var lines: [String] {
@@ -121,6 +123,11 @@ final class RecordingRunner: CommandRunning, @unchecked Sendable {
     }
 
     func run(_ tool: String, _ arguments: [String]) async throws -> Data {
+        // pgrep only answers "is the app running"; it is not recorded so tests list the actions.
+        if tool == "/usr/bin/pgrep" {
+            if appRunning, !lines.contains(where: { $0.hasPrefix("/bin/kill") }) { return Data("42\n".utf8) }
+            throw LiveError.failed(tool: tool, message: "no process")
+        }
         let line = ([tool] + arguments).joined(separator: " ")
         lock.withLock { recorded.append(line) }
         if let failingOn, line.contains(failingOn) {

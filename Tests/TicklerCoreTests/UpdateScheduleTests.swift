@@ -23,6 +23,54 @@ struct UpdateScheduleTests {
     }
 }
 
+struct AutoInstallDecisionTests {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+    private let available = ReleaseVersion("99.0.0")!
+
+    private func result(ok: Bool, target: String?, age: TimeInterval) -> UpgradeResult {
+        UpgradeResult(
+            from: .current, to: ok ? available : nil, ok: ok, step: ok ? nil : "upgrade",
+            finishedAt: now.addingTimeInterval(-age), target: target.flatMap(ReleaseVersion.init)
+        )
+    }
+
+    @Test func noResultInstalls() {
+        #expect(UpdateSchedule.shouldAutoInstall(available: available, lastResult: nil, now: now))
+    }
+
+    @Test func okResultInstalls() {
+        #expect(UpdateSchedule.shouldAutoInstall(available: available, lastResult: result(ok: true, target: "99.0.0", age: 60), now: now))
+    }
+
+    @Test func recentFailureOnSameTargetSkips() {
+        #expect(!UpdateSchedule.shouldAutoInstall(
+            available: available,
+            lastResult: result(ok: false, target: "99.0.0", age: 3600),
+            now: now
+        ))
+    }
+
+    @Test func recentFailureOnOtherTargetInstalls() {
+        #expect(UpdateSchedule.shouldAutoInstall(
+            available: available,
+            lastResult: result(ok: false, target: "98.0.0", age: 3600),
+            now: now
+        ))
+    }
+
+    @Test func failureWithoutTargetInstalls() {
+        #expect(UpdateSchedule.shouldAutoInstall(available: available, lastResult: result(ok: false, target: nil, age: 3600), now: now))
+    }
+
+    @Test func oldFailureInstalls() {
+        #expect(UpdateSchedule.shouldAutoInstall(
+            available: available,
+            lastResult: result(ok: false, target: "99.0.0", age: 25 * 3600),
+            now: now
+        ))
+    }
+}
+
 struct InstallChannelBundleTests {
     private let caskroom: (String) -> Bool = { $0 == "/opt/homebrew/Caskroom/tickler" }
 

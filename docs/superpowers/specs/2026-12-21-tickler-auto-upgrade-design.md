@@ -25,7 +25,7 @@ Anti-goals: an app newer than the CLI (or the reverse) on the same SQLite file; 
 
 | | Approach | Trade-off |
 |---|---|---|
-| **A** | **Detect in Tickler, install through `brew upgrade --cask`** | **Chosen.** App and CLI move together, Homebrew stays the source of truth, the cask and `release.yml` do not change. Needs the upgrade to run detached, since the cask quits the app during the upgrade |
+| **A** | **Detect in Tickler, install through `brew upgrade --cask`** | **Chosen.** App and CLI move together, Homebrew stays the source of truth, the cask and `release.yml` do not change. Needs the upgrade to run detached, since the app quits during the upgrade |
 | B | Sparkle self-update, cask marked `auto_updates true` | The CLI lives in `Caskroom/tickler/<version>/tickler`: Sparkle would update the app only, leaving the CLI behind on the same database, and brew's recorded version would go stale. Fixing that means a second update channel for the CLI |
 | C | Notify only | Smallest, but keeps the manual `brew upgrade` plus `tickler skill install` the user forgets |
 
@@ -53,14 +53,15 @@ The last result is cached in `~/Library/Application Support/Tickler/update-check
 | (none) | Checks, then upgrades if a newer version exists |
 | `--check` | Checks only. Exit 0 up to date, 10 update available |
 | `--json` | With `--check`: `{"current","latest","channel","updateAvailable","releaseURL"}` |
-| `--relaunch` | After a successful upgrade, `open -a Tickler` (also on failure, so the app quit by brew comes back) |
+| `--relaunch` | After a successful upgrade, `open -a Tickler` (also on failure, so the app comes back) |
 
 Upgrade steps, Homebrew channel, each through `ProcessOutcome.run` with a 10 minute timeout (brew is slow, the 60 s default would cut it):
 
 1. `brew update --quiet`: brew's own auto-update is throttled to once a day and may not have seen the new cask.
-2. `brew upgrade --cask tickler`.
-3. If `~/.claude/skills/tickler` exists (symlink followed; the place `tickler skill install` writes): `<brew prefix>/bin/tickler skill install` (the new binary, not the running one, which still embeds the old skill).
-4. Write `~/Library/Application Support/Tickler/upgrade-result.json` (`from`, `to`, `ok`, `step` that failed, `finishedAt`).
+2. Quit a running Tickler.app: SIGTERM (a normal quit, #90), then wait up to 30 s. Past that the upgrade stops at step `quit`. The app is found with `pgrep -a`: without it pgrep hides its ancestors, so the app that started the upgrade.
+3. `brew upgrade --cask tickler`.
+4. If `~/.claude/skills/tickler` exists (symlink followed; the place `tickler skill install` writes): `<brew prefix>/bin/tickler skill install` (the new binary, not the running one, which still embeds the old skill).
+5. Write `~/Library/Application Support/Tickler/upgrade-result.json` (`from`, `to`, `ok`, `step` that failed, `finishedAt`).
 
 `brew` is found at `/opt/homebrew/bin/brew` or `/usr/local/bin/brew`, not through `PATH` (the app's detached run has no shell `PATH`). Manual channel: prints the release URL, exits 1 ("not installed with Homebrew"). The app never runs `tickler upgrade` on the manual channel.
 
@@ -70,7 +71,7 @@ Concurrency: `tickler upgrade` takes an exclusive `flock` on `~/Library/Applicat
 
 Facts the design rests on (checked on 0.23.1):
 
-- The cask (`PixiBixi/homebrew-tap`, `Casks/tickler.rb`) has `app "Tickler.app"`, `binary "tickler"`, `uninstall quit: "io.github.pixibixi.tickler"` and no `auto_updates`: brew asks the app to quit through Apple Events (a normal termination, the child survives), then replaces it.
+- The cask (`PixiBixi/homebrew-tap`, `Casks/tickler.rb`) has `app "Tickler.app"`, `binary "tickler"`, `uninstall quit: "io.github.pixibixi.tickler"` and no `auto_updates`: brew asks the app to quit through Apple Events, except when brew runs inside that app (`hosting_brew?` in `abstract_uninstall.rb`), and a terminal without the Automation grant cannot quit it either. An end-to-end run on 2026-12-21 left the old process running on the replaced bundle, so `tickler upgrade` quits the app itself. macOS App Management did not block the replacement.
 - `binary "tickler"` links `<brew prefix>/bin/tickler` to `Caskroom/tickler/<version>/tickler`. The running CLI is that old file; brew deletes it mid-run, which macOS allows (the mapped inode stays valid). Steps after the upgrade call `<brew prefix>/bin/tickler`, now the new binary.
 - The SessionStart hook in the Claude settings calls `/opt/homebrew/bin/tickler hook session-start`, a stable path: nothing to rewrite after an upgrade.
 - A `make dev` build carries the real version from `Version.swift` and sits in `~/Applications`, outside the Caskroom: manual channel, notification only, never a loop.
@@ -82,7 +83,7 @@ The plan starts with a manual check of the first fact: `brew upgrade --cask tick
 - **Check**: at start, every 24 h, and on wake if the last check is older than 24 h. Setting "Check for updates" (default on).
 - **Offer**: a menu bar menu item "Update to x.y.z", and one notification per new version (remembered in UserDefaults), whose action starts the upgrade. Manual channel: same item and notification, opening the release page.
 - **Auto install**: setting "Install updates automatically" (default off, disabled when the channel is manual). When on, a detected update starts the upgrade without asking.
-- **Running the upgrade**: brew's `uninstall quit:` quits the app mid-upgrade, so the app never waits on it. It starts `<brew prefix>/bin/tickler upgrade --relaunch` as a child `Process` whose stdout and stderr are a file handle on `~/Library/Logs/Tickler/upgrade.log` (no pipe: a pipe whose reader died would kill brew with SIGPIPE), with `HOMEBREW_NO_ENV_HINTS=1`, and does not wait. The child outlives the app, which brew quits normally.
+- **Running the upgrade**: `tickler upgrade` quits the app mid-upgrade, so the app never waits on it. It starts `<brew prefix>/bin/tickler upgrade --relaunch` as a child `Process` whose stdout and stderr are a file handle on `~/Library/Logs/Tickler/upgrade.log` (no pipe: a pipe whose reader died would kill brew with SIGPIPE), with `HOMEBREW_NO_ENV_HINTS=1`, and does not wait. The child outlives the app.
 - **Result**: at start, if `upgrade-result.json` is newer than the last one shown, the app shows it once: a notification "Updated to x.y.z", or on failure one naming the failed step with an action opening the log.
 
 Strings in English with French translations in `Localizable.xcstrings`.

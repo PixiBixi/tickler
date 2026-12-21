@@ -35,7 +35,8 @@ struct UpgradeCommand: TicklerSubcommand {
 
     private func reopenApp(_ context: CLIContext, if needed: Bool) {
         guard needed else { return }
-        _ = waitFor { await Result { try await context.upgradeRunner.run("/usr/bin/open", ["-a", "Tickler"]) } }
+        let arguments = Upgrader.openArguments(applicationExists: context.fileExists)
+        _ = waitFor { await Result { try await context.upgradeRunner.run("/usr/bin/open", arguments) } }
     }
 
     private func perform(_ context: CLIContext, needsRelaunch: inout Bool) throws {
@@ -90,7 +91,9 @@ struct UpgradeCommand: TicklerSubcommand {
             skillInstalled: context.fileExists(skill.resolvingSymlinksInPath().path),
             relaunch: relaunch,
             environment: environment,
-            now: context.now
+            now: context.now,
+            applicationExists: context.fileExists,
+            log: { [stderr = context.stderr] in stderr.line($0) }
         )
         let outcome = waitFor { await Result { try await upgrader.run(target: target) } }
         let result: UpgradeResult

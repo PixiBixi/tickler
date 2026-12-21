@@ -21,13 +21,16 @@ public struct UpgradeResult: Codable, Equatable, Sendable {
     /// The failed step: "update", "upgrade" or "skill".
     public var step: String?
     public var finishedAt: Date
+    /// The version the run aimed at, also on failure. Absent in files written by older versions.
+    public var target: ReleaseVersion?
 
-    public init(from: ReleaseVersion, to: ReleaseVersion?, ok: Bool, step: String?, finishedAt: Date) {
+    public init(from: ReleaseVersion, to: ReleaseVersion?, ok: Bool, step: String?, finishedAt: Date, target: ReleaseVersion? = nil) {
         self.from = from
         self.to = to
         self.ok = ok
         self.step = step
         self.finishedAt = finishedAt
+        self.target = target
     }
 }
 
