@@ -36,6 +36,18 @@ struct HookCommandTests {
         #expect(try result.jsonObject()["systemMessage"] as? String == "Tickler: 1 today in platform")
     }
 
+    @Test func hookReadsCachedCheck() throws {
+        let cli = cli(stdin: #"{"cwd": "/work/platform"}"#)
+        let current = ReleaseVersion.current
+        let latest = try #require(ReleaseVersion("\(current.major).\(current.minor + 1).0"))
+        let check = UpdateCheck(checkedAt: Date(), latest: latest, channel: .manual)
+        var environment = cli.environment
+        environment["TICKLER_DB"] = cli.database
+        try UpdateFiles.writeCheck(check, environment: environment)
+        let result = cli.run("hook", "session-start")
+        #expect(try context(result) == "Tickler \(latest) available: run tickler upgrade")
+    }
+
     @Test func nothingToSayPrintsNothing() {
         let result = cli(stdin: #"{"cwd": "/work/platform"}"#).run("hook", "session-start")
         #expect(result.code == 0)

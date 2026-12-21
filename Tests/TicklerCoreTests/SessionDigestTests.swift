@@ -78,6 +78,34 @@ struct SessionDigestTests {
         """)
     }
 
+    private func updateCheck(minor: Int) -> UpdateCheck {
+        let current = ReleaseVersion.current
+        let latest = ReleaseVersion("\(current.major).\(current.minor + minor).0") ?? current
+        return UpdateCheck(checkedAt: Fixture.now, latest: latest, channel: .manual)
+    }
+
+    private func digest(update: UpdateCheck?, reminders: [Reminder] = []) -> SessionDigest.Digest? {
+        SessionDigest.digest(
+            reminders: reminders, sessionFolder: "/work/platform", now: Fixture.now, calendar: Fixture.calendar,
+            gitRoot: roots, folderExists: { _ in true }, update: update
+        )
+    }
+
+    @Test func announcesUpdate() throws {
+        let check = updateCheck(minor: 1)
+        let line = "Tickler \(check.latest) available: run tickler upgrade"
+        let alone = try #require(digest(update: check))
+        #expect(alone.context == line)
+        #expect(alone.summary == line)
+        let both = try #require(digest(update: check, reminders: [reminder("late01", due: "2026-09-30 16:00")]))
+        #expect(both.context.hasSuffix("\n" + line))
+        #expect(both.summary.hasSuffix("; " + line))
+    }
+
+    @Test func noLineWhenCachedVersionIsCurrent() {
+        #expect(digest(update: updateCheck(minor: 0)) == nil)
+    }
+
     @Test func nothingToSayIsNil() {
         #expect(digest([]) == nil)
         #expect(digest([reminder("later1", due: "2026-10-03 09:00")]) == nil)

@@ -28,12 +28,17 @@ struct HookSessionStartCommand: TicklerSubcommand {
     func execute(_ context: CLIContext) throws {
         let input = (try? JSONSerialization.jsonObject(with: Data(context.readStdin().utf8))) as? [String: Any]
         let folder = (input?["cwd"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? context.currentDirectory
+        var environment = context.environment
+        if let db = options.db {
+            environment["TICKLER_DB"] = db
+        }
         guard let store = try? context.openStore(options),
               let reminders = try? store.list(ReminderFilter(due: .all)),
               let digest = SessionDigest.digest(
                   reminders: reminders, moves: moves(store, now: context.now(), calendar: context.calendar),
                   sessionFolder: folder, now: context.now(), calendar: context.calendar,
-                  gitRoot: GitRoot.budgeted(lookup: context.gitRoot), folderExists: context.folderExists
+                  gitRoot: GitRoot.budgeted(lookup: context.gitRoot), folderExists: context.folderExists,
+                  update: UpdateFiles.readCheck(environment: environment)
               )
         else { return }
         // additionalContext goes to Claude only; systemMessage is the line the owner sees in the terminal.

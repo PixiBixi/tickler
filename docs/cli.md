@@ -24,7 +24,7 @@
 | `tickler completion zsh` | Prints the shell completion script (also `bash`, `fish`): subcommands, options, and reminder ids with their title |
 | `tickler skill install` / `status` | Installs the Claude Code skill of this version in `~/.claude/skills/tickler` (`$CLAUDE_CONFIG_DIR` honored); an edited skill is only replaced with `--force` |
 | `tickler hook install` / `status` / `uninstall` | Adds, checks or removes the SessionStart hook in `~/.claude/settings.json` (`$CLAUDE_CONFIG_DIR` honored); only Tickler's own entry is touched |
-| `tickler hook session-start` | Run by Claude Code, not by hand: reads the hook JSON on stdin, prints the digest of the session's repository (for Claude) and a summary line (for the terminal), or nothing; always exits 0 |
+| `tickler hook session-start` | Run by Claude Code, not by hand: reads the hook JSON on stdin, prints the digest of the session's repository (for Claude) and a summary line (for the terminal), or nothing; always exits 0. Adds `Tickler x.y.z available: run tickler upgrade` when the cached update check (written by `tickler upgrade` and the app) finds a newer version; no network call |
 | `tickler statusline` | A Claude Code status line segment ([setup](#statusline)): reads the status line JSON on stdin (or `--cwd <dir>`), prints `⏰ 2 (1 overdue)` for the repository's reminders due today or overdue, or nothing; read-only, always exits 0 |
 | `tickler upgrade` | Checks for a newer release and, for a Homebrew install, upgrades the cask and the skill ([details](#upgrade)) |
 | `tickler version` | Prints the version (also `--version`) |
