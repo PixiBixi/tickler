@@ -191,10 +191,7 @@ final class AppModel {
             changed = assignIfChanged(\.links, newLinks) || changed
             changed = assignIfChanged(\.lastRuns, newLastRuns) || changed
             changed = assignIfChanged(\.finishedRuns, newFinished) || changed
-            var newSeries: [String: Series] = [:]
-            for id in Set((newOpen + newDone).compactMap(\.seriesId)) {
-                newSeries[id] = try store.series(id)
-            }
+            let newSeries = try store.series(for: Set((newOpen + newDone).compactMap(\.seriesId)))
             changed = assignIfChanged(\.series, newSeries) || changed
             // #112: the clock moves with the data or by the minute, as relative times show minutes.
             let newNow = Date()
