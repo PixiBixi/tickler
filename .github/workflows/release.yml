@@ -16,8 +16,9 @@ concurrency:
 env:
   # Same Xcode as the local builds: a different Swift version accepts or rejects different code.
   XCODE_VERSION: "26.4.1"
-  # renovate: datasource=github-releases depName=yonaskolb/XcodeGen
+  # renovate: datasource=github-release-attachments depName=yonaskolb/XcodeGen
   XCODEGEN_VERSION: 2.49.1
+  XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
   SIGN_IDENTITY: Tickler Release Signing
   TAP_REPOSITORY: PixiBixi/homebrew-tap
 
@@ -41,6 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL -o xcodegen.zip "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  xcodegen.zip" | shasum -a 256 -c -
           unzip -q xcodegen.zip -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
           rm xcodegen.zip
@@ -80,7 +82,7 @@ jobs:
         run: |
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
-          # The section scripts/bump.sh committed for this tag: no tool installed in the job that holds the signing key.
+          # The section scripts/bump.sh committed for this tag: no changelog tool in the job that holds the signing key.
           awk -v tag="$GITHUB_REF_NAME" '$0 ~ "^## \\[" tag "\\]" {found=1; next} found && /^- - -/ {exit} found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           [[ -s "$RUNNER_TEMP/notes.md" ]] || echo "Release $GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
           # Idempotent: a re-run after a later step failed replaces the asset instead of dying on the existing release.
