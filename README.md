@@ -105,6 +105,7 @@ At a terminal prompt: `/plugin install tickler --marketplace PixiBixi/tickler`. 
 | `tickler edit <id>` | Changes a reminder, or a whole series with `--series` |
 | `tickler resume <id>` | Focuses or reopens the reminder's Claude session |
 | `tickler status <id>` | Live state of the linked MRs, tickets and PRs |
+| `tickler upgrade` | Checks for a newer release and upgrades a Homebrew install (`--check` only checks) |
 
 Full reference (every flag, JSON shape, notes): [docs/cli.md](docs/cli.md).
 

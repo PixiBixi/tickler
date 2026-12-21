@@ -24,8 +24,9 @@
 | `tickler completion zsh` | Prints the shell completion script (also `bash`, `fish`): subcommands, options, and reminder ids with their title |
 | `tickler skill install` / `status` | Installs the Claude Code skill of this version in `~/.claude/skills/tickler` (`$CLAUDE_CONFIG_DIR` honored); an edited skill is only replaced with `--force` |
 | `tickler hook install` / `status` / `uninstall` | Adds, checks or removes the SessionStart hook in `~/.claude/settings.json` (`$CLAUDE_CONFIG_DIR` honored); only Tickler's own entry is touched |
-| `tickler hook session-start` | Run by Claude Code, not by hand: reads the hook JSON on stdin, prints the digest of the session's repository (for Claude) and a summary line (for the terminal), or nothing; always exits 0 |
+| `tickler hook session-start` | Run by Claude Code, not by hand: reads the hook JSON on stdin, prints the digest of the session's repository (for Claude) and a summary line (for the terminal), or nothing; always exits 0. Adds `Tickler x.y.z available: run tickler upgrade` when the cached update check (written by `tickler upgrade` and the app) finds a newer version; no network call |
 | `tickler statusline` | A Claude Code status line segment ([setup](#statusline)): reads the status line JSON on stdin (or `--cwd <dir>`), prints `⏰ 2 (1 overdue)` for the repository's reminders due today or overdue, or nothing; read-only, always exits 0 |
+| `tickler upgrade` | Checks for a newer release and, for a Homebrew install, upgrades the cask and the skill ([details](#upgrade)) |
 | `tickler version` | Prints the version (also `--version`) |
 | `tickler import-apple --list Claude` | One-shot import of the open reminders of an Apple Reminders list, which is left untouched |
 
@@ -48,6 +49,22 @@ printf '%s%s\n' "$model" "${seg:+ | $seg}"
 ```
 
 Without a script yet, `"statusLine": {"type": "command", "command": "tickler statusline"}` in `~/.claude/settings.json` shows only the segment.
+
+## upgrade
+
+`tickler upgrade [--check] [--json] [--relaunch]`
+
+Always reads the latest version first: the Homebrew tap's cask for a Homebrew install, the latest GitHub release otherwise, and caches it in `update-check.json`. A failed read prints `error: could not read the latest version` and exits 1.
+
+| Flag | Does |
+|---|---|
+| `--check` | Only checks. Prints `tickler 0.23.1 is up to date` or `tickler 0.24.0 is available (current 0.23.1): run tickler upgrade`; exits 0, or 10 when an update is available (nothing on stderr) |
+| `--json` | With `--check`: `{channel, current, latest, releaseURL, updateAvailable}`. Otherwise the result: `{from, to, ok, step, finishedAt, target}` |
+| `--relaunch` | Reopens Tickler.app when done, also when already up to date (the app passes it) |
+
+Without `--check`, a Homebrew install runs `brew update`, quits Tickler.app if it runs (30 s at most, then the step `quit` fails), `brew upgrade --cask tickler`, then `tickler skill install` if a skill is installed, and prints `upgraded to 0.24.0`; a failed step prints its reason, then `error: upgrade failed at <step>, see ~/Library/Logs/Tickler/upgrade.log` and exits 1; with `--json` it exits 1 and prints the result JSON on stdout and the reason on stderr. Another install prints `error: not installed with Homebrew, download <release page>` and exits 1. The command reopens the app it quit, also after a failed step; `--relaunch` opens it even if it was not running. Two upgrades never run at once: the second fails with `an upgrade is already running`.
+
+Exit codes: `0` ok or up to date, `1` error, `10` update available (`--check` only). `update-check.json`, `upgrade-result.json` and `upgrade.lock` sit next to the database (`TICKLER_DB` moves them); the app logs the run to `~/Library/Logs/Tickler/upgrade.log`.
 
 ## add
 

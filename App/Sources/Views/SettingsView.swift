@@ -113,6 +113,7 @@ private struct GeneralSettings: View {
                     }
                 }
             }
+            UpdateSettingsSection(preferences: preferences)
             Section {
                 LabeledContent {
                     Button("Open Assistant…") {
@@ -147,6 +148,40 @@ private struct GeneralSettings: View {
         ]
         try? process.run()
         NSApp.terminate(nil)
+    }
+}
+
+private struct UpdateSettingsSection: View {
+    @Environment(AppModel.self) private var model
+    @Bindable var preferences: Preferences
+
+    var body: some View {
+        let updates = model.updates
+        let homebrew = updates.channel == .homebrew
+        Section("Updates") {
+            Toggle("Check for updates", isOn: $preferences.checkForUpdates)
+            LabeledContent {
+                Toggle("Install updates automatically", isOn: $preferences.installUpdatesAutomatically)
+                    .labelsHidden()
+                    .disabled(!homebrew)
+            } label: {
+                Text("Install updates automatically")
+                if !homebrew {
+                    Text("Tickler was not installed with Homebrew")
+                }
+            }
+            LabeledContent {
+                Button("Check Now") { Task { await updates.checkNow() } }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .disabled(updates.checking)
+            } label: {
+                if let last = updates.lastChecked {
+                    Text("Last checked \(last.formatted(date: .abbreviated, time: .shortened))")
+                } else {
+                    Text("Never checked")
+                }
+            }
+        }
     }
 }
 

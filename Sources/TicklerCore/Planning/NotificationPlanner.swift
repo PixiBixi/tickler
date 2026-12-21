@@ -17,6 +17,8 @@ public enum NotificationCategory: String, CaseIterable, Sendable {
     public static let summaryIdentifier = "reminder.summary"
     /// "Claude added a reminder" banners: informational, never tied to a due time.
     public static let announcementPrefix = "tickler.new"
+    /// Update banners: an available version, an upgrade result. Never tied to a reminder.
+    public static let updatePrefix = "tickler.update"
 
     public var isAutoRun: Bool {
         self == .autoRunResult || self == .autoRunFailed
@@ -99,7 +101,8 @@ public enum NotificationPlanner {
     private static func slot(ofRequestId requestId: String) -> String? {
         guard !requestId.contains(runMarker), !requestId.contains(conflictMarker),
               !requestId.hasPrefix(NotificationCategory.summaryIdentifier),
-              !requestId.hasPrefix(NotificationCategory.announcementPrefix) else { return nil }
+              !requestId.hasPrefix(NotificationCategory.announcementPrefix),
+              !requestId.hasPrefix(NotificationCategory.updatePrefix) else { return nil }
         let parts = requestId.split(separator: "@", omittingEmptySubsequences: false)
         switch parts.count {
         case 3: return requestId
@@ -208,7 +211,7 @@ public enum NotificationPlanner {
                 return !isCurrentConflict($0, open: open)
             }
             return !$0.hasPrefix(NotificationCategory.summaryIdentifier) && !$0.hasPrefix(NotificationCategory.announcementPrefix)
-                && !isCurrent($0, in: current)
+                && !$0.hasPrefix(NotificationCategory.updatePrefix) && !isCurrent($0, in: current)
         }
     }
 

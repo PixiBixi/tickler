@@ -38,6 +38,7 @@ final class AppModel {
     let calendarSync = CalendarService()
     let liveStatus = LiveStatusStore()
     let triggerWatcher = TriggerWatcher()
+    let updates = UpdateController()
     let autoRunner = AutoRunner()
     let island = IslandController()
     private(set) var store: ReminderStore?
@@ -144,6 +145,7 @@ final class AppModel {
                 AppModel.shared.busyInvalidation.invalidate()
                 AppModel.shared.requestReconcile(catchUp: true)
                 AppModel.shared.triggerWatcher.check()
+                AppModel.shared.updates.wake()
             }
         }
         calendarSync.observeChanges { AppModel.shared.markBusyDirty() }
@@ -166,6 +168,7 @@ final class AppModel {
             requestReconcile(catchUp: true)
         }
         triggerWatcher.start()
+        updates.start()
         island.start()
     }
 
@@ -503,7 +506,9 @@ final class AppModel {
             withAnimation(.easeIn(duration: 0.2)) { self.toast = nil }
         }
     }
+}
 
+extension AppModel {
     /// Runs a store write, then reloads and reconciles. The closure returns the confirmation to show, if any.
     func perform(_ work: @escaping (ReminderStore) async throws -> String?) {
         guard let store else { return }
@@ -520,9 +525,7 @@ final class AppModel {
             }
         }
     }
-}
 
-extension AppModel {
     func report(_ result: Result<ResumeOutcome, any Error>, prompt: String?) {
         switch result {
         case .success(.focused(_, typedPrompt: true)):

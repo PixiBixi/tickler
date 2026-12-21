@@ -36,6 +36,7 @@ struct MenuBarContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
+            updateItem
             if let next = model.nextReminder {
                 NextCard(reminder: next)
                     .padding(.horizontal, 10)
@@ -84,6 +85,28 @@ struct MenuBarContent: View {
         .padding(.horizontal, 16)
         .padding(.top, 14)
         .padding(.bottom, 10)
+    }
+
+    @ViewBuilder
+    private var updateItem: some View {
+        if let update = model.updates.available {
+            let homebrew = model.updates.channel == .homebrew
+            Button { model.updates.install() } label: {
+                Label(
+                    model.updates.installing
+                        ? String(localized: "Updating...")
+                        : homebrew
+                        ? String(localized: "Update to \(update.latest.description)")
+                        : String(localized: "Download \(update.latest.description)"),
+                    systemImage: "arrow.down.circle"
+                )
+                .font(.system(size: 12, weight: .medium))
+            }
+            .buttonStyle(.borderless)
+            .disabled(model.updates.installing)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+        }
     }
 
     private var summary: String {

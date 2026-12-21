@@ -66,6 +66,15 @@ final class Preferences {
         didSet { defaults.set(announceNewReminders, forKey: "announceNewReminders") }
     }
 
+    var checkForUpdates: Bool {
+        didSet { defaults.set(checkForUpdates, forKey: "checkForUpdates") }
+    }
+
+    /// Homebrew installs only: the app starts `tickler upgrade --relaunch` when a new version is found.
+    var installUpdatesAutomatically: Bool {
+        didSet { defaults.set(installUpdatesAutomatically, forKey: "installUpdatesAutomatically") }
+    }
+
     /// The pill under the notch showing the next reminder.
     var islandEnabled: Bool {
         didSet {
@@ -133,6 +142,8 @@ final class Preferences {
         onboardingDone = defaults.bool(forKey: "onboardingDone")
         bannerHintDismissed = defaults.bool(forKey: "bannerHintDismissed")
         announceNewReminders = defaults.object(forKey: "announceNewReminders") as? Bool ?? true
+        checkForUpdates = defaults.object(forKey: "checkForUpdates") as? Bool ?? true
+        installUpdatesAutomatically = defaults.object(forKey: "installUpdatesAutomatically") as? Bool ?? false
         globalShortcut = defaults.object(forKey: "globalShortcut") as? Bool ?? true
         islandEnabled = defaults.object(forKey: "islandEnabled") as? Bool ?? false
         islandLeadMinutes = defaults.object(forKey: "islandLeadMinutes") as? Int ?? 5

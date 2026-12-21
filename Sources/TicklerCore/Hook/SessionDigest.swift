@@ -19,11 +19,12 @@ public enum SessionDigest {
         now: Date,
         calendar: Calendar,
         gitRoot: @escaping (String) -> String?,
-        folderExists: @escaping (String) -> Bool
+        folderExists: @escaping (String) -> Bool,
+        update: UpdateCheck? = nil
     ) -> String? {
         digest(
             reminders: reminders, moves: moves, sessionFolder: sessionFolder, now: now, calendar: calendar,
-            gitRoot: gitRoot, folderExists: folderExists
+            gitRoot: gitRoot, folderExists: folderExists, update: update
         )?.context
     }
 
@@ -31,6 +32,27 @@ public enum SessionDigest {
     public static func digest(
         reminders: [Reminder],
         moves: [ScheduleMove] = [],
+        sessionFolder: String,
+        now: Date,
+        calendar: Calendar,
+        gitRoot: @escaping (String) -> String?,
+        folderExists: @escaping (String) -> Bool,
+        update: UpdateCheck? = nil
+    ) -> Digest? {
+        let remindersDigest = remindersDigest(
+            reminders: reminders, moves: moves, sessionFolder: sessionFolder, now: now, calendar: calendar,
+            gitRoot: gitRoot, folderExists: folderExists
+        )
+        guard let update, update.updateAvailable else { return remindersDigest }
+        let line = "Tickler \(update.latest) available: run tickler upgrade"
+        guard let remindersDigest else { return Digest(context: line, summary: line) }
+        return Digest(context: remindersDigest.context + "\n" + line, summary: remindersDigest.summary + "; " + line)
+    }
+
+    // swiftlint:disable:next function_parameter_count
+    private static func remindersDigest(
+        reminders: [Reminder],
+        moves: [ScheduleMove],
         sessionFolder: String,
         now: Date,
         calendar: Calendar,
