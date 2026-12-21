@@ -15,7 +15,7 @@ struct AddCommand: TicklerSubcommand {
     var deadline: String?
     @Option(help: "Event that makes it due now: \(Trigger.usage).") var when: String?
     @Option(help: "Notes, or - to read them from stdin.") var notes: String?
-    @Option(name: .customLong("link"), help: "A URL to attach; repeatable.") var links: [String] = []
+    @Option(name: .customLong("link"), help: "An http or https URL to attach; repeatable.") var links: [String] = []
     @Option(help: "Claude session id. Defaults to $CLAUDE_CODE_SESSION_ID.") var session: String?
     @Option(help: "Session folder. Defaults to the current directory when a session id is known.") var cwd: String?
     @Option(help: "First message sent to Claude when the session is resumed.") var prompt: String?
@@ -58,6 +58,9 @@ struct AddCommand: TicklerSubcommand {
         }
         if fresh, ReminderStore.normalized(prompt) == nil {
             throw ValidationError("--fresh needs --prompt: it is the first message of the new session")
+        }
+        if let refused = links.first(where: { LinkExtractor.webURL($0) == nil }) {
+            throw ValidationError("--link expects an http or https URL, got \"\(refused)\"")
         }
         try ClaudeArgOption.validate(claudeArgs)
     }

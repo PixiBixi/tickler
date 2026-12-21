@@ -199,6 +199,18 @@ struct AutoRunStoreTests {
         #expect(finished[other.id] == nil)
     }
 
+    /// #111: older runs are not decoded; an unreadable one would make the call throw.
+    @Test func lastFinishedRunsReadsOnlyTheNewestRow() throws {
+        let store = try Fixture.store()
+        let created = try reminder(store)
+        let early = try #require(try store.startRun(created.id, at: Fixture.now))
+        try store.finishRun(early.id, success(), at: Fixture.now)
+        let late = try #require(try store.startRun(created.id, at: Fixture.now.addingTimeInterval(600)))
+        try store.finishRun(late.id, success(), at: Fixture.now.addingTimeInterval(600))
+        try store.database.pool.write { db in try db.execute(sql: "UPDATE run SET mode = 'broken' WHERE id = ?", arguments: [early.id]) }
+        #expect(try store.lastFinishedRuns(for: [created.id])[created.id]?.id == late.id)
+    }
+
     /// #111: same answer as keeping the first row of the full history, ties on startedAt broken by rowid.
     @Test func lastRunsMatchesTheFullHistory() throws {
         let store = try Fixture.store()

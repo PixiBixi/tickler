@@ -261,23 +261,24 @@ public final class ReminderStore: Sendable {
     }
 
     public func lastRuns(for ids: [String]) throws -> [String: AutoRun] {
-        // #111: the newest row per reminder is picked in SQL, so older outputs are never read.
+        try newestRuns(for: ids)
+    }
+
+    /// The newest run of each reminder that is not in progress.
+    public func lastFinishedRuns(for ids: [String]) throws -> [String: AutoRun] {
+        try newestRuns(for: ids, where: "r.state <> '\(AutoRun.State.running.rawValue)'")
+    }
+
+    /// #111: the newest row per reminder is picked in SQL, so older outputs are never read. `condition` is a fixed string.
+    private func newestRuns(for ids: [String], where condition: String = "1") throws -> [String: AutoRun] {
         let newest = """
-        rowid = (SELECT r.rowid FROM run r WHERE r.reminderId = run.reminderId ORDER BY r.startedAt DESC, r.rowid DESC LIMIT 1)
+        rowid = (SELECT r.rowid FROM run r WHERE r.reminderId = run.reminderId AND \(condition)
+        ORDER BY r.startedAt DESC, r.rowid DESC LIMIT 1)
         """
         let latest = try database.pool.read { db in
             try AutoRun.filter(ids.contains(Column("reminderId"))).filter(sql: newest).fetchAll(db)
         }
         return Dictionary(uniqueKeysWithValues: latest.map { ($0.reminderId, $0) })
-    }
-
-    /// The newest run of each reminder that is not in progress.
-    public func lastFinishedRuns(for ids: [String]) throws -> [String: AutoRun] {
-        let all = try database.pool.read { db in
-            try AutoRun.filter(ids.contains(Column("reminderId")) && Column("state") != AutoRun.State.running.rawValue)
-                .order(Column("startedAt").desc, Column("rowid").desc).fetchAll(db)
-        }
-        return Dictionary(all.map { ($0.reminderId, $0) }, uniquingKeysWith: { newest, _ in newest })
     }
 
     /// Opens a run for the reminder as it is now; nil when one is already running or the reminder is gone.

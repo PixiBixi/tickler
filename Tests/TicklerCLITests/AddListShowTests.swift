@@ -32,6 +32,15 @@ struct AddListShowTests {
         #expect(links.allSatisfy { $0["label"] != nil && $0["url"] != nil })
     }
 
+    @Test(arguments: ["gitlab.com/a/b", "file:///etc/passwd", "httpfoo://bar"])
+    func anInvalidLinkIsAUsageErrorNotDropped(_ link: String) {
+        let cli = CLIHarness()
+        let result = cli.run("add", "Plain", "--link", "https://a.io", "--link", link)
+        #expect(result.code == 2)
+        #expect(result.err.contains("--link expects an http or https URL, got \"\(link)\""))
+        #expect(!FileManager.default.fileExists(atPath: cli.database))
+    }
+
     @Test func jsonKeysAreSortedAndNullsAreWritten() throws {
         let cli = CLIHarness()
         let out = cli.run("add", "Plain", "--at", "2026-10-02 09:00", "--json").out

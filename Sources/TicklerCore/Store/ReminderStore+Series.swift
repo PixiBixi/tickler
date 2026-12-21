@@ -73,6 +73,11 @@ public extension ReminderStore {
         try database.pool.read { db in try Series.fetchOne(db, key: id) }
     }
 
+    func series(for ids: Set<String>) throws -> [String: Series] {
+        let found = try database.pool.read { db in try Series.filter(keys: ids).fetchAll(db) }
+        return Dictionary(uniqueKeysWithValues: found.map { ($0.id, $0) })
+    }
+
     /// The earliest open occurrence of the series.
     func nextOccurrence(of seriesId: String) throws -> Reminder? {
         try database.pool.read { db in

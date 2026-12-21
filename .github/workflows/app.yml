@@ -29,8 +29,9 @@ concurrency:
 env:
   # Same Xcode as the local builds: a different Swift version accepts or rejects different code.
   XCODE_VERSION: "26.4.1"
-  # renovate: datasource=github-releases depName=yonaskolb/XcodeGen
+  # renovate: datasource=github-release-attachments depName=yonaskolb/XcodeGen
   XCODEGEN_VERSION: 2.49.1
+  XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
 
 jobs:
   build:
@@ -50,6 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL -o xcodegen.zip "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  xcodegen.zip" | shasum -a 256 -c -
           unzip -q xcodegen.zip -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
           rm xcodegen.zip

@@ -277,7 +277,7 @@ private struct LiveCard: View {
     }
 
     private func openURL(_ string: String) {
-        if let url = URL(string: string), url.scheme?.hasPrefix("http") == true {
+        if let url = LinkExtractor.webURL(string) {
             NSWorkspace.shared.open(url)
         }
     }

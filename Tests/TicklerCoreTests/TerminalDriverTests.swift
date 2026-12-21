@@ -25,8 +25,43 @@ struct TerminalDriverTests {
         runner.reply = "w0t0p0:ABC"
         let pane = try AppleScriptTerminalDriver.iTerm(runner: runner).spawn(cwd: "/tmp/a b", command: ["claude", "--resume", "x"])
         #expect(pane == "w0t0p0:ABC")
-        #expect(runner.calls.first?.arguments == ["/tmp/a b", "cd '/tmp/a b' && claude --resume x"])
+        #expect(runner.calls.first?.arguments == ["/tmp/a b", typedLine(cwd: "/tmp/a b", command: ["claude", "--resume", "x"])])
         #expect(runner.calls.first?.source.contains("/tmp") == false)
+    }
+
+    static let hostilePrompts = [
+        "vérifie l'état", "l'etat ; touch PWNED ; echo l'autre", #"a\'b \\ \n \0047 100% %s"#, "$HOME `id` $(id) \"x\" !!",
+    ]
+
+    /// fish and nu keep single-quoted text as is, except that fish reads `\\` and `\'` inside it: neither may appear.
+    @Test(arguments: hostilePrompts)
+    func theTypedLineHasNoQuotingOnlyPOSIXShellsRead(_ prompt: String) {
+        let line = typedLine(cwd: "/tmp/it's", command: SessionResumer.freshCommand(prompt: prompt))
+        #expect(!line.contains(#"\\"#))
+        #expect(!line.contains(#"\'"#))
+        #expect(line.count { $0 == "'" } == 4)
+    }
+
+    /// The POSIX shells of macOS, plus fish and nu where they are installed.
+    static let shells = [
+        "/bin/sh", "/bin/bash", "/bin/zsh", "/opt/homebrew/bin/fish", "/opt/homebrew/bin/nu",
+    ].filter(FileManager.default.isExecutableFile)
+
+    @Test(arguments: hostilePrompts, shells)
+    func theTypedLineGivesTheCommandItsExactWords(_ prompt: String, shell: String) throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("tickler l'été \(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let nested = ["/bin/sh", "-c", "printf '%s' " + shellJoin([prompt])]
+        let output = try WezTermDriver.execute(
+            URL(fileURLWithPath: shell), ["-c", typedLine(cwd: folder.path, command: nested)], timeout: 10
+        )
+        #expect(output == prompt)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
+    }
+
+    @Test func theTabStaysInThePlainFolder() {
+        #expect(typedLine(cwd: "/tmp/a b", command: ["x"]).hasPrefix("cd '/tmp/a b'; /bin/zsh -c '"))
     }
 
     @Test func ghosttyFindsTerminalsByTTY() throws {

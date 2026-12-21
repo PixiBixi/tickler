@@ -14,10 +14,12 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # renovate: datasource=github-releases depName=realm/SwiftLint
+  # renovate: datasource=github-release-attachments depName=realm/SwiftLint
   SWIFTLINT_VERSION: 0.65.1
-  # renovate: datasource=github-releases depName=nicklockwood/SwiftFormat
+  SWIFTLINT_SHA256: caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d
+  # renovate: datasource=github-release-attachments depName=nicklockwood/SwiftFormat
   SWIFTFORMAT_VERSION: 0.64.8
+  SWIFTFORMAT_SHA256: 948ceac1e546861725c884027d67af936ceeea0e28ef52d269893e625559ce32
 
 jobs:
   swift:
@@ -41,6 +43,8 @@ jobs:
           base=https://github.com
           curl -fsSL -o swiftlint.zip "$base/realm/SwiftLint/releases/download/${SWIFTLINT_VERSION}/swiftlint_linux_amd64.zip"
           curl -fsSL -o swiftformat.zip "$base/nicklockwood/SwiftFormat/releases/download/${SWIFTFORMAT_VERSION}/swiftformat_linux.zip"
+          echo "${SWIFTLINT_SHA256}  swiftlint.zip" | sha256sum -c -
+          echo "${SWIFTFORMAT_SHA256}  swiftformat.zip" | sha256sum -c -
           unzip -q -o swiftlint.zip swiftlint-static -d swiftlint-dist
           unzip -q -o swiftformat.zip swiftformat_linux -d swiftformat-dist
           install -m 0755 swiftlint-dist/swiftlint-static "$HOME/.local/bin/swiftlint"

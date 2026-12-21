@@ -53,6 +53,17 @@ struct LinkExtractorTests {
         #expect(links.map(\.explicit) == [true, true])
     }
 
+    @Test(arguments: ["https://a.io/x", " HTTP://a.io "])
+    func typedWebURLsAreKept(_ raw: String) {
+        #expect(LinkExtractor.links(reminderId: "abc123", notes: "", explicit: [raw]).count == 1)
+    }
+
+    @Test(arguments: ["gitlab.com/a/b", "file:///etc/passwd", "httpfoo://bar", "https://", "https:a.io", ""])
+    func otherTypedLinksAreRefused(_ raw: String) {
+        #expect(LinkExtractor.webURL(raw) == nil)
+        #expect(LinkExtractor.links(reminderId: "abc123", notes: "", explicit: [raw]).isEmpty)
+    }
+
     @Test func anExplicitLinkTheOldNotesAlsoHadSurvivesANotesChange() {
         let mr = "https://gitlab.com/acme/app/-/merge_requests/412"
         let jira = "https://acme.atlassian.net/browse/OPS-9"

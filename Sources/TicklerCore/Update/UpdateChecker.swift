@@ -14,6 +14,8 @@ public struct URLSessionFetcher: HTTPFetching {
     public func get(_ url: URL) async throws -> Data {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 15
+        // The request timeout restarts with every byte received: this one bounds the whole download.
+        configuration.timeoutIntervalForResource = 60
         let session = URLSession(configuration: configuration)
         defer { session.finishTasksAndInvalidate() }
         var request = URLRequest(url: url)

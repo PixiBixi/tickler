@@ -78,7 +78,7 @@ Exit codes: `0` ok or up to date, `1` error, `10` update available (`--check` on
 | `--deadline` | `"YYYY-MM-DD[ HH:MM]"` | Latest start. Not with `--fixed`, not before the start |
 | `--when` | `merged`, `pipeline-green`, `pipeline-failed`, `approved`, `jira:done`, `jira:<status>` | Waits for that event on the links. Without `--at`, the deadline is 3 working days from the working start |
 | `--notes` | `<text>` or `-` | Notes; `-` reads stdin |
-| `--link` | `<url>` | Adds a link. Repeatable |
+| `--link` | `<url>` | Adds a link. Repeatable. Anything but an `http` or `https` URL is refused (exit 2) |
 | `--session` | `<uuid>` | Claude session to resume. Defaults to `CLAUDE_CODE_SESSION_ID` |
 | `--cwd` | `<dir>` | Folder of the session. Defaults to the current directory when a session is known (a relative or `~` path is stored absolute) |
 | `--prompt` | `<text>` | First message to Claude on resume |

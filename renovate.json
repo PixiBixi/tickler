@@ -42,10 +42,10 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Tools pinned as plain env vars in the workflows (SwiftLint, SwiftFormat, XcodeGen, actionlint), which no built-in manager sees",
+      "description": "Tools pinned by version and asset sha256 as plain env vars in the workflows (SwiftLint, SwiftFormat, XcodeGen, actionlint), which no built-in manager sees",
       "managerFilePatterns": ["/^\\.github/workflows/.+\\.yml$/"],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>[a-z-]+?) depName=(?<depName>.+?)\\s+[A-Z0-9_]+_VERSION: (?<currentValue>.+?)\\s"
+        "# renovate: datasource=(?<datasource>[a-z-]+?) depName=(?<depName>.+?)\\s+[A-Z0-9_]+_VERSION: (?<currentValue>.+?)\\s+[A-Z0-9_]+_SHA256: (?<currentDigest>[a-f0-9]{64})\\s"
       ],
       "versioningTemplate": "semver"
     }
