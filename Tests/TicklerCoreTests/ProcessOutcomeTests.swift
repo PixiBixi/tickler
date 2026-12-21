@@ -79,7 +79,7 @@ struct ProcessOutcomeTests {
         let error = await withCheckedContinuation { continuation in
             DispatchQueue.global().async {
                 do {
-                    try WezTermDriver.execute(URL(fileURLWithPath: "/bin/sleep"), ["5"], timeout: 0.5)
+                    _ = try WezTermDriver.execute(URL(fileURLWithPath: "/bin/sleep"), ["5"], timeout: 0.5)
                     continuation.resume(returning: ResumeError?.none)
                 } catch {
                     continuation.resume(returning: error as? ResumeError)
