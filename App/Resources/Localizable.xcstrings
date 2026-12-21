@@ -304,6 +304,26 @@
         }
       }
     },
+    "Check for updates": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher les mises à jour"
+          }
+        }
+      }
+    },
+    "Check Now": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifier maintenant"
+          }
+        }
+      }
+    },
     "Claude flags": {
       "localizations": {
         "fr": {
@@ -334,6 +354,16 @@
         }
       }
     },
+    "Could not start the update.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lancer la mise à jour."
+          }
+        }
+      }
+    },
     "day full": {
       "localizations": {
         "fr": {
@@ -360,6 +390,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durée par défaut"
+          }
+        }
+      }
+    },
+    "Download %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger %@"
           }
         }
       }
@@ -454,12 +494,32 @@
         }
       }
     },
+    "Install updates automatically": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installer les mises à jour automatiquement"
+          }
+        }
+      }
+    },
     "Keep a lunch break free": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Garder une pause déjeuner libre"
+          }
+        }
+      }
+    },
+    "Last checked %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernière vérification : %@"
           }
         }
       }
@@ -904,6 +964,16 @@
         }
       }
     },
+    "Never checked": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jamais vérifié"
+          }
+        }
+      }
+    },
     "No resume message": {
       "localizations": {
         "fr": {
@@ -930,6 +1000,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seuls les horaires de début et de fin sont lus."
+          }
+        }
+      }
+    },
+    "Open the log": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir le journal"
           }
         }
       }
@@ -1134,12 +1214,32 @@
         }
       }
     },
+    "Tickler %@ is available": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tickler %@ est disponible"
+          }
+        }
+      }
+    },
     "Tickler runs these command line tools with your own login to show the status of linked MRs, tickets and PRs.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Tickler lance ces outils en ligne de commande avec tes propres identifiants pour afficher le statut des MR, tickets et PR liés."
+          }
+        }
+      }
+    },
+    "Tickler was not installed with Homebrew": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tickler n'a pas été installé avec Homebrew"
           }
         }
       }
@@ -2343,6 +2443,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Calendrier indisponible"
+          }
+        }
+      }
+    },
+    "Update failed at %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec de la mise à jour à l'étape %@"
+          }
+        }
+      }
+    },
+    "Update to %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettre à jour vers %@"
+          }
+        }
+      }
+    },
+    "Updated to %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mis à jour vers %@"
+          }
+        }
+      }
+    },
+    "Updates": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mises à jour"
+          }
+        }
+      }
+    },
+    "Updating...": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mise à jour..."
           }
         }
       }

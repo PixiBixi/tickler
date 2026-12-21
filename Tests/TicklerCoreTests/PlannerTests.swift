@@ -306,6 +306,11 @@ struct AnnouncementTests {
     @Test func announcementsAreNeverStale() {
         #expect(NotificationPlanner.staleDelivered(deliveredIds: ["tickler.new@abc"], reminders: []).isEmpty)
     }
+
+    @Test func ignoresUpdateBanners() {
+        let ids = ["tickler.update@available-0.24.0", "tickler.update@result-1798000000"]
+        #expect(NotificationPlanner.staleDelivered(deliveredIds: ids, reminders: []).isEmpty)
+    }
 }
 
 struct AutoRunNotificationTests {

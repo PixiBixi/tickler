@@ -6,6 +6,7 @@
 
 - Count of today's reminders (overdue included); the glyph turns solid while one is overdue.
 - The popover shows the next reminder with Resume, Snooze and Done, then overdue, today, tomorrow and later.
+- When a newer release exists, an item at the top reads **Update to x.y.z** (Homebrew install: runs `tickler upgrade --relaunch`, the app quits and comes back) or **Download x.y.z** (any other install, including a build outside `/Applications`: opens the release page); it reads "Updating..." while an upgrade runs.
 
 ## Window
 
@@ -76,6 +77,12 @@
 
 They accept French and English: `demain 9h30`, `lundi 10h`, `dans 2h`, `tomorrow 3pm`, `monday 10am`, `in 45 minutes`, `2026-10-06 10:00`.
 
+## Updates
+
+- The app checks once a day (at launch, then every 24 hours and on wake) when **Check for updates** is on, and posts one banner per new version; clicking it does what the menu item does.
+- With **Install updates automatically** (Homebrew installs only), the upgrade starts as soon as a version is found.
+- After an upgrade, one banner reports "Updated to x.y.z" or "Update failed at `<step>`", the latter opening `~/Library/Logs/Tickler/upgrade.log`.
+
 ## Settings
 
 | Tab | Setting | Default |
@@ -85,6 +92,7 @@ They accept French and English: `demain 9h30`, `lundi 10h`, `dans 2h`, `tomorrow
 | General | Open at login | Off |
 | General | New reminder from anywhere | On, `⌥⌘N`: click the shortcut to record another one (needs `⌘`, `⌥` or `⌃`) |
 | General | Show the next reminder near the notch | Off; 5 minutes before when on (1 to 120) |
+| General | Check for updates, Install updates automatically | On; Off (and unavailable unless this is the Homebrew copy in `/Applications`). **Check Now** runs a check and shows the time of the last one |
 | Schedule | Scheduling mode (automatic, place only, off), working days, working hours, default duration, lunch, busy calendars | Automatic, Mon-Fri, 09:30-19:30, 15 min, no lunch, none chosen. Flexible reminders are placed in free time outside the chosen calendars' events |
 | Calendar | Copy reminders to | None. Pick a writable calendar, for instance a "Claude" calendar created in Google Calendar with its default notifications set to none |
 | Calendar | Events show as | Free. Busy blocks the time for whoever sees the calendar; a reminder can override it in its details or with `--availability`. Also asked during onboarding |

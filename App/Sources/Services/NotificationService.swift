@@ -131,6 +131,36 @@ final class NotificationService: NSObject {
         return notified
     }
 
+    /// One banner per version found; its default action installs (Homebrew) or opens the release page.
+    @discardableResult
+    func announceUpdate(_ version: ReleaseVersion) async -> Bool {
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Tickler \(version.description) is available")
+        content.threadIdentifier = NotificationCategory.updatePrefix
+        content.userInfo = ["update": version.description]
+        return await add(UNNotificationRequest(
+            identifier: "\(NotificationCategory.updatePrefix)@available-\(version.description)", content: content, trigger: nil
+        ))
+    }
+
+    /// The outcome of an upgrade the app started: "Updated to x" or "Update failed at <step>" (its action opens the log).
+    func announceUpgrade(_ result: UpgradeResult) async {
+        let content = UNMutableNotificationContent()
+        content.threadIdentifier = NotificationCategory.updatePrefix
+        if result.ok, let version = result.to {
+            content.title = String(localized: "Updated to \(version.description)")
+        } else {
+            content.title = String(localized: "Update failed at \(result.step ?? "unknown")")
+            content.body = String(localized: "Open the log")
+            content.userInfo = ["updateLog": true]
+        }
+        await add(UNNotificationRequest(
+            identifier: "\(NotificationCategory.updatePrefix)@result-\(Int(result.finishedAt.timeIntervalSince1970))",
+            content: content,
+            trigger: nil
+        ))
+    }
+
     /// "Claude added a reminder": one banner each, a single summary beyond three (an import, a burst of follow-ups).
     func announce(_ added: [Reminder]) async {
         guard !added.isEmpty else { return }
@@ -420,7 +450,16 @@ extension NotificationService: UNUserNotificationCenterDelegate {
         let requestId = response.notification.request.identifier
         let reminderId = response.notification.request.content.userInfo["reminderId"] as? String
         let text = (response as? UNTextInputNotificationResponse)?.userText
+        let updateVersion = response.notification.request.content.userInfo["update"] as? String
+        let openLog = response.notification.request.content.userInfo["updateLog"] as? Bool == true
+        let isUpdate = requestId.hasPrefix(NotificationCategory.updatePrefix)
         await MainActor.run {
+            if isUpdate {
+                if action == UNNotificationDefaultActionIdentifier {
+                    AppModel.shared.updates.handleBanner(version: updateVersion, openLog: openLog)
+                }
+                return
+            }
             NotificationService.recordShown(requestId: requestId)
             switch action {
             case UNNotificationDismissActionIdentifier:
