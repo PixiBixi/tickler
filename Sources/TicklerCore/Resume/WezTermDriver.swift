@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// The terminal a session lives in. WezTerm is the only implementation; another terminal plugs in here.
+/// The terminal a session lives in. WezTerm has its own CLI; iTerm2 and Ghostty go through `AppleScriptTerminalDriver`.
 public protocol TerminalDriver: Sendable {
     func isRunning() -> Bool
     func paneId(forTTY tty: String) throws -> String?

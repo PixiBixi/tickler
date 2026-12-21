@@ -20,15 +20,26 @@ public struct OSAScriptRunner: ScriptRunning {
     }
 }
 
-/// Quotes each word for a POSIX shell, so a command can be typed into the user's shell as one line.
+/// Quotes each word for a POSIX shell. A line typed into the user's own shell goes through `typedLine` instead.
 public func shellJoin(_ words: [String]) -> String {
     words.map { word in
         word.wholeMatch(of: /[A-Za-z0-9_\/.:=@%+-]+/) != nil ? word : "'" + word.replacingOccurrences(of: "'", with: #"'\''"#) + "'"
     }.joined(separator: " ")
 }
 
+/// The line that runs `command` in `cwd` whatever shell reads it. fish and nu do not read POSIX quoting (a quoted
+/// apostrophe leaves a string open in fish, and could run part of the prompt), so zsh gets the script as one
+/// single-quoted word holding no quote and no backslash pair, which every shell takes literally. Do NOT type `shellJoin`.
+func typedLine(cwd: String, command: [String]) -> String {
+    let script = "cd " + shellJoin([cwd]) + " && " + shellJoin(command)
+    let encoded = script.replacingOccurrences(of: #"\"#, with: #"\0134"#).replacingOccurrences(of: "'", with: #"\0047"#)
+    let run = #"/bin/zsh -c 'eval "$(printf %b "$1")"' tickler '"# + encoded + "'"
+    // The tab stays in the folder once claude exits, unless its path needs quoting beyond plain quotes.
+    return cwd.contains(where: { $0 == "'" || $0 == "\\" }) ? run : "cd '\(cwd)'; " + run
+}
+
 /// A terminal scripted through its AppleScript dictionary: iTerm2 and Ghostty.
-/// New tabs start the resume command in the user's own shell, with `cd` first, as if typed.
+/// New tabs type the resume command into the user's own shell (`typedLine`).
 public struct AppleScriptTerminalDriver: TerminalDriver {
     public let bundleIdentifier: String
     let findScript: String
@@ -59,7 +70,7 @@ public struct AppleScriptTerminalDriver: TerminalDriver {
     }
 
     public func spawn(cwd: String, command: [String]) throws -> String {
-        try runner.run(spawnScript, arguments: [cwd, "cd " + shellJoin([cwd]) + " && " + shellJoin(command)])
+        try runner.run(spawnScript, arguments: [cwd, typedLine(cwd: cwd, command: command)])
     }
 
     public func start(cwd: String, command: [String]) throws -> String? {
