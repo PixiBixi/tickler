@@ -41,6 +41,16 @@ public struct CLIContext: Sendable {
     public var stdout: Output
     public var stderr: Output
     public var liveRunner: CommandRunning = DirectRunner()
+    public var httpFetcher: HTTPFetching = URLSessionFetcher()
+    /// Feeds the install channel and the skill check, so tests need no Homebrew.
+    public var fileExists: @Sendable (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
+    /// Runs brew and `open` for `tickler upgrade`: its own timeout and the Homebrew variables that keep its output quiet.
+    public var upgradeRunner: CommandRunning = DirectRunner(
+        timeout: 600,
+        environment: ProcessInfo.processInfo.environment.merging(
+            ["HOMEBREW_NO_ENV_HINTS": "1", "HOMEBREW_NO_INSTALL_CLEANUP": "1"]
+        ) { _, new in new }
+    )
     /// Injected so tests need no real repository.
     public var gitRoot: @Sendable (String) -> String? = { GitRoot.lookup($0) }
     public var folderExists: @Sendable (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
@@ -162,10 +172,13 @@ public struct CLIContext: Sendable {
 public enum CLIError: Error, CustomStringConvertible {
     case usage(String)
     case runtime(String)
+    /// Exits with this code and prints nothing: `upgrade --check` answers 10 when an update is available.
+    case exit(Int32)
 
     public var description: String {
         switch self {
         case let .usage(message), let .runtime(message): message
+        case let .exit(code): "exit \(code)"
         }
     }
 }

@@ -39,6 +39,10 @@ struct CLIHarness {
     var gitRoot: @Sendable (String) -> String? = { _ in nil }
     var folderExists: @Sendable (String) -> Bool = { _ in true }
     var notifyChange: @Sendable () -> Void = {}
+    /// Never the network, never a Caskroom: a test that needs either sets it.
+    var httpFetcher: HTTPFetching = ThrowingFetcher()
+    var fileExists: @Sendable (String) -> Bool = { _ in false }
+    var upgradeRunner: CommandRunning = RecordingRunner()
 
     func run(_ arguments: String...) -> CLIResult {
         run(arguments)
@@ -57,6 +61,11 @@ struct CLIHarness {
         context.liveRunner = liveRunner
         context.gitRoot = gitRoot
         context.folderExists = folderExists
+        context.httpFetcher = httpFetcher
+        context.fileExists = fileExists
+        context.upgradeRunner = upgradeRunner
+        // The update files sit next to the database, so the temporary one isolates them too.
+        context.environment["TICKLER_DB"] = database
         let code = TicklerCommand.run(arguments + ["--db", database], context: context)
         return CLIResult(code: code, out: out.captured, err: err.captured)
     }
@@ -77,5 +86,46 @@ struct StubRunner: CommandRunning {
         }
         let line = ([tool] + arguments).joined(separator: " ")
         return Data((responses.first { line.hasSuffix($0.key) }?.value ?? "{}").utf8)
+    }
+}
+
+struct ThrowingFetcher: HTTPFetching {
+    struct Offline: Error {}
+
+    func get(_: URL) async throws -> Data {
+        throw Offline()
+    }
+}
+
+/// Answers a fixed body for every URL.
+struct FixedFetcher: HTTPFetching {
+    let body: String
+
+    func get(_: URL) async throws -> Data {
+        Data(body.utf8)
+    }
+}
+
+/// Records every command line; each one succeeds with no output, or fails when it contains a word of `failingOn`.
+final class RecordingRunner: CommandRunning, @unchecked Sendable {
+    private let lock = NSLock()
+    private var recorded: [String] = []
+    private let failingOn: String?
+
+    init(failingOn: String? = nil) {
+        self.failingOn = failingOn
+    }
+
+    var lines: [String] {
+        lock.withLock { recorded }
+    }
+
+    func run(_ tool: String, _ arguments: [String]) async throws -> Data {
+        let line = ([tool] + arguments).joined(separator: " ")
+        lock.withLock { recorded.append(line) }
+        if let failingOn, line.contains(failingOn) {
+            throw LiveError.failed(tool: tool, message: "boom")
+        }
+        return Data()
     }
 }
