@@ -4,6 +4,20 @@ All notable changes to Tickler, generated from the commits by [cocogitto](https:
 
 - - -
 
+## [v0.24.0](https://github.com/PixiBixi/tickler/compare/v0.23.1..v0.24.0) - 2026-12-21
+#### Features
+- (**app**) check for updates and install them through Homebrew - ([477a1e9](https://github.com/PixiBixi/tickler/commit/477a1e950d3e673c27e10aa51ad09628fbfcd44b)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**cli**) add tickler upgrade - ([19d05d0](https://github.com/PixiBixi/tickler/commit/19d05d0fb9f6d84d213d24bf1b65fa70a8408825)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**hook**) announce an available update in the session digest - ([1668453](https://github.com/PixiBixi/tickler/commit/1668453210f1c0a2af7551d5f664245ca0a3679a)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**update**) upgrade through Homebrew and reinstall the skill - ([01f0dc6](https://github.com/PixiBixi/tickler/commit/01f0dc61be1a9917395fef7275e5d95ba9563f3a)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**update**) check the latest version from the tap or the releases - ([a4cfba4](https://github.com/PixiBixi/tickler/commit/a4cfba4dfaa589aeb4e5f9c9b2040de440d97c72)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**update**) add release version, install channel and update files - ([63d1733](https://github.com/PixiBixi/tickler/commit/63d17334a5435b7dc4231dbf00b8fd680ac43762)) - [@PixiBixi](https://github.com/PixiBixi)
+#### Bug Fixes
+- (**deps**) update dependency astro to v7.5.2 - ([9854c15](https://github.com/PixiBixi/tickler/commit/9854c15666b7ece7a6ead9e5e7b91e19a88c17f7)) - renovate[bot]
+- (**update**) quit and reopen the app around an upgrade - ([c8d8fb1](https://github.com/PixiBixi/tickler/commit/c8d8fb1bde54e784ebb8bf71770334a4a29e48b8)) - [@PixiBixi](https://github.com/PixiBixi)
+
+- - -
+
 ## [v0.23.1](https://github.com/PixiBixi/tickler/compare/v0.23.0..v0.23.1) - 2026-12-19
 #### Bug Fixes
 - (**live**) count only approvals the MR rules accept - ([c9207c5](https://github.com/PixiBixi/tickler/commit/c9207c5740878c48f6f57ddc4945c10ceb7410ae)) - [@PixiBixi](https://github.com/PixiBixi)
