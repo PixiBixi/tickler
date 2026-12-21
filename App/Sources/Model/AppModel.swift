@@ -482,7 +482,7 @@ final class AppModel {
     }
 
     func open(_ link: ReminderLink) {
-        guard let url = URL(string: link.url) else { return }
+        guard let url = LinkExtractor.webURL(link.url) else { return }
         NSWorkspace.shared.open(url)
     }
 

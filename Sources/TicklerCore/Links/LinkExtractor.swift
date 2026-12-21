@@ -52,6 +52,14 @@ public enum LinkExtractor {
         return (.other, host)
     }
 
+    /// The URL of a link the user typed: http or https with a host, nil for anything else.
+    public static func webURL(_ raw: String) -> URL? {
+        guard let url = URL(string: raw.trimmingCharacters(in: .whitespaces)),
+              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https", url.host()?.isEmpty == false
+        else { return nil }
+        return url
+    }
+
     /// Links of a reminder: those found in its notes first, then the explicit ones, each URL once.
     /// A notes URL also passed explicitly is marked explicit, so a later notes change keeps it.
     public static func links(reminderId: String, notes: String, explicit: [String]) -> [ReminderLink] {
@@ -59,7 +67,7 @@ public enum LinkExtractor {
         var seen = Set(urls.map(\.absoluteString))
         var typed = Set<String>()
         for raw in explicit {
-            guard let url = URL(string: raw.trimmingCharacters(in: .whitespaces)), url.scheme?.hasPrefix("http") == true else { continue }
+            guard let url = webURL(raw) else { continue }
             typed.insert(url.absoluteString)
             if seen.insert(url.absoluteString).inserted {
                 urls.append(url)
