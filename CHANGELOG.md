@@ -4,6 +4,16 @@ All notable changes to Tickler, generated from the commits by [cocogitto](https:
 
 - - -
 
+## [v0.24.1](https://github.com/PixiBixi/tickler/compare/v0.24.0..v0.24.1) - 2026-12-21
+#### Bug Fixes
+- (**links**) refuse a --link that is not an http or https URL - ([d8f3c9a](https://github.com/PixiBixi/tickler/commit/d8f3c9a94b864f7e5ee406bab9c71548d125e004)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**resume**) type a line every shell reads in iTerm2 and Ghostty - ([8c9783b](https://github.com/PixiBixi/tickler/commit/8c9783b4ed323ddfcd669f6f04e96c8df318ff1b)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**update**) bound the whole update check download - ([28fc06a](https://github.com/PixiBixi/tickler/commit/28fc06ad9de7f4cd0d393a7c15815569917f483b)) - [@PixiBixi](https://github.com/PixiBixi)
+#### Performance Improvements
+- (**store**) read only the runs and series a reload shows - ([da6cb34](https://github.com/PixiBixi/tickler/commit/da6cb348bb73faa0b404b9dba8ab9cc5694da4bc)) - [@PixiBixi](https://github.com/PixiBixi)
+
+- - -
+
 ## [v0.24.0](https://github.com/PixiBixi/tickler/compare/v0.23.1..v0.24.0) - 2026-12-21
 #### Features
 - (**app**) check for updates and install them through Homebrew - ([477a1e9](https://github.com/PixiBixi/tickler/commit/477a1e950d3e673c27e10aa51ad09628fbfcd44b)) - [@PixiBixi](https://github.com/PixiBixi)
