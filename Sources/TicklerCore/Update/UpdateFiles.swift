@@ -18,7 +18,7 @@ public struct UpgradeResult: Codable, Equatable, Sendable {
     public var from: ReleaseVersion
     public var to: ReleaseVersion?
     public var ok: Bool
-    /// The failed step: "update", "upgrade" or "skill".
+    /// The failed step: "update", "quit", "upgrade" or "skill".
     public var step: String?
     public var finishedAt: Date
     /// The version the run aimed at, also on failure. Absent in files written by older versions.
