@@ -14,6 +14,10 @@ enum Fixture {
 
     static let now = date("2026-10-01 10:45")
 
+    static func markScheduleMigrated(_ store: ReminderStore) throws {
+        try store.database.pool.write { db in try ReminderStore.markScheduleMigrated(in: db) }
+    }
+
     static func date(_ value: String) -> Date {
         StrictDate.parse(value, calendar: calendar)!
     }

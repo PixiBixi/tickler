@@ -27,11 +27,6 @@ extension ReminderStore {
         }
     }
 
-    func setBusySnapshotAt(_ date: Date) throws {
-        let text = ISO8601DateFormatter().string(from: date)
-        try database.pool.write { db in try Self.setSetting(Self.busySnapshotKey, text, in: db) }
-    }
-
     static func setting(_ key: String, in db: Database) throws -> String? {
         try String.fetchOne(db, sql: "SELECT value FROM setting WHERE key = ?", arguments: [key])
     }
@@ -46,10 +41,6 @@ extension ReminderStore {
 
     public func isScheduleMigrated() throws -> Bool {
         try database.pool.read { db in try Self.setting(Self.migratedKey, in: db) != nil }
-    }
-
-    func markScheduleMigrated() throws {
-        try database.pool.write { db in try Self.markScheduleMigrated(in: db) }
     }
 
     static func markScheduleMigrated(in db: Database) throws {

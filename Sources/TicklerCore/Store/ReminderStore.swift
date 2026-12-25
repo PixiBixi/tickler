@@ -226,12 +226,6 @@ public final class ReminderStore: Sendable {
         try edit(id, ReminderChanges(autoRun: .some(mode)))
     }
 
-    /// Whether Resume (and a background run) starts a new session in the folder instead of reopening the creating one.
-    @discardableResult
-    public func setFresh(_ id: String, _ fresh: Bool) throws -> Reminder {
-        try edit(id, ReminderChanges(fresh: fresh))
-    }
-
     /// Makes a waiting reminder due at `date`. Only an open reminder still waiting for `trigger` changes, so a second firing
     /// or a trigger replaced meanwhile is a no-op.
     /// Not a reschedule: `rescheduleCount` and `originalDueAt` stay.

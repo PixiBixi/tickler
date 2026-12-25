@@ -66,10 +66,6 @@ extension ReminderStore {
     }
 
     /// Posts nothing: the stamp is not a change other processes must react to.
-    func setPlanStamp(_ stamp: PlanStamp) throws {
-        try database.pool.write { db in try Self.setPlanStamp(stamp, in: db) }
-    }
-
     static func setPlanStamp(_ stamp: PlanStamp, in db: Database) throws {
         let json = try String(decoding: JSONEncoder().encode(stamp), as: UTF8.self)
         try setSetting(PlanStamp.key, json, in: db)

@@ -20,7 +20,7 @@ struct ScheduleSkipTests {
 
     @Test func aRunAfterTheMovesItWroteReusesTheStamp() throws {
         let store = try Fixture.store()
-        try store.markScheduleMigrated()
+        try Fixture.markScheduleMigrated(store)
         try store.replaceBusy(
             [DateInterval(start: Fixture.date("2026-10-01 11:00"), end: Fixture.date("2026-10-01 12:00"))],
             at: Fixture.now
@@ -37,7 +37,7 @@ struct ScheduleSkipTests {
 
     @Test func aStampStopsBeforeAPlacedReminderReachesTheFreeze() throws {
         let store = try Fixture.store()
-        try store.markScheduleMigrated()
+        try Fixture.markScheduleMigrated(store)
         try store.replaceBusy([], at: Fixture.now)
         _ = try Self.flexible(store, "A", notBefore: "2026-10-01 12:00")
         _ = try Self.run(store, at: Fixture.now)
@@ -50,7 +50,7 @@ struct ScheduleSkipTests {
 
     @Test func aChangedInputReplans() throws {
         let store = try Fixture.store()
-        try store.markScheduleMigrated()
+        try Fixture.markScheduleMigrated(store)
         try store.replaceBusy([], at: Fixture.now)
         let r = try Self.flexible(store, "A", notBefore: "2026-10-01 14:00")
         _ = try Self.run(store, at: Fixture.now)
@@ -65,7 +65,7 @@ struct ScheduleSkipTests {
 
     @Test func aSkippedRunStillReportsConflicts() throws {
         let store = try Fixture.store()
-        try store.markScheduleMigrated()
+        try Fixture.markScheduleMigrated(store)
         let meeting = DateInterval(start: Fixture.date("2026-10-01 14:00"), end: Fixture.date("2026-10-01 15:00"))
         try store.replaceBusy([meeting], at: Fixture.now)
         var draft = Fixture.draft("Deploy", at: "2026-10-01 14:30")
@@ -96,7 +96,7 @@ struct ScheduleSkipTests {
 
     @Test func unchangedBusyIntervalsOnlyRestampTheAge() throws {
         let store = try Fixture.store()
-        try store.markScheduleMigrated()
+        try Fixture.markScheduleMigrated(store)
         let meeting = DateInterval(start: Fixture.date("2026-10-01 14:00"), end: Fixture.date("2026-10-01 15:00"))
         #expect(try store.replaceBusy([meeting], at: Fixture.now))
         #expect(try !store.replaceBusy([meeting, meeting], at: Fixture.now.addingTimeInterval(60)))
@@ -113,7 +113,7 @@ struct ScheduleSkipTests {
             var mismatches: [String] = []
             var rng = SeededGenerator(state: UInt64(seed) &+ 31337)
             let store = try Fixture.store()
-            try store.markScheduleMigrated()
+            try Fixture.markScheduleMigrated(store)
             var busy = (0 ..< Int.random(in: 0 ... 40, using: &rng)).map { _ in
                 DateInterval(
                     start: Fixture.now.addingTimeInterval(Double(Int.random(in: -2 ... 300, using: &rng) * 900)),

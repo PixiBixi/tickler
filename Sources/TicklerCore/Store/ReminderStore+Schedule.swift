@@ -142,10 +142,6 @@ public extension ReminderStore {
 
     /// Deletes the schedule logs and runs older than `cutoff`, keeping what is still read: unseen moves, conflicts that
     /// have not ended, a running run, and the last run of each open reminder or of those in the done list the app shows.
-    func pruneScheduleLogs(olderThan cutoff: Date) throws {
-        try database.pool.write { db in try Self.pruneScheduleLogs(olderThan: cutoff, in: db) }
-    }
-
     static func pruneScheduleLogs(olderThan cutoff: Date, in db: Database) throws {
         try db.execute(sql: "DELETE FROM scheduleMove WHERE seen = 1 AND at < ?", arguments: [cutoff])
         try db.execute(sql: #"DELETE FROM scheduleConflict WHERE "end" < ?"#, arguments: [cutoff])

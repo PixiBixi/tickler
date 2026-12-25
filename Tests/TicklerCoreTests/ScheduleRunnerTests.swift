@@ -232,7 +232,7 @@ struct CurrentConflictTests {
 
     private func conflicted() throws -> (ReminderStore, Reminder) {
         let store = try Fixture.store()
-        try store.markScheduleMigrated()
+        try Fixture.markScheduleMigrated(store)
         try store.replaceBusy([meeting], at: Fixture.now)
         var draft = Fixture.draft("Deploy", at: "2026-10-01 14:30")
         draft.fixed = true

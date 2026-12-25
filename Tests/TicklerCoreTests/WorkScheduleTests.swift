@@ -51,7 +51,7 @@ struct WorkScheduleTests {
     @Test func busySnapshotAtRoundTrips() throws {
         let store = try Fixture.store()
         #expect(try store.busySnapshotAt() == nil)
-        try store.setBusySnapshotAt(Fixture.now)
+        try store.replaceBusy([], at: Fixture.now)
         #expect(try store.busySnapshotAt() == Fixture.now)
     }
 }

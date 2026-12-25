@@ -51,7 +51,7 @@ struct ScheduleLogPruneTests {
         let droppedHidden = try finishedRun(store, hidden.id, at: old)
         let recent = try finishedRun(store, hidden.id, at: Fixture.now)
         let running = try #require(try store.startRun(done.id, at: older)).id
-        try store.pruneScheduleLogs(olderThan: cutoff)
+        try store.database.pool.write { db in try ReminderStore.pruneScheduleLogs(olderThan: cutoff, in: db) }
         let left = try runIds(store)
         #expect(left == [keptOpen, keptDone, recent, running])
         #expect(!left.contains(droppedOpen) && !left.contains(droppedHidden))
@@ -66,7 +66,7 @@ struct ScheduleLogPruneTests {
             _ = try move(created.id, at: old, seen: false).inserted(db)
             _ = try move(created.id, at: Fixture.now, seen: true).inserted(db)
         }
-        try store.pruneScheduleLogs(olderThan: cutoff)
+        try store.database.pool.write { db in try ReminderStore.pruneScheduleLogs(olderThan: cutoff, in: db) }
         let left = try store.database.pool.read { db in try ScheduleMove.fetchAll(db) }
         #expect(left.count == 2)
         #expect(left.contains { !$0.seen && $0.at == old })
@@ -82,7 +82,7 @@ struct ScheduleLogPruneTests {
             [ScheduleConflict(reminderId: created.id, interval: ended), ScheduleConflict(reminderId: created.id, interval: running)],
             at: old
         )
-        try store.pruneScheduleLogs(olderThan: cutoff)
+        try store.database.pool.write { db in try ReminderStore.pruneScheduleLogs(olderThan: cutoff, in: db) }
         let kept = try store.database.pool.read { db in try String.fetchAll(
             db,
             sql: #"SELECT reminderId FROM scheduleConflict WHERE "end" > ?"#,
