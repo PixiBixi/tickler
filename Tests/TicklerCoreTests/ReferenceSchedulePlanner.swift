@@ -60,9 +60,6 @@ enum ReferenceSchedulePlanner {
             schedule: schedule, calendar: calendar, time: time, now: now, fixedBlockers: (busy + heldSpans).sorted { $0.start < $1.start }
         )
         var state = State(blockers: busy + heldSpans + split.staying.map { span($0, schedule: schedule) })
-        for reminder in split.staying where isLate(reminder, start: reminder.dueAt) {
-            result.late.insert(reminder.id)
-        }
         for reminder in sorted(split.planned) {
             if schedule.mode == .off {
                 placeUnchecked(reminder, environment: environment, into: &result)
@@ -135,9 +132,6 @@ enum ReferenceSchedulePlanner {
             return
         }
         state.blockers.append(DateInterval(start: start, duration: TimeInterval(minutes * 60)))
-        if isLate(reminder, start: start) {
-            result.late.insert(reminder.id)
-        }
         if start != reminder.dueAt {
             result.placements.append(Placement(reminderId: reminder.id, from: reminder.dueAt, to: start))
         }
@@ -161,16 +155,9 @@ enum ReferenceSchedulePlanner {
             result.unplaced.insert(reminder.id)
             return
         }
-        if isLate(reminder, start: start) {
-            result.late.insert(reminder.id)
-        }
         if start != reminder.dueAt {
             result.placements.append(Placement(reminderId: reminder.id, from: reminder.dueAt, to: start))
         }
-    }
-
-    private static func isLate(_ reminder: Reminder, start: Date) -> Bool {
-        reminder.deadline.map { start > $0 } ?? false
     }
 
     private static func firstSlot(minutes: Int, from bound: Date, environment: Environment, state: inout State) -> Date? {

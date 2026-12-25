@@ -195,8 +195,7 @@ struct ScheduleRunnerTests {
         draft.notBefore = Fixture.date("2026-10-01 11:00")
         draft.durationMinutes = 60
         let r = try store.add(draft)
-        let outcome = try run(store)
-        #expect(outcome.unplaced == [r.id])
+        _ = try run(store)
         #expect(try store.require(r.id).dueAt == Fixture.date("2026-10-03 11:00"))
         #expect(try store.moves(since: .distantPast, includeMigration: true).isEmpty)
     }

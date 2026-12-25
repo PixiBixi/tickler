@@ -154,11 +154,10 @@ struct SchedulePlannerTests {
         #expect(!plan.placements.contains { $0.reminderId == "old" })
     }
 
-    @Test func lateWhenNoRoomBeforeDeadline() {
+    @Test func placedPastItsDeadlineWhenNoRoomBefore() {
         let items = [flex("a", deadline: "2026-10-01 18:00")]
         let plan = run(items, busy: [busy("2026-10-01 11:00", "2026-10-01 19:30")])
         #expect(starts(plan, items) == ["a": "Fri 09:30"])
-        #expect(plan.late.contains("a"))
     }
 
     @Test func lunchReserved() {

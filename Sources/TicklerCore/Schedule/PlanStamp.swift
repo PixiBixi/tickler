@@ -11,7 +11,6 @@ struct PlanStamp: Codable, Equatable {
 
     var fingerprint: String
     var validUntil: Date
-    var late: [String]
 }
 
 /// What a full-scope plan is computed from, besides the clock.

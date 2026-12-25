@@ -148,9 +148,6 @@ struct ScheduleSkipTests {
                 for reminder in before where try store.get(reminder.id)?.dueAt != moved[reminder.id] ?? reminder.dueAt {
                     mismatches.append("due of \(reminder.title)")
                 }
-                if outcome.late != expected.late {
-                    mismatches.append("late")
-                }
                 if outcome.conflicts != expected.conflicts {
                     mismatches.append("conflicts")
                 }
@@ -159,5 +156,14 @@ struct ScheduleSkipTests {
             return mismatches
         }
         #expect(mismatches.isEmpty, "seed \(seed): \(mismatches)")
+    }
+}
+
+@Suite("Plan stamp format")
+struct PlanStampFormatTests {
+    @Test func aStampWrittenWithTheFormerLateListStillDecodes() throws {
+        let json = #"{"fingerprint":"abc","validUntil":1000,"late":["r1"]}"#
+        let stamp = try JSONDecoder().decode(PlanStamp.self, from: Data(json.utf8))
+        #expect(stamp == PlanStamp(fingerprint: "abc", validUntil: Date(timeIntervalSinceReferenceDate: 1000)))
     }
 }

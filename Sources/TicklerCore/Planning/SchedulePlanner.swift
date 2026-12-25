@@ -8,7 +8,6 @@ public enum PlanScope: Sendable, Equatable {
 
 public struct SchedulePlan: Equatable, Sendable {
     public var placements: [Placement]
-    public var late: Set<String>
     public var unplaced: Set<String>
     public var conflicts: [ScheduleConflict]
     /// Same inputs give the same plan before this instant: a planned reminder then reaches the freeze,
@@ -17,12 +16,10 @@ public struct SchedulePlan: Equatable, Sendable {
 
     public init(
         placements: [Placement] = [],
-        late: Set<String> = [],
         unplaced: Set<String> = [],
         conflicts: [ScheduleConflict] = []
     ) {
         self.placements = placements
-        self.late = late
         self.unplaced = unplaced
         self.conflicts = conflicts
     }
@@ -108,9 +105,6 @@ public enum SchedulePlanner {
             schedule: schedule, calendar: calendar, time: time, now: now, fixedBlockers: (busy + heldSpans).sorted { $0.start < $1.start }
         )
         var state = State(blockers: BlockerIndex(busy + heldSpans + split.staying.map { span($0, schedule: schedule) }))
-        for reminder in split.staying where isLate(reminder, start: reminder.dueAt) {
-            result.late.insert(reminder.id)
-        }
         for reminder in sorted(split.planned) {
             if schedule.mode == .off {
                 placeUnchecked(reminder, environment: environment, into: &result)
@@ -202,9 +196,6 @@ public enum SchedulePlanner {
         }
         state.blockers.insert(DateInterval(start: start, duration: TimeInterval(minutes * 60)))
         result.stableUntil = min(result.stableUntil, start.addingTimeInterval(-freezeSeconds))
-        if isLate(reminder, start: start) {
-            result.late.insert(reminder.id)
-        }
         if start != reminder.dueAt {
             result.placements.append(Placement(reminderId: reminder.id, from: reminder.dueAt, to: start))
         }
@@ -230,16 +221,9 @@ public enum SchedulePlanner {
             return
         }
         result.stableUntil = min(result.stableUntil, start.addingTimeInterval(-freezeSeconds))
-        if isLate(reminder, start: start) {
-            result.late.insert(reminder.id)
-        }
         if start != reminder.dueAt {
             result.placements.append(Placement(reminderId: reminder.id, from: reminder.dueAt, to: start))
         }
-    }
-
-    private static func isLate(_ reminder: Reminder, start: Date) -> Bool {
-        reminder.deadline.map { start > $0 } ?? false
     }
 
     private static func firstSlot(minutes: Int, from bound: Date, environment: Environment, state: inout State) -> Date? {
