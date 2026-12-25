@@ -56,19 +56,14 @@ struct ReminderTable {
     /// "09:30" today and tomorrow (the section says which day), "Mon 5 Oct 10:30" beyond, the date for overdue ones.
     private func due(_ reminder: Reminder) -> String {
         switch DueBucket.of(reminder.dueAt, now: now, calendar: calendar) {
-        case .today, .tomorrow: format(reminder.dueAt, "HH:mm")
-        case .overdue where calendar.isDate(reminder.dueAt, inSameDayAs: now): format(reminder.dueAt, "HH:mm")
-        default: format(reminder.dueAt, "EEE d MMM HH:mm")
+        case .today, .tomorrow: format(reminder.dueAt, EnglishDate.clock)
+        case .overdue where calendar.isDate(reminder.dueAt, inSameDayAs: now): format(reminder.dueAt, EnglishDate.clock)
+        default: format(reminder.dueAt, EnglishDate.stamp)
         }
     }
 
-    /// Fixed 24 h English format in the calendar's time zone: the CLI is English, and columns must line up.
     private func format(_ date: Date, _ pattern: String) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_GB")
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = pattern
-        return formatter.string(from: date)
+        EnglishDate.string(date, pattern, calendar: calendar)
     }
 
     private func truncate(_ text: String, _ limit: Int) -> String {

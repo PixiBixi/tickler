@@ -194,10 +194,6 @@ public enum SessionDigest {
 
     /// "09:00" today, "Fri 9 Oct 09:30" otherwise; fixed English, as the context is for Claude.
     static func when(_ date: Date, now: Date, calendar: Calendar) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_GB")
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = calendar.isDate(date, inSameDayAs: now) ? "HH:mm" : "EEE d MMM HH:mm"
-        return formatter.string(from: date)
+        EnglishDate.string(date, calendar.isDate(date, inSameDayAs: now) ? EnglishDate.clock : EnglishDate.stamp, calendar: calendar)
     }
 }
