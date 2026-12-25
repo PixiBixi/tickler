@@ -85,7 +85,7 @@ Exit codes: `0` ok or up to date, `1` error, `10` update available (`--check` on
 | `--auto-run` | `read` or `write` | Runs the prompt on its own. Needs `--prompt` and a folder |
 | `--fresh` | none | Resume starts a new session in the folder with the prompt; use it with a handoff file. Needs `--prompt` |
 | `--availability` | `busy`, `free`, `default` | How its calendar event shows; `default` follows the app setting. Not with `--every` |
-| `--claude-arg` | `--chrome`, `--model=<name>`, `--add-dir=<path>` | A flag for the `claude` command Tickler starts for it (see resume); repeatable. `--model opus` also works; `~` expands, the path must be absolute. Any other flag is refused (exit 2). With `--every`, every occurrence gets it |
+| `--claude-arg` | `--chrome`, `--model=<name>`, `--add-dir=<path>` | A flag for the `claude` command Tickler starts for it (see resume); repeatable. `--model opus` also works; `~` expands, the path must be absolute, and neither `/` nor the home folder itself. Any other flag is refused (exit 2). With `--every`, every occurrence gets it |
 | `--every` | `day`, `weekday`, `week`, `<n>w`, `month`, `mon,thu` | Repeats it from `--at`, which it needs. With `--prompt`, every occurrence starts a fresh session. Not with `--when` or `--deadline` |
 | `--until` | `"YYYY-MM-DD"` | End of the series |
 | `--for` | `10d`, `8w`, `2mo` | End of the series, as a length |

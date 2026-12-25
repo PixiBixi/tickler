@@ -15,7 +15,25 @@ struct ClaudeArgsTests {
             "--add-dir=/tmp/a b",
         ])
         #expect(try ClaudeArgs.canonical(["--model=claude-opus-4-5[1m]"], home: home) == ["--model=claude-opus-4-5[1m]"])
-        #expect(try ClaudeArgs.canonical(["--add-dir=~"], home: home) == ["--add-dir=/Users/someone"])
+    }
+
+    @Test(arguments: [
+        "--add-dir=/",
+        "--add-dir=~",
+        "--add-dir=~/",
+        "--add-dir=/Users/someone",
+        "--add-dir=/Users/someone/",
+        "--add-dir=//",
+    ])
+    func refusesTheDiskAndTheHomeFolder(entry: String) {
+        #expect(throws: ClaudeArgsError.self) { try ClaudeArgs.canonical([entry], home: home) }
+    }
+
+    @Test func aStoredHomeFolderIsDropped() {
+        let stored = #"["--add-dir=/","--add-dir=/Users/someone","--add-dir=/Users/someone/src"]"#
+        let decoded = ClaudeArgs.decode(stored, home: home)
+        #expect(decoded.valid == ["--add-dir=/Users/someone/src"])
+        #expect(decoded.dropped == ["--add-dir=/", "--add-dir=/Users/someone"])
     }
 
     @Test func emptyEntriesMeanNone() throws {
