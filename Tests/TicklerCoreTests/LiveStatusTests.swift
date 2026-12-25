@@ -16,6 +16,11 @@ struct LiveTargetTests {
         #expect(LiveTarget(link: link("https://acme.atlassian.net/browse/OPS-42")) == .jira(host: "acme.atlassian.net", key: "OPS-42"))
         #expect(LiveTarget(link: link("https://github.com/octo/tool/pull/12")) == .githubPR(owner: "octo", repo: "tool", number: 12))
         #expect(LiveTarget(link: link("https://grafana.example.org/d/abc")) == nil)
+        #expect(LiveTarget(link: link("https://gitlab.com/../-/merge_requests/1")) == nil)
+        #expect(LiveTarget(link: link("https://gitlab.com/acme/./-/merge_requests/1")) == nil)
+        #expect(LiveTarget(link: link("https://github.com/../tool/pull/12")) == nil)
+        #expect(LiveTarget(link: link("https://github.com/octo/../pull/12")) == nil)
+        #expect(LiveTarget(link: link("https://gitlab.com/acme/.github/-/merge_requests/1")) != nil)
     }
 
     @Test func rejectsUnexpectedCharacters() {
