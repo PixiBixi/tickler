@@ -9,8 +9,8 @@ enum IDCompletion {
         let environment = ProcessInfo.processInfo.environment
         let path = words.firstIndex(of: "--db").flatMap { $0 + 1 < words.count ? words[$0 + 1] : nil }
             ?? TicklerDatabase.defaultPath(environment: environment)
-        guard FileManager.default.fileExists(atPath: path),
-              let store = try? ReminderStore(database: TicklerDatabase(path: path), onChange: {}),
+        // Read-only: a TAB never migrates nor writes the database.
+        guard let store = try? ReminderStore(database: TicklerDatabase(readOnlyPath: path), onChange: {}),
               let reminders = try? store.list(ReminderFilter(due: .all)) else { return [] }
         return reminders.filter { $0.id.hasPrefix(prefix) }.map { candidate($0, shell: environment["SAP_SHELL"]) }
     }

@@ -24,6 +24,21 @@ struct HookSessionStartCommand: TicklerSubcommand {
         return (try? store.moves(since: yesterday)) ?? []
     }
 
+    /// Read-only: every session start runs this, so it never creates, migrates or writes the database, nor waits on a writer.
+    /// Only a database this version cannot read as it is (left by an older Tickler) takes the full open, which migrates it.
+    private func read(_ context: CLIContext) -> (reminders: [Reminder], moves: [ScheduleMove])? {
+        let path = options.db ?? TicklerDatabase.defaultPath(environment: context.environment)
+        guard FileManager.default.fileExists(atPath: path) else { return ([], []) }
+        func load(_ store: ReminderStore?) -> (reminders: [Reminder], moves: [ScheduleMove])? {
+            guard let store, let reminders = try? store.list(ReminderFilter(due: .all)) else { return nil }
+            return (reminders, moves(store, now: context.now(), calendar: context.calendar))
+        }
+        let quiet = try? ReminderStore(
+            database: TicklerDatabase(readOnlyPath: path), calendar: context.calendar, now: context.now, onChange: {}
+        )
+        return load(quiet) ?? load(try? context.openStore(options))
+    }
+
     /// Never fails: a hook error would greet every session, so any problem prints nothing.
     func execute(_ context: CLIContext) throws {
         let input = (try? JSONSerialization.jsonObject(with: Data(context.readStdin().utf8))) as? [String: Any]
@@ -32,10 +47,9 @@ struct HookSessionStartCommand: TicklerSubcommand {
         if let db = options.db {
             environment["TICKLER_DB"] = db
         }
-        guard let store = try? context.openStore(options),
-              let reminders = try? store.list(ReminderFilter(due: .all)),
+        guard let (reminders, moves) = read(context),
               let digest = SessionDigest.digest(
-                  reminders: reminders, moves: moves(store, now: context.now(), calendar: context.calendar),
+                  reminders: reminders, moves: moves,
                   sessionFolder: folder, now: context.now(), calendar: context.calendar,
                   gitRoot: GitRoot.budgeted(lookup: context.gitRoot), folderExists: context.folderExists,
                   update: UpdateFiles.readCheck(environment: environment)
