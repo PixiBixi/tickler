@@ -6,6 +6,7 @@ struct ReminderListView: View {
 
     var body: some View {
         @Bindable var model = model
+        let groups = model.visibleGroups
         VStack(spacing: 0) {
             header
             DayStrip()
@@ -17,12 +18,12 @@ struct ReminderListView: View {
                     .padding(.bottom, 10)
             }
             Divider()
-            if model.visibleGroups.isEmpty {
+            if groups.isEmpty {
                 ContentUnavailableView(emptyTitle, systemImage: "checkmark.seal", description: Text(emptyDetail))
                     .frame(maxHeight: .infinity)
             } else {
                 List(selection: $model.selection) {
-                    ForEach(model.visibleGroups) { group in
+                    ForEach(groups) { group in
                         Section {
                             ForEach(group.reminders) { reminder in
                                 ReminderRow(reminder: reminder).tag(reminder.id)
