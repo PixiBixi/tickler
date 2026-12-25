@@ -109,9 +109,13 @@ public enum ScheduleRunner {
     /// Reminders that overlap a meeting now, by the check `run` reports. #82: the badge reads this, not the conflict
     /// log, which only deduplicates notifications and would keep a resolved overlap marked until its meeting ends.
     public static func conflictedReminderIds(store: ReminderStore, now: Date) throws -> Set<String> {
+        try conflictedReminderIds(store: store, now: now, reminders: store.list(ReminderFilter(due: .all, status: .open)))
+    }
+
+    /// The same check on the open reminders the caller already holds, so a reload does not list them twice.
+    public static func conflictedReminderIds(store: ReminderStore, now: Date, reminders: [Reminder]) throws -> Set<String> {
         let busy = try busyChoice(store: store, now: now).busy
-        let read = try store.list(ReminderFilter(due: .all, status: .open))
-        let conflicts = try SchedulePlanner.conflicts(reminders: read, busy: busy, schedule: store.schedule(), now: now)
+        let conflicts = try SchedulePlanner.conflicts(reminders: reminders, busy: busy, schedule: store.schedule(), now: now)
         return Set(conflicts.map(\.reminderId))
     }
 

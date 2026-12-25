@@ -326,6 +326,7 @@ public enum SchedulePlanner {
     }
 
     /// Only a future reminder the owner fixed: auto-run, fired and overdue ones cannot be moved by them.
+    /// `busy` comes sorted by start from both callers.
     private static func conflicts(
         of held: [Reminder], busy: [DateInterval], schedule: WorkSchedule, now: Date
     ) -> [ScheduleConflict] {
@@ -334,7 +335,7 @@ public enum SchedulePlanner {
         var found: [ScheduleConflict] = []
         for reminder in ordered {
             let own = span(reminder, schedule: schedule)
-            for interval in busy.sorted(by: { $0.start < $1.start }) where interval.start < own.end && interval.end > own.start {
+            for interval in busy where interval.start < own.end && interval.end > own.start {
                 found.append(ScheduleConflict(reminderId: reminder.id, interval: interval))
             }
         }

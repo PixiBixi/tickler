@@ -255,4 +255,11 @@ struct CurrentConflictTests {
         _ = try store.reschedule(r.id, to: Fixture.date("2026-10-01 16:00"))
         #expect(try ScheduleRunner.conflictedReminderIds(store: store, now: Fixture.now).isEmpty)
     }
+
+    @Test func theBadgeReadsTheRemindersItIsGiven() throws {
+        let (store, r) = try conflicted()
+        let open = try store.list(ReminderFilter(due: .all, status: .open))
+        #expect(try ScheduleRunner.conflictedReminderIds(store: store, now: Fixture.now, reminders: open) == [r.id])
+        #expect(try ScheduleRunner.conflictedReminderIds(store: store, now: Fixture.now, reminders: []).isEmpty)
+    }
 }
