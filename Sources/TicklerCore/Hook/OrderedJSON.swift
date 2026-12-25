@@ -110,8 +110,12 @@ public indirect enum OrderedJSON: Equatable, Sendable {
 }
 
 private struct Parser {
+    /// Deeper nesting is refused: the parser recurses, and a settings file never comes close.
+    static let maxDepth = 128
+
     let bytes: [UInt8]
     var index = 0
+    var depth = 0
 
     private var invalid: OrderedJSONError {
         .invalid(offset: index)
@@ -146,7 +150,14 @@ private struct Parser {
         index += expected.count
     }
 
+    private mutating func enter() throws {
+        depth += 1
+        guard depth <= Self.maxDepth else { throw invalid }
+    }
+
     private mutating func object() throws -> OrderedJSON {
+        try enter()
+        defer { depth -= 1 }
         index += 1
         var members: [OrderedJSON.Member] = []
         skipWhitespace()
@@ -176,6 +187,8 @@ private struct Parser {
     }
 
     private mutating func array() throws -> OrderedJSON {
+        try enter()
+        defer { depth -= 1 }
         index += 1
         var items: [OrderedJSON] = []
         skipWhitespace()
