@@ -54,6 +54,15 @@ struct SeriesGeneratorTests {
         #expect(SeriesBound.until(for: "2y", from: first, calendar: calendar) == nil)
     }
 
+    @Test(arguments: ["9223372036854775807w", "10000d", "4000000d", "99999mo"])
+    func boundRefusesACountTooLarge(length: String) {
+        #expect(SeriesBound.until(for: length, from: Fixture.date("2026-10-01 09:45"), calendar: calendar) == nil)
+    }
+
+    @Test func boundTakesTheLargestCount() {
+        #expect(SeriesBound.until(for: "9999d", from: Fixture.date("2026-10-01 09:45"), calendar: calendar) != nil)
+    }
+
     @Test func afterExcludesAlreadyGenerated() {
         let got = dates(.weekdays(workdays), from: "2026-10-01 09:45", after: "2026-10-05 09:45", through: "2026-10-06 23:59")
         #expect(got == [Fixture.date("2026-10-06 09:45")])
