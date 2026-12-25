@@ -129,19 +129,16 @@ public struct SessionResumer: Sendable {
     /// Runs `command` in `folder`, in a new tab or in a terminal started for it.
     private func open(_ command: [String], in folder: String) throws -> ResumeOutcome {
         try requireFolder(folder)
-        guard driver.isRunning() else {
-            _ = try driver.start(cwd: folder, command: command)
-            return .startedWindow
-        }
-        let pane = try driver.spawn(cwd: folder, command: command)
+        let opened = try driver.open(cwd: folder, command: command)
+        guard !opened.started, let pane = opened.pane else { return .startedWindow }
         try driver.activate(paneId: pane)
         driver.bringToFront()
         return .spawned(paneId: pane)
     }
 
     private func terminalPane(of pid: Int32) throws -> String? {
-        guard driver.isRunning(), let tty = inspector.ttyPath(of: pid) else { return nil }
-        return try driver.paneId(forTTY: tty)
+        guard let tty = inspector.ttyPath(of: pid) else { return nil }
+        return try driver.livePaneId(forTTY: tty)
     }
 
     /// The registry covers sessions started normally; a session resumed from another one has no file, so match its command line.

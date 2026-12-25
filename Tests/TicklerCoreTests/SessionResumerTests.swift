@@ -40,8 +40,11 @@ final class FakeDriver: TerminalDriver, @unchecked Sendable {
     var canType = true
     var lastCommand: [String] = []
 
+    var runningChecks = 0
+
     func isRunning() -> Bool {
-        running
+        runningChecks += 1
+        return running
     }
 
     func paneId(forTTY tty: String) throws -> String? {

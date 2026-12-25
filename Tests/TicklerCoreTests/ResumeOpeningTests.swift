@@ -44,4 +44,36 @@ struct ResumeOpeningTests {
         }
         #expect(driver.calls.isEmpty)
     }
+
+    /// Each "is it running" is a process (`wezterm cli list`, `osascript`): one resume asks each terminal once at most.
+    @Test func asksEachTerminalOnceWhetherItRuns() throws {
+        let stopped = FakeDriver()
+        stopped.running = false
+        let running = FakeDriver()
+        let composite = CompositeTerminalDriver(members: [
+            .init(name: "wezterm", driver: stopped, installed: true),
+            .init(name: "iterm", driver: running, installed: true),
+        ])
+        #expect(try resumer(FakeInspector(), composite).resume(sessionId: sessionId, fallbackCwd: folder) == .spawned(paneId: "iterm:42"))
+        #expect(stopped.runningChecks == 1)
+        #expect(running.runningChecks == 1)
+
+        try writeRecord(pid: 100)
+        let inspector = FakeInspector()
+        inspector.alive = [100]
+        inspector.ttys = [100: "/dev/ttys003"]
+        running.panes = ["/dev/ttys003": "3"]
+        #expect(try resumer(inspector, composite).resume(sessionId: sessionId, fallbackCwd: nil) == .focused(paneId: "iterm:3"))
+        #expect(stopped.runningChecks == 2)
+        #expect(running.runningChecks == 2)
+    }
+
+    @Test func aStoppedTerminalStartsAWindowThroughTheComposite() throws {
+        let wezterm = FakeDriver()
+        wezterm.running = false
+        let composite = CompositeTerminalDriver(members: [.init(name: "wezterm", driver: wezterm, installed: true)])
+        #expect(try resumer(FakeInspector(), composite).resume(sessionId: sessionId, fallbackCwd: folder) == .startedWindow)
+        #expect(wezterm.calls == ["start \(folder)"])
+        #expect(wezterm.runningChecks == 1)
+    }
 }

@@ -300,6 +300,11 @@ public struct CompositeTerminalDriver: TerminalDriver {
         return guess
     }
 
+    /// The composite asks each running member itself.
+    public func livePaneId(forTTY tty: String) throws -> String? {
+        try paneId(forTTY: tty)
+    }
+
     /// An empty pane id means a terminal just started without reporting its pane: bringing it forward is all there is to do.
     public func activate(paneId: String) throws {
         let (member, pane) = try resolve(paneId)
@@ -312,15 +317,30 @@ public struct CompositeTerminalDriver: TerminalDriver {
     }
 
     /// The chosen terminal when forced, else the preferred running one, else the preferred installed one.
-    public func spawn(cwd: String, command: [String]) throws -> String {
+    /// Each member is asked whether it runs at most once: every answer is a process.
+    public func open(cwd: String, command: [String]) throws -> (pane: String?, started: Bool) {
+        var answers: [String: Bool] = [:]
+        func runs(_ member: Member) -> Bool {
+            if let known = answers[member.name] {
+                return known
+            }
+            let answer = member.driver.isRunning()
+            answers[member.name] = answer
+            return answer
+        }
+        let anyRunning = members.contains(where: runs)
         let chosen = forced ? members.first(where: \.installed) : nil
-        guard let member = chosen ?? members.first(where: { $0.driver.isRunning() }) ?? members.first(where: \.installed) else {
+        guard let member = chosen ?? members.first(where: runs) ?? members.first(where: \.installed) else {
             throw ResumeError.terminal("no supported terminal found (WezTerm, Ghostty or iTerm2)")
         }
-        if member.driver.isRunning() {
-            return try "\(member.name):" + member.driver.spawn(cwd: cwd, command: command)
-        }
-        return try "\(member.name):" + (member.driver.start(cwd: cwd, command: command) ?? "")
+        let pane = try runs(member)
+            ? member.driver.spawn(cwd: cwd, command: command)
+            : member.driver.start(cwd: cwd, command: command) ?? ""
+        return ("\(member.name):\(pane)", !anyRunning)
+    }
+
+    public func spawn(cwd: String, command: [String]) throws -> String {
+        try open(cwd: cwd, command: command).pane ?? ""
     }
 
     public func start(cwd: String, command: [String]) throws -> String? {
