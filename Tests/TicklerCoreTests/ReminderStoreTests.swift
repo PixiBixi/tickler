@@ -14,6 +14,10 @@ enum Fixture {
 
     static let now = date("2026-10-01 10:45")
 
+    static func markScheduleMigrated(_ store: ReminderStore) throws {
+        try store.database.pool.write { db in try ReminderStore.markScheduleMigrated(in: db) }
+    }
+
     static func date(_ value: String) -> Date {
         StrictDate.parse(value, calendar: calendar)!
     }
@@ -301,5 +305,72 @@ struct ReminderStoreSyncTests {
 
         let hashes = try Dictionary(uniqueKeysWithValues: store.calendarMappings().map { ($0.reminderId, $0.syncedHash) })
         #expect(hashes == [ids[1]: "2", ids[2]: "1"])
+    }
+
+    @Test func markDoneOnlyClosesAnOpenReminder() throws {
+        let path = Fixture.temporaryDatabasePath()
+        let store = try Fixture.store(path: path)
+        let later = try Fixture.store(path: path, now: Fixture.now.addingTimeInterval(3600))
+        let done = try store.add(Fixture.draft("done", at: "2026-10-02 09:00"))
+        let first = try store.markDone(done.id)
+        let deleted = try store.add(Fixture.draft("deleted", at: "2026-10-02 09:00"))
+        try store.delete(deleted.id)
+        #expect(first.doneAt == Fixture.now)
+        #expect(try later.markDone(done.id) == first)
+        #expect(try later.markDone(deleted.id).status == .deleted)
+        #expect(try store.require(deleted.id).doneAt == nil)
+    }
+
+    @Test func restoreUndoesADelete() throws {
+        let store = try Fixture.store()
+        let open = try store.add(Fixture.draft("open", at: "2026-10-02 09:00"))
+        try store.delete(open.id)
+        let restored = try store.restore(open.id)
+        #expect(restored.status == .open)
+        #expect(restored.dueAt == open.dueAt && restored.notifiedAt == open.notifiedAt)
+        #expect(throws: StoreError.invalid("\(open.id) is not deleted")) { try store.restore(open.id) }
+        let closed = try store.add(Fixture.draft("closed", at: "2026-10-02 09:00"))
+        let done = try store.markDone(closed.id)
+        try store.delete(closed.id)
+        let back = try store.restore(closed.id)
+        #expect(back.status == .done && back.doneAt == done.doneAt)
+        #expect(throws: StoreError.notFound("zzzzzz")) { try store.restore("zzzzzz") }
+    }
+
+    @Test func aNewDatabaseIsPrivateToItsOwner() throws {
+        let path = Fixture.temporaryDatabasePath()
+        let database = try TicklerDatabase(path: path)
+        try database.pool.write { db in try db.execute(sql: "INSERT INTO setting (key, value) VALUES ('probe', '1')") }
+        _ = try TicklerDatabase(path: path)
+        func mode(_ file: String) throws -> Int? {
+            try FileManager.default.attributesOfItem(atPath: file)[.posixPermissions] as? Int
+        }
+        #expect(try mode((path as NSString).deletingLastPathComponent) == 0o700)
+        for file in [path, path + "-wal", path + "-shm"] where FileManager.default.fileExists(atPath: file) {
+            #expect(try mode(file) == 0o600)
+        }
+        #expect(try mode(path) == 0o600)
+    }
+
+    @Test func anExistingDirectoryKeepsItsMode() throws {
+        let path = Fixture.temporaryDatabasePath()
+        let directory = (path as NSString).deletingLastPathComponent
+        try FileManager.default.createDirectory(
+            atPath: directory,
+            withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o755]
+        )
+        _ = try TicklerDatabase(path: path)
+        #expect(try FileManager.default.attributesOfItem(atPath: directory)[.posixPermissions] as? Int == 0o755)
+    }
+
+    @Test func theDoneListUsesItsIndex() throws {
+        let store = try Fixture.store()
+        let plan = try store.database.pool.read { db in
+            try Row.fetchAll(
+                db, sql: "EXPLAIN QUERY PLAN SELECT * FROM reminder WHERE status = 'done' ORDER BY doneAt DESC, createdAt LIMIT 100"
+            ).map { $0["detail"] as String }.joined(separator: "\n")
+        }
+        #expect(plan.contains("reminder_on_status_doneAt"))
     }
 }

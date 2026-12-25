@@ -1,11 +1,5 @@
 import Foundation
 
-/// Reads a free-text date in one language. Returns nil when the text is not fully understood.
-public protocol DateGrammar: Sendable {
-    var language: String { get }
-    func parse(_ input: String, now: Date, calendar: Calendar) -> Date?
-}
-
 /// The words a language uses; `VocabularyGrammar` does the rest, identically for every language.
 struct Vocabulary {
     var today: Set<String>
@@ -25,7 +19,8 @@ struct Vocabulary {
     var usesMeridiem: Bool
 }
 
-struct VocabularyGrammar: DateGrammar {
+/// Reads a free-text date in one language. Returns nil when the text is not fully understood.
+struct VocabularyGrammar: Sendable {
     let language: String
     let words: Vocabulary
 

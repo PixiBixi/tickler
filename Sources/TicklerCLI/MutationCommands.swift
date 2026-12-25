@@ -12,7 +12,7 @@ struct DoneCommand: TicklerSubcommand {
     func execute(_ context: CLIContext) throws {
         let store = try context.openStore(options)
         let current = try context.loadReminder(id, from: store)
-        // Already done: keep the original doneAt instead of restamping it.
+        // Already done: the store keeps the original doneAt, and nothing changed, so the day is not replanned.
         guard current.status != .done else { return try context.printResult(current, store: store, json: json) }
         let reminder = try store.markDone(id)
         // Nothing touched: a fresh copy replans the day, a stale one writes nothing.

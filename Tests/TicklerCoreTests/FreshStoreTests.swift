@@ -32,7 +32,7 @@ struct FreshStoreTests {
         let created = try store.add(draft)
         #expect(try store.require(created.id).fresh)
         #expect(created.continuedSessionId == nil)
-        #expect(try store.setFresh(created.id, false).fresh == false)
+        #expect(try store.edit(created.id, ReminderChanges(fresh: false)).fresh == false)
         #expect(try store.require(created.id).continuedSessionId == "sess-1")
     }
 

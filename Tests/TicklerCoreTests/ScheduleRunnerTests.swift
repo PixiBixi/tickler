@@ -195,8 +195,7 @@ struct ScheduleRunnerTests {
         draft.notBefore = Fixture.date("2026-10-01 11:00")
         draft.durationMinutes = 60
         let r = try store.add(draft)
-        let outcome = try run(store)
-        #expect(outcome.unplaced == [r.id])
+        _ = try run(store)
         #expect(try store.require(r.id).dueAt == Fixture.date("2026-10-03 11:00"))
         #expect(try store.moves(since: .distantPast, includeMigration: true).isEmpty)
     }
@@ -233,7 +232,7 @@ struct CurrentConflictTests {
 
     private func conflicted() throws -> (ReminderStore, Reminder) {
         let store = try Fixture.store()
-        try store.markScheduleMigrated()
+        try Fixture.markScheduleMigrated(store)
         try store.replaceBusy([meeting], at: Fixture.now)
         var draft = Fixture.draft("Deploy", at: "2026-10-01 14:30")
         draft.fixed = true
@@ -254,5 +253,12 @@ struct CurrentConflictTests {
         let (store, r) = try conflicted()
         _ = try store.reschedule(r.id, to: Fixture.date("2026-10-01 16:00"))
         #expect(try ScheduleRunner.conflictedReminderIds(store: store, now: Fixture.now).isEmpty)
+    }
+
+    @Test func theBadgeReadsTheRemindersItIsGiven() throws {
+        let (store, r) = try conflicted()
+        let open = try store.list(ReminderFilter(due: .all, status: .open))
+        #expect(try ScheduleRunner.conflictedReminderIds(store: store, now: Fixture.now, reminders: open) == [r.id])
+        #expect(try ScheduleRunner.conflictedReminderIds(store: store, now: Fixture.now, reminders: []).isEmpty)
     }
 }

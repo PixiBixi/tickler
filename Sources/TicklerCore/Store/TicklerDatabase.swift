@@ -6,14 +6,27 @@ public final class TicklerDatabase: Sendable {
     public let pool: DatabasePool
 
     public init(path: String) throws {
-        let url = URL(fileURLWithPath: path)
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let directory = URL(fileURLWithPath: path).deletingLastPathComponent()
+        // Notes, prompts and session folders: private to the user. A directory that already exists keeps its mode.
+        if !FileManager.default.fileExists(atPath: directory.path) {
+            try FileManager.default.createDirectory(
+                at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]
+            )
+        }
         var configuration = Configuration()
         // The CLI and the app write concurrently: wait for the lock instead of failing.
         configuration.busyMode = .timeout(5)
         configuration.foreignKeysEnabled = true
         pool = try DatabasePool(path: path, configuration: configuration)
         try Self.migrator.migrate(pool)
+        Self.restrictToOwner(path)
+    }
+
+    /// 0600 on the database and its WAL files, which SQLite otherwise creates with the umask (0644).
+    private static func restrictToOwner(_ path: String) {
+        for file in [path, path + "-wal", path + "-shm"] where FileManager.default.fileExists(atPath: file) {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file)
+        }
     }
 
     /// Opens an existing file for reading only: no directory, no migration, nothing written. Throws when the file is missing.
@@ -78,6 +91,10 @@ public final class TicklerDatabase: Sendable {
             try db.alter(table: "series") { table in
                 table.add(column: "claudeArgs", .text)
             }
+        }
+        // Additive: the done list is read on every app reload. Same order as its sort, so equal dates keep the row order.
+        migrator.registerMigration("v12-done-index") { db in
+            try db.execute(sql: "CREATE INDEX reminder_on_status_doneAt ON reminder(status, doneAt DESC, createdAt)")
         }
         return migrator
     }

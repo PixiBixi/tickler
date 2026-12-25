@@ -50,6 +50,9 @@ public enum SeriesRule: Equatable, Sendable {
 
 /// The end of a `--for` bound: `<n>d`, `<n>w` or `<n>mo` after the first occurrence, to the end of that day.
 public enum SeriesBound {
+    /// The largest `<n>` a `--for` length takes.
+    public static let maxCount = 9999
+
     public static func until(for text: String, from first: Date, calendar: Calendar) -> Date? {
         let value = text.trimmingCharacters(in: .whitespaces).lowercased()
         let step: (suffix: String, days: Int?)? = if value.hasSuffix("mo") {
@@ -61,11 +64,11 @@ public enum SeriesBound {
         } else {
             nil
         }
-        guard let step, let count = Int(value.dropLast(step.suffix.count)), count >= 1 else { return nil }
-        let added = step.days.map { calendar.date(byAdding: .day, value: count * $0, to: first) }
-            ?? calendar.date(byAdding: .month, value: count, to: first)
-        guard let end = added else { return nil }
-        return endOfDay(end, calendar: calendar)
+        // Capped: an unbounded count overflowed the multiplication, or gave a date the database cannot hold.
+        guard let step, let count = Int(value.dropLast(step.suffix.count)), (1 ... maxCount).contains(count) else { return nil }
+        let added = calendar.date(byAdding: step.days == nil ? .month : .day, value: count * (step.days ?? 1), to: first)
+        guard let end = added.map({ endOfDay($0, calendar: calendar) }), StorableDate.contains(end) else { return nil }
+        return end
     }
 
     /// The last second of the day holding `date`.

@@ -6,21 +6,15 @@ public enum ScheduleCause: Sendable {
 
 public struct ScheduleOutcome: Sendable {
     public var moves: [ScheduleMove]
-    public var late: Set<String>
-    public var unplaced: Set<String>
     public var conflicts: [ScheduleConflict]
     public var warning: String?
 
     public init(
         moves: [ScheduleMove] = [],
-        late: Set<String> = [],
-        unplaced: Set<String> = [],
         conflicts: [ScheduleConflict] = [],
         warning: String? = nil
     ) {
         self.moves = moves
-        self.late = late
-        self.unplaced = unplaced
         self.conflicts = conflicts
         self.warning = warning
     }
@@ -64,7 +58,7 @@ public enum ScheduleRunner {
         let fingerprint = try stamping && touched == nil ? inputs.fingerprint() : nil
         if let fingerprint, let stamp = try store.planStamp(), stamp.fingerprint == fingerprint, now < stamp.validUntil {
             let conflicts = SchedulePlanner.conflicts(reminders: read, busy: input.busy, schedule: schedule, now: now)
-            return ScheduleOutcome(late: Set(stamp.late), conflicts: conflicts, warning: input.warning)
+            return ScheduleOutcome(conflicts: conflicts, warning: input.warning)
         }
         let plan = SchedulePlanner.plan(
             reminders: read,
@@ -101,17 +95,19 @@ public enum ScheduleRunner {
             },
             at: now
         )
-        return ScheduleOutcome(
-            moves: moves, late: plan.late, unplaced: plan.unplaced, conflicts: plan.conflicts, warning: input.warning
-        )
+        return ScheduleOutcome(moves: moves, conflicts: plan.conflicts, warning: input.warning)
     }
 
     /// Reminders that overlap a meeting now, by the check `run` reports. #82: the badge reads this, not the conflict
     /// log, which only deduplicates notifications and would keep a resolved overlap marked until its meeting ends.
     public static func conflictedReminderIds(store: ReminderStore, now: Date) throws -> Set<String> {
+        try conflictedReminderIds(store: store, now: now, reminders: store.list(ReminderFilter(due: .all, status: .open)))
+    }
+
+    /// The same check on the open reminders the caller already holds, so a reload does not list them twice.
+    public static func conflictedReminderIds(store: ReminderStore, now: Date, reminders: [Reminder]) throws -> Set<String> {
         let busy = try busyChoice(store: store, now: now).busy
-        let read = try store.list(ReminderFilter(due: .all, status: .open))
-        let conflicts = try SchedulePlanner.conflicts(reminders: read, busy: busy, schedule: store.schedule(), now: now)
+        let conflicts = try SchedulePlanner.conflicts(reminders: reminders, busy: busy, schedule: store.schedule(), now: now)
         return Set(conflicts.map(\.reminderId))
     }
 
@@ -126,7 +122,7 @@ public enum ScheduleRunner {
             byId[reminder.id].map { ReminderStore.placed(reminder, by: $0, at: now) } ?? reminder
         }
         let fingerprint = try after.fingerprint()
-        return PlanStamp(fingerprint: fingerprint, validUntil: validUntil, late: plan.late.sorted())
+        return PlanStamp(fingerprint: fingerprint, validUntil: validUntil)
     }
 
     static func busyChoice(store: ReminderStore, now: Date, freshBusy: Bool = false) throws -> BusyChoice {

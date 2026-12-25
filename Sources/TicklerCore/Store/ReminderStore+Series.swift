@@ -23,6 +23,7 @@ public extension ReminderStore {
     func addSeries(_ draft: SeriesDraft) throws -> (series: Series, first: Reminder) {
         guard draft.template.trigger == nil else { throw StoreError.invalid("a repeating reminder cannot wait for an event") }
         guard draft.template.deadline == nil else { throw StoreError.invalid("a repeating reminder has no deadline") }
+        try Self.requireStorable(draft.anchorAt, draft.until)
         if let until = draft.until, until < draft.anchorAt {
             throw StoreError.invalid("the end of the series is before its start")
         }

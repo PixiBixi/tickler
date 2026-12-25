@@ -96,6 +96,42 @@ struct StrictDateTests {
     }
 }
 
+/// A date past year 9998 is written with a longer year, which no read gets back.
+struct StorableDateTests {
+    @Test(arguments: ["in 90000000 h", "in 99999999 days", "dans 90000000 h", "in 5000000000 min"])
+    func parserRefusesADateTheDatabaseCannotHold(input: String) {
+        #expect(DateParser(preferred: "en").parse(input, now: Fixture.now, calendar: Fixture.calendar) == nil)
+    }
+
+    @Test func parserKeepsAFarButStorableDate() {
+        #expect(DateParser(preferred: "en").parse("in 9000 days", now: Fixture.now, calendar: Fixture.calendar) != nil)
+    }
+
+    @Test func storeRefusesEveryWriteOfSuchADate() throws {
+        let store = try Fixture.store()
+        let tooFar = StorableDate.latest.addingTimeInterval(1)
+        var draft = Fixture.draft("far", at: "2026-10-06 09:30")
+        draft.dueAt = tooFar
+        #expect(throws: StoreError.self) { try store.add(draft) }
+        let kept = try store.add(Fixture.draft("near", at: "2026-10-06 09:30"))
+        #expect(throws: StoreError.self) { try store.reschedule(kept.id, to: tooFar) }
+        #expect(throws: StoreError.self) { try store.update(kept.id, dueAt: tooFar) }
+        #expect(throws: StoreError.self) { try store.edit(kept.id, ReminderChanges(deadline: .some(tooFar))) }
+        #expect(throws: StoreError.self) {
+            try store.addSeries(SeriesDraft(
+                rule: .daily,
+                anchorAt: kept.dueAt,
+                until: tooFar,
+                template: Fixture.draft("s", at: "2026-10-06 09:30")
+            ))
+        }
+        #expect(try store.require(kept.id) == kept)
+        #expect(try store.list(ReminderFilter(due: .all)).count == 1)
+        _ = try store.reschedule(kept.id, to: StorableDate.latest)
+        #expect(try store.require(kept.id).dueAt == StorableDate.latest)
+    }
+}
+
 /// #92: wall-clock time across DST and real February 29.
 struct DateGrammarCalendarTests {
     func parse(_ input: String, now: String, locale: String = "fr") -> String? {

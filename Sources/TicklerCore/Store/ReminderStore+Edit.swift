@@ -92,6 +92,7 @@ public extension ReminderStore {
 
     /// The reminder the changes produce, or the rule it breaks. The date moves last, so it sees the new pinning.
     internal static func applying(_ changes: ReminderChanges, to before: Reminder) throws -> Reminder {
+        try requireStorable(changes.dueAt, changes.deadline.flatMap(\.self))
         var after = before
         applyText(changes, to: &after)
         if let claudeArgs = changes.claudeArgs {

@@ -18,9 +18,10 @@ public enum ClaudeArgsError: Error, Equatable, CustomStringConvertible {
 }
 
 /// The flags a reminder may add to the `claude` command Tickler starts for it: an allowlist, since reminders are
-/// often written by Claude and auto-runs are unattended. Never a flag that widens permissions.
+/// often written by Claude and auto-runs are unattended. No permission flag; `--add-dir` opens one more folder to the
+/// run, never `/` nor the home folder itself.
 public enum ClaudeArgs {
-    public static let usage = "--chrome, --model=<name> or --add-dir=<absolute path>"
+    public static let usage = "--chrome, --model=<name> or --add-dir=<absolute path, not / nor the home folder>"
 
     /// Canonical entries (`--chrome`, `--model=opus`, `--add-dir=/abs`) from what was typed: `--flag=value` or
     /// `--flag value`; empty entries are dropped, exact duplicates kept once.
@@ -51,7 +52,7 @@ public enum ClaudeArgs {
             guard let value, value.wholeMatch(of: /[A-Za-z0-9._\[\]-]+/) != nil, !value.hasPrefix("-") else { throw .badValue(raw) }
             return "\(name)=\(value)"
         case "--add-dir":
-            guard let value, let path = absolute(value, home: home) else { throw .badValue(raw) }
+            guard let value, let path = absolute(value, home: home), !isTooWide(path, home: home) else { throw .badValue(raw) }
             return "\(name)=\(path)"
         default:
             throw .notAllowed(raw)
@@ -68,6 +69,11 @@ public enum ClaudeArgs {
         return (path as NSString).standardizingPath
     }
 
+    /// The whole disk or the whole home folder: more than a reminder may hand to an unattended run.
+    private static func isTooWide(_ path: String, home: String) -> Bool {
+        path == "/" || path == (home as NSString).standardizingPath
+    }
+
     /// The command-line words of canonical entries: `--model=opus` becomes `--model`, `opus`.
     public static func argv(_ canonical: [String]) -> [String] {
         canonical.flatMap { entry -> [String] in
@@ -77,14 +83,14 @@ public enum ClaudeArgs {
     }
 
     /// The stored JSON array, checked again entry by entry: a hand-edited database must not reach `claude`.
-    public static func decode(_ stored: String?) -> (valid: [String], dropped: [String]) {
+    public static func decode(_ stored: String?, home: String = NSHomeDirectory()) -> (valid: [String], dropped: [String]) {
         guard let stored, let entries = try? JSONDecoder().decode([String].self, from: Data(stored.utf8)) else {
             return ([], stored.map { [$0] } ?? [])
         }
         var valid: [String] = []
         var dropped: [String] = []
         for entry in entries {
-            if let checked = try? canonical(valid + [entry], home: "/"), checked.count > valid.count, checked.last == entry {
+            if let checked = try? canonical(valid + [entry], home: home), checked.count > valid.count, checked.last == entry {
                 valid.append(entry)
             } else {
                 dropped.append(entry)

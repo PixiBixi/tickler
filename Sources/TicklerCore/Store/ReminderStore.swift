@@ -113,6 +113,7 @@ public final class ReminderStore: Sendable {
     @discardableResult
     public func add(_ draft: ReminderDraft) throws -> Reminder {
         let stamp = now()
+        try Self.requireStorable(draft.dueAt, draft.notBefore, draft.deadline)
         let claudeArgs = try Self.storedClaudeArgs(draft.claudeArgs)
         let reminder = try database.pool.write { db in
             var id = ReminderID.generate()
@@ -138,18 +139,21 @@ public final class ReminderStore: Sendable {
         return reminder
     }
 
+    /// Closes an open reminder. Any other row comes back untouched, checked in the write: one already done keeps
+    /// its `doneAt`, a deleted one stays deleted.
     @discardableResult
     public func markDone(_ id: String) throws -> Reminder {
-        try mutate(id) { reminder, stamp in
+        try mutate(id, onlyIf: { $0.status == .open }, { reminder, stamp in
             reminder.status = .done
             reminder.doneAt = stamp
-        }
+        })
     }
 
     /// Moves the due date, even to the same one; see `rescheduled`.
     @discardableResult
     public func reschedule(_ id: String, to dueAt: Date) throws -> Reminder {
-        try mutate(id) { reminder, _ in Self.rescheduled(&reminder, to: dueAt) }
+        try Self.requireStorable(dueAt)
+        return try mutate(id) { reminder, _ in Self.rescheduled(&reminder, to: dueAt) }
     }
 
     /// Edits title and notes; a changed date is a reschedule. Notes rebuild the links, explicit ones stay.
@@ -174,6 +178,13 @@ public final class ReminderStore: Sendable {
         }
     }
 
+    /// Refuses a date past `StorableDate.latest` before any write: the row could never be read back.
+    static func requireStorable(_ dates: Date?...) throws {
+        guard dates.allSatisfy({ $0.map(StorableDate.contains) ?? true }) else {
+            throw StoreError.invalid("the date is too far in the future (after year 9998)")
+        }
+    }
+
     /// One line, no control or format characters, trimmed; nothing left means no prompt.
     /// It is typed into Claude Code, so a leading `/` or `!` (slash command, bash mode) gets a `Resume: ` prefix.
     public static func normalized(_ prompt: String?) -> String? {
@@ -193,6 +204,16 @@ public final class ReminderStore: Sendable {
         }
     }
 
+    /// Undoes `delete`: the reminder is open again, or done if it was closed before, and nothing else changes.
+    @discardableResult
+    public func restore(_ id: String) throws -> Reminder {
+        let current = try require(id)
+        guard current.status == .deleted else { throw StoreError.invalid("\(id) is not deleted") }
+        return try mutate(id, onlyIf: { $0.status == .deleted }, { reminder, _ in
+            reminder.status = reminder.doneAt == nil ? .open : .done
+        })
+    }
+
     /// Sets, replaces or (nil) removes the trigger. A new trigger forgets the previous firing.
     @discardableResult
     public func setTrigger(_ id: String, _ trigger: Trigger?) throws -> Reminder {
@@ -203,12 +224,6 @@ public final class ReminderStore: Sendable {
     @discardableResult
     public func setAutoRun(_ id: String, _ mode: AutoRunMode?) throws -> Reminder {
         try edit(id, ReminderChanges(autoRun: .some(mode)))
-    }
-
-    /// Whether Resume (and a background run) starts a new session in the folder instead of reopening the creating one.
-    @discardableResult
-    public func setFresh(_ id: String, _ fresh: Bool) throws -> Reminder {
-        try edit(id, ReminderChanges(fresh: fresh))
     }
 
     /// Makes a waiting reminder due at `date`. Only an open reminder still waiting for `trigger` changes, so a second firing
@@ -308,10 +323,12 @@ public final class ReminderStore: Sendable {
     }
 
     /// Records a due run that did not start (Mac asleep, session busy...), so it is not retried.
+    /// Same guard as `startRun` (#76): nil, and nothing written, unless the reminder is still open, auto-run and due at `expected`.
     @discardableResult
-    public func recordSkipped(_ reminderId: String, reason: String, at date: Date) throws -> AutoRun {
-        let run = try database.pool.write { db in
+    public func recordSkipped(_ reminderId: String, reason: String, at date: Date, expectingDueAt expected: Date) throws -> AutoRun? {
+        let run = try database.pool.write { db -> AutoRun? in
             guard let reminder = try Reminder.fetchOne(db, key: reminderId) else { throw StoreError.notFound(reminderId) }
+            guard reminder.status == .open, reminder.autoRun != nil, reminder.dueAt == expected else { return nil }
             let run = try AutoRun(
                 id: Self.newRunId(db), reminderId: reminderId, forDueAt: reminder.dueAt, sessionId: reminder.continuedSessionId,
                 mode: reminder.autoRunMode ?? .read, startedAt: date, endedAt: date, state: .skipped, error: reason
@@ -319,7 +336,9 @@ public final class ReminderStore: Sendable {
             try run.insert(db)
             return run
         }
-        onChange()
+        if run != nil {
+            onChange()
+        }
         return run
     }
 
@@ -390,17 +409,23 @@ public final class ReminderStore: Sendable {
         return id
     }
 
+    /// `onlyIf` is checked on the row read in the write: when it fails nothing is written or posted.
     @discardableResult
-    private func mutate(_ id: String, _ change: (inout Reminder, Date) -> Void) throws -> Reminder {
+    private func mutate(
+        _ id: String, onlyIf applies: (Reminder) -> Bool = { _ in true }, _ change: (inout Reminder, Date) -> Void
+    ) throws -> Reminder {
         let stamp = now()
-        let updated = try database.pool.write { db in
+        let (updated, wrote) = try database.pool.write { db -> (Reminder, Bool) in
             guard var reminder = try Reminder.fetchOne(db, key: id) else { throw StoreError.notFound(id) }
+            guard applies(reminder) else { return (reminder, false) }
             change(&reminder, stamp)
             reminder.updatedAt = stamp
             try reminder.update(db)
-            return reminder
+            return (reminder, true)
         }
-        onChange()
+        if wrote {
+            onChange()
+        }
         return updated
     }
 }

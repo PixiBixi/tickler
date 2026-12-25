@@ -39,6 +39,7 @@ public extension ReminderStore {
         guard template.dueAt == nil, template.trigger == nil, template.deadline == nil else {
             throw StoreError.invalid("a series edit takes no date, trigger or deadline")
         }
+        try Self.requireStorable(changes.anchorAt, changes.until.flatMap(\.self))
         let stamp = now()
         let calendar = calendar
         let saved = try database.pool.write { db -> Series in

@@ -242,8 +242,11 @@ final class AutoRunner {
     }
 
     private func skip(_ reminder: Reminder) {
+        // Nil when the reminder was snoozed, closed or lost its auto-run since the decision: nothing to record or announce.
         guard let store = model.store,
-              let run = write("record the skipped run", { try store.recordSkipped(reminder.id, reason: Self.skippedReason, at: Date()) })
+              let run = write("record the skipped run", {
+                  try store.recordSkipped(reminder.id, reason: Self.skippedReason, at: Date(), expectingDueAt: reminder.dueAt)
+              }).flatMap(\.self)
         else { return }
         write("mark the reminder notified") { try store.markNotified([reminder], at: Date()) }
         let notice = RunNotice(
