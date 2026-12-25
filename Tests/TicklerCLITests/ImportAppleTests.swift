@@ -62,6 +62,18 @@ struct ImportAppleTests {
         #expect(AppleImport.parseDue("garbage") == nil)
     }
 
+    @Test func aSkippedNameCannotDriveTheTerminal() {
+        var cli = CLIHarness()
+        cli.fetchApple = { _ in
+            Data(#"[{"id": "x-apple-reminder://DDD", "name": "a\u001b[2Jb\nc", "body": null, "due": null}]"#.utf8)
+        }
+        let result = cli.run("import-apple")
+        #expect(result.code == 0)
+        #expect(!result.out.contains("\u{1B}"))
+        #expect(result.out.components(separatedBy: "\n").count == 3)
+        #expect(result.out.hasPrefix("no date, skipped: a"))
+    }
+
     @Test func importsOnceAndReportsWhatItSkipped() throws {
         var cli = CLIHarness()
         cli.fetchApple = { list in
