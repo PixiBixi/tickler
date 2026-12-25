@@ -32,10 +32,30 @@ public func shellJoin(_ words: [String]) -> String {
 /// single-quoted word holding no quote and no backslash pair, which every shell takes literally. Do NOT type `shellJoin`.
 func typedLine(cwd: String, command: [String]) -> String {
     let script = "cd " + shellJoin([cwd]) + " && " + shellJoin(command)
-    let encoded = script.replacingOccurrences(of: #"\"#, with: #"\0134"#).replacingOccurrences(of: "'", with: #"\0047"#)
-    let run = #"/bin/zsh -c 'eval "$(printf %b "$1")"' tickler '"# + encoded + "'"
-    // The tab stays in the folder once claude exits, unless its path needs quoting beyond plain quotes.
-    return cwd.contains(where: { $0 == "'" || $0 == "\\" }) ? run : "cd '\(cwd)'; " + run
+    let run = #"/bin/zsh -c 'eval "$(printf %b "$1")"' tickler '"# + typedEncoding(script) + "'"
+    // The tab stays in the folder once claude exits, unless its path needs more than plain quotes.
+    return cwd.unicodeScalars.contains(where: needsTypedEncoding) ? run : "cd '\(cwd)'; " + run
+}
+
+/// A typed control character acts on the line editor (Ctrl-U kills the line, a newline runs it): never type one raw.
+private func needsTypedEncoding(_ scalar: Unicode.Scalar) -> Bool {
+    scalar == "'" || scalar == "\\" || scalar.properties.generalCategory == .control
+}
+
+/// Quotes, backslashes and control characters as the octal escapes `printf %b` decodes, byte by byte.
+private func typedEncoding(_ script: String) -> String {
+    var encoded = ""
+    for scalar in script.unicodeScalars {
+        guard needsTypedEncoding(scalar) else {
+            encoded.unicodeScalars.append(scalar)
+            continue
+        }
+        for byte in String(scalar).utf8 {
+            let octal = String(byte, radix: 8)
+            encoded += #"\0"# + String(repeating: "0", count: 3 - octal.count) + octal
+        }
+    }
+    return encoded
 }
 
 /// A terminal scripted through its AppleScript dictionary: iTerm2 and Ghostty.

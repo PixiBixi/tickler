@@ -15,6 +15,7 @@ public enum ResumeError: Error, Equatable, CustomStringConvertible {
     case invalidSessionId(String)
     case noFolder
     case folderMissing(String)
+    case folderUnsafe
     case notInWezTerm(pid: Int32)
     case terminal(String)
     case desktopApp(String)
@@ -26,6 +27,7 @@ public enum ResumeError: Error, Equatable, CustomStringConvertible {
         case let .invalidSessionId(id): "not a Claude session id: \(id)"
         case .noFolder: "the session is not running and the reminder has no folder to resume it in"
         case let .folderMissing(path): "folder \(path) does not exist"
+        case .folderUnsafe: "the folder name holds control characters: Tickler does not type it into a terminal"
         case let .notInWezTerm(pid): "the session runs as pid \(pid) but not in a WezTerm pane"
         case let .terminal(message): message
         case let .desktopApp(message): "cannot open the session in the Claude desktop app: \(message)"
@@ -113,7 +115,11 @@ public struct SessionResumer: Sendable {
         return try open(Self.freshCommand(prompt: prompt, claudeArguments: claudeArguments), in: folder)
     }
 
+    /// A control character in the folder would act on the terminal the command is typed into: refuse it.
     private func requireFolder(_ folder: String) throws {
+        guard !folder.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }) else {
+            throw ResumeError.folderUnsafe
+        }
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: folder, isDirectory: &isDirectory), isDirectory.boolValue else {
             throw ResumeError.folderMissing(folder)

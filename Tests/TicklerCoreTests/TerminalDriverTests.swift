@@ -60,6 +60,23 @@ struct TerminalDriverTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
     }
 
+    /// Ctrl-U kills the typed line and a newline runs what follows: neither may reach the terminal raw.
+    @Test(arguments: shells)
+    func aFolderWithControlCharactersIsNeverTypedRaw(shell: String) throws {
+        let marker = "pwned-\(UUID().uuidString)"
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tickler \(UUID().uuidString)\u{15}touch \(marker)\n\u{1B}[2J")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let line = typedLine(cwd: folder.path, command: ["/bin/sh", "-c", "touch inside; printf ok"])
+        #expect(!line.unicodeScalars.contains { $0.properties.generalCategory == .control })
+        #expect(line.hasPrefix("/bin/zsh -c '"))
+        #expect(line.count { $0 == "'" } == 4)
+        #expect(try WezTermDriver.execute(URL(fileURLWithPath: shell), ["-c", line], timeout: 10) == "ok")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["inside"])
+        #expect(!FileManager.default.fileExists(atPath: FileManager.default.currentDirectoryPath + "/" + marker))
+    }
+
     @Test func theTabStaysInThePlainFolder() {
         #expect(typedLine(cwd: "/tmp/a b", command: ["x"]).hasPrefix("cd '/tmp/a b'; /bin/zsh -c '"))
     }
