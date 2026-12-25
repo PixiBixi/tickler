@@ -1,7 +1,7 @@
 import Foundation
 
-public enum Grammars {
-    public static let french: DateGrammar = VocabularyGrammar(language: "fr", words: Vocabulary(
+enum Grammars {
+    static let french = VocabularyGrammar(language: "fr", words: Vocabulary(
         today: ["aujourdhui"],
         tomorrow: ["demain"],
         dayAfterTomorrow: ["apres-demain"],
@@ -28,7 +28,7 @@ public enum Grammars {
         usesMeridiem: false
     ))
 
-    public static let english: DateGrammar = VocabularyGrammar(language: "en", words: Vocabulary(
+    static let english = VocabularyGrammar(language: "en", words: Vocabulary(
         today: ["today"],
         tomorrow: ["tomorrow", "tmrw"],
         dayAfterTomorrow: [],
@@ -55,15 +55,16 @@ public enum Grammars {
         usesMeridiem: true
     ))
 
-    public static let all: [DateGrammar] = [french, english]
+    static let all = [french, english]
 }
 
 /// Free-text dates for people: ISO first, then the preferred language, then the others. Never returns a past date,
 /// nor one past `StorableDate.latest` ("in 90000000 h").
 public struct DateParser: Sendable {
-    public let grammars: [DateGrammar]
+    let grammars: [VocabularyGrammar]
 
-    public init(preferred: String, grammars: [DateGrammar] = Grammars.all) {
+    public init(preferred: String) {
+        let grammars = Grammars.all
         let language = String(preferred.prefix(2)).lowercased()
         self.grammars = grammars.filter { $0.language == language } + grammars.filter { $0.language != language }
     }
