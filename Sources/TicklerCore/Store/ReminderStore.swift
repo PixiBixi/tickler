@@ -139,12 +139,14 @@ public final class ReminderStore: Sendable {
         return reminder
     }
 
+    /// Closes an open reminder. Any other row comes back untouched, checked in the write: one already done keeps
+    /// its `doneAt`, a deleted one stays deleted.
     @discardableResult
     public func markDone(_ id: String) throws -> Reminder {
-        try mutate(id) { reminder, stamp in
+        try mutate(id, onlyIf: { $0.status == .open }, { reminder, stamp in
             reminder.status = .done
             reminder.doneAt = stamp
-        }
+        })
     }
 
     /// Moves the due date, even to the same one; see `rescheduled`.
@@ -403,17 +405,23 @@ public final class ReminderStore: Sendable {
         return id
     }
 
+    /// `onlyIf` is checked on the row read in the write: when it fails nothing is written or posted.
     @discardableResult
-    private func mutate(_ id: String, _ change: (inout Reminder, Date) -> Void) throws -> Reminder {
+    private func mutate(
+        _ id: String, onlyIf applies: (Reminder) -> Bool = { _ in true }, _ change: (inout Reminder, Date) -> Void
+    ) throws -> Reminder {
         let stamp = now()
-        let updated = try database.pool.write { db in
+        let (updated, wrote) = try database.pool.write { db -> (Reminder, Bool) in
             guard var reminder = try Reminder.fetchOne(db, key: id) else { throw StoreError.notFound(id) }
+            guard applies(reminder) else { return (reminder, false) }
             change(&reminder, stamp)
             reminder.updatedAt = stamp
             try reminder.update(db)
-            return reminder
+            return (reminder, true)
         }
-        onChange()
+        if wrote {
+            onChange()
+        }
         return updated
     }
 }

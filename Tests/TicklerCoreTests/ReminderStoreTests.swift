@@ -302,4 +302,18 @@ struct ReminderStoreSyncTests {
         let hashes = try Dictionary(uniqueKeysWithValues: store.calendarMappings().map { ($0.reminderId, $0.syncedHash) })
         #expect(hashes == [ids[1]: "2", ids[2]: "1"])
     }
+
+    @Test func markDoneOnlyClosesAnOpenReminder() throws {
+        let path = Fixture.temporaryDatabasePath()
+        let store = try Fixture.store(path: path)
+        let later = try Fixture.store(path: path, now: Fixture.now.addingTimeInterval(3600))
+        let done = try store.add(Fixture.draft("done", at: "2026-10-02 09:00"))
+        let first = try store.markDone(done.id)
+        let deleted = try store.add(Fixture.draft("deleted", at: "2026-10-02 09:00"))
+        try store.delete(deleted.id)
+        #expect(first.doneAt == Fixture.now)
+        #expect(try later.markDone(done.id) == first)
+        #expect(try later.markDone(deleted.id).status == .deleted)
+        #expect(try store.require(deleted.id).doneAt == nil)
+    }
 }
