@@ -41,6 +41,18 @@ struct SkillVersionTests {
         #expect(try String(contentsOf: skillFile, encoding: .utf8) == ClaudeSkill.content)
     }
 
+    @Test func keepEditedLeavesAnEditedSkillAndSucceeds() throws {
+        let cli = cli()
+        #expect(cli.run("skill", "install", "--keep-edited").out.hasPrefix("installed\t"))
+        try "my edits\n".write(to: skillFile, atomically: true, encoding: .utf8)
+        let kept = cli.run("skill", "install", "--keep-edited")
+        #expect(kept.code == 0)
+        #expect(kept.out == "kept (edited, --force replaces it)\t\(skillFile.path)\n")
+        #expect(kept.out.hasPrefix(ClaudeSkill.keptLabel))
+        #expect(try String(contentsOf: skillFile, encoding: .utf8) == "my edits\n")
+        #expect(cli.run("skill", "install", "--keep-edited", "--force").out.hasPrefix("replaced\t"))
+    }
+
     @Test func aSymlinkedSkillFileKeepsItsLink() throws {
         let cli = cli()
         let target = home.appendingPathComponent("dotfiles/SKILL.md")

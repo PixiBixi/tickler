@@ -13,7 +13,7 @@ public enum UpgradeError: Error, CustomStringConvertible {
 }
 
 /// Quits the app, upgrades the Homebrew cask, reinstalls the skill and reopens the app. `environment` only locates
-/// `UpdateFiles`; `log` gets one line saying why a step failed.
+/// `UpdateFiles`; `log` gets one line saying why a step failed, or that an edited skill was kept.
 public struct Upgrader: Sendable {
     let runner: CommandRunning
     let brewPrefix: String
@@ -99,7 +99,8 @@ public struct Upgrader: Sendable {
         }
         var steps = [Step(name: "upgrade", tool: "\(brewPrefix)/bin/brew", arguments: ["upgrade", "--cask", "tickler"])]
         if skillInstalled {
-            steps.append(Step(name: "skill", tool: "\(brewPrefix)/bin/tickler", arguments: ["skill", "install"]))
+            // The new binary decides: an edited skill is kept and must not fail an upgrade brew already did.
+            steps.append(Step(name: "skill", tool: "\(brewPrefix)/bin/tickler", arguments: ["skill", "install", "--keep-edited"]))
         }
         return await runAll(steps)
     }
@@ -126,7 +127,10 @@ public struct Upgrader: Sendable {
     private func runAll(_ steps: [Step]) async -> String? {
         for step in steps {
             do {
-                _ = try await runner.run(step.tool, step.arguments, timeout: 600)
+                let output = try await runner.run(step.tool, step.arguments, timeout: 600)
+                if step.name == "skill", String(decoding: output, as: UTF8.self).hasPrefix(ClaudeSkill.keptLabel) {
+                    log("skill: edited skill kept, run tickler skill install --force to replace it")
+                }
             } catch {
                 log("\(step.name): \(error)")
                 return step.name

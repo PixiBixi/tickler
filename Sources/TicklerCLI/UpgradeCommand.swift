@@ -114,9 +114,8 @@ struct UpgradeCommand: TicklerSubcommand {
             if json {
                 throw CLIError.exit(1)
             }
-            throw CLIError.runtime(
-                "upgrade failed at \(result.step ?? "unknown"), see ~/Library/Logs/Tickler/upgrade.log"
-            )
+            // The reason is already on stderr (the Upgrader's log); upgrade.log is only written when the app runs this.
+            throw CLIError.runtime("upgrade failed at \(result.step ?? "unknown")")
         }
         if !json {
             context.stdout.line("upgraded to \(target)")
