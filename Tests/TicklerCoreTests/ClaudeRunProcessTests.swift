@@ -35,8 +35,8 @@ struct ClaudeRunProcessTests {
         let result = await shell("sleep 30", timeout: 0.5).run()
         #expect(result.timedOut)
         #expect(!result.cancelled)
-        // Far below the sleep, loose enough for a loaded CI runner (3.1 s seen).
-        #expect(Date().timeIntervalSince(start) < 10)
+        // Below the 30 s sleep. A 3-core CI runner starts every test at once: 14.7 s seen, the bound grows with the suite.
+        #expect(Date().timeIntervalSince(start) < 25)
     }
 
     @Test func cancelTerminates() async throws {
@@ -48,7 +48,7 @@ struct ClaudeRunProcessTests {
         let result = await task.value
         #expect(result.cancelled)
         #expect(!result.timedOut)
-        #expect(Date().timeIntervalSince(start) < 10)
+        #expect(Date().timeIntervalSince(start) < 25)
     }
 
     /// The login shell runs `claude` as a child, not through `exec`: a stop must reach it too.

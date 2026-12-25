@@ -30,8 +30,8 @@ struct ProcessOutcomeTests {
         let start = Date()
         let outcome = try await run("sleep 30 & echo done", timeout: 60)
         #expect(String(decoding: outcome.output, as: UTF8.self) == "done\n")
-        // Waiting for the child takes 30 s; 10 s past the grace leaves room for slow CI runners (seen at 6.7 s).
-        #expect(Date().timeIntervalSince(start) < ProcessOutcome.drainGrace + 10)
+        // Waiting for the child takes 30 s. A 3-core CI runner starts every test at once: 12.8 s seen.
+        #expect(Date().timeIntervalSince(start) < 25)
     }
 
     /// `terminate()` already signals the group; a child ignoring SIGTERM is only stopped by the group SIGKILL.
@@ -56,14 +56,14 @@ struct ProcessOutcomeTests {
     }
 
     @Test func hungToolsLeaveTheCooperativePoolFree() async throws {
-        let runner = DirectRunner(timeout: 20)
+        let runner = DirectRunner(timeout: 30)
         let hung = (0 ..< ProcessInfo.processInfo.activeProcessorCount * 2).map { _ in
-            Task { try await runner.run("sleep", ["12"]) }
+            Task { try await runner.run("sleep", ["20"]) }
         }
         let start = Date()
         _ = await Task.detached { 1 }.value
-        // A blocked pool waits for the 12 s sleeps; 8 s leaves room for slow CI runners (seen at 4.5 s).
-        #expect(Date().timeIntervalSince(start) < 8)
+        // A blocked pool waits for the 20 s sleeps. A 3-core CI runner starts every test at once: 10.5 s seen.
+        #expect(Date().timeIntervalSince(start) < 18)
         for task in hung {
             _ = try await task.value
         }
