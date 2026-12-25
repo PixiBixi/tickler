@@ -97,8 +97,18 @@ public struct AppleScriptTerminalDriver: TerminalDriver {
         try spawn(cwd: cwd, command: command)
     }
 
-    /// The scripts above already bring the app forward.
-    public func bringToFront() {}
+    /// `activate(paneId:)` and the spawn scripts bring the app forward; this is for a terminal that cannot say
+    /// which pane holds the session, where coming forward is all there is to do.
+    public func bringToFront() {
+        _ = try? runner.run(
+            #"on run argv\#ntell application id (item 1 of argv) to activate\#nend run"#,
+            arguments: [bundleIdentifier]
+        )
+    }
+
+    public var activateBringsToFront: Bool {
+        true
+    }
 
     public func killPane(_: String) throws {}
 
@@ -296,7 +306,9 @@ public struct CompositeTerminalDriver: TerminalDriver {
         if !pane.isEmpty {
             try member.driver.activate(paneId: pane)
         }
-        member.driver.bringToFront()
+        if pane.isEmpty || !member.driver.activateBringsToFront {
+            member.driver.bringToFront()
+        }
     }
 
     /// The chosen terminal when forced, else the preferred running one, else the preferred installed one.

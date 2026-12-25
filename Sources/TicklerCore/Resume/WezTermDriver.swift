@@ -12,12 +12,18 @@ public protocol TerminalDriver: Sendable {
     @discardableResult
     func start(cwd: String, command: [String]) throws -> String?
     func bringToFront()
+    /// True when `activate(paneId:)` already brings the application forward.
+    var activateBringsToFront: Bool { get }
     func killPane(_ paneId: String) throws
     /// Types `text` into a pane's input without pressing Return; false when the terminal cannot.
     func type(_ text: String, intoPane paneId: String) throws -> Bool
 }
 
 public extension TerminalDriver {
+    var activateBringsToFront: Bool {
+        false
+    }
+
     func type(_: String, intoPane _: String) throws -> Bool {
         false
     }

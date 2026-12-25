@@ -127,6 +127,20 @@ struct TerminalDriverTests {
         #expect(try AppleScriptTerminalDriver.ghostty(runner: runner).paneId(forTTY: "/dev/ttys001") == "")
     }
 
+    @Test func appleScriptTerminalsComeForwardOnlyWhenActivateDidNot() throws {
+        let runner = RecordingScriptRunner()
+        let composite = CompositeTerminalDriver(members: [
+            .init(name: "ghostty", driver: AppleScriptTerminalDriver.ghostty(runner: runner), installed: true),
+        ])
+        try composite.activate(paneId: "ghostty:")
+        #expect(runner.calls.count == 1)
+        #expect(runner.calls.first?.source.contains("to activate") == true)
+        #expect(runner.calls.first?.arguments == ["com.mitchellh.ghostty"])
+        try composite.activate(paneId: "ghostty:T-42")
+        #expect(runner.calls.count == 2)
+        #expect(runner.calls.last?.arguments == ["T-42"])
+    }
+
     @Test func compositeSpawnsInThePreferredRunningTerminal() throws {
         let ghostty = FakeDriver()
         ghostty.running = false
