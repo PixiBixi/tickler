@@ -308,10 +308,12 @@ public final class ReminderStore: Sendable {
     }
 
     /// Records a due run that did not start (Mac asleep, session busy...), so it is not retried.
+    /// Same guard as `startRun` (#76): nil, and nothing written, unless the reminder is still open, auto-run and due at `expected`.
     @discardableResult
-    public func recordSkipped(_ reminderId: String, reason: String, at date: Date) throws -> AutoRun {
-        let run = try database.pool.write { db in
+    public func recordSkipped(_ reminderId: String, reason: String, at date: Date, expectingDueAt expected: Date) throws -> AutoRun? {
+        let run = try database.pool.write { db -> AutoRun? in
             guard let reminder = try Reminder.fetchOne(db, key: reminderId) else { throw StoreError.notFound(reminderId) }
+            guard reminder.status == .open, reminder.autoRun != nil, reminder.dueAt == expected else { return nil }
             let run = try AutoRun(
                 id: Self.newRunId(db), reminderId: reminderId, forDueAt: reminder.dueAt, sessionId: reminder.continuedSessionId,
                 mode: reminder.autoRunMode ?? .read, startedAt: date, endedAt: date, state: .skipped, error: reason
@@ -319,7 +321,9 @@ public final class ReminderStore: Sendable {
             try run.insert(db)
             return run
         }
-        onChange()
+        if run != nil {
+            onChange()
+        }
         return run
     }
 

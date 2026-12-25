@@ -143,11 +143,26 @@ struct AutoRunStoreTests {
     @Test func recordSkippedStoresAReason() throws {
         let store = try Fixture.store()
         let created = try reminder(store)
-        let run = try store.recordSkipped(created.id, reason: "Mac was asleep", at: Fixture.now)
+        let skipped = try store.recordSkipped(created.id, reason: "Mac was asleep", at: Fixture.now, expectingDueAt: created.dueAt)
+        let run = try #require(skipped)
         #expect(run.state == .skipped)
         #expect(run.error == "Mac was asleep")
         #expect(run.endedAt == Fixture.now)
         #expect(try store.startRun(created.id, at: Fixture.now) != nil)
+    }
+
+    @Test func recordSkippedIgnoresAReminderChangedSinceTheDecision() throws {
+        let store = try Fixture.store()
+        let snoozed = try reminder(store)
+        _ = try store.reschedule(snoozed.id, to: Fixture.date("2026-10-07 09:30"))
+        let stopped = try reminder(store)
+        _ = try store.setAutoRun(stopped.id, nil)
+        let closed = try reminder(store)
+        _ = try store.markDone(closed.id)
+        for stale in [snoozed, stopped, closed] {
+            #expect(try store.recordSkipped(stale.id, reason: "Session open", at: Fixture.now, expectingDueAt: stale.dueAt) == nil)
+            #expect(try store.runs(for: stale.id).isEmpty)
+        }
     }
 
     @Test func interruptRunningMarksFailed() throws {
