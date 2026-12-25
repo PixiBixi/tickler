@@ -9,6 +9,8 @@ public struct DesktopSessionIndex: Sendable {
     }
 
     let directory: URL
+    /// The app's records reach hundreds of kilobytes: the bound only stops a file that is not one.
+    static let recordLimit = 32 << 20
 
     public init(
         directory: URL = FileManager.default.homeDirectoryForCurrentUser
@@ -25,7 +27,7 @@ public struct DesktopSessionIndex: Sendable {
     public func desktopSessionId(wrapping cliSessionId: String) -> String? {
         guard let files = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: nil) else { return nil }
         for case let file as URL in files where file.pathExtension == "json" && file.lastPathComponent.hasPrefix("local_") {
-            guard let data = try? Data(contentsOf: file),
+            guard let data = BoundedFile.data(at: file, limit: Self.recordLimit),
                   let record = try? JSONDecoder().decode(Record.self, from: data),
                   record.cliSessionId == cliSessionId,
                   Self.isDesktopSessionId(record.sessionId)

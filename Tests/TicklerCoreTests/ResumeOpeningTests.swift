@@ -76,4 +76,12 @@ struct ResumeOpeningTests {
         #expect(wezterm.calls == ["start \(folder)"])
         #expect(wezterm.runningChecks == 1)
     }
+
+    @Test func skipsARegistryFileTooLargeToBeARecord() throws {
+        let padding = String(repeating: " ", count: BoundedFile.defaultLimit)
+        let json = #"{"sessionId":"\#(sessionId)","pid":77,"cwd":"/tmp"\#(padding)}"#
+        try json.write(to: registryDir.appendingPathComponent("77.json"), atomically: true, encoding: .utf8)
+        try writeRecord(pid: 78)
+        #expect(SessionRegistry(directory: registryDir).allRecords().map(\.pid) == [78])
+    }
 }

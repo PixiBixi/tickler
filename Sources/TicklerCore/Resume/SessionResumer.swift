@@ -223,6 +223,7 @@ public struct SessionRegistry: Sendable {
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         return files
             .filter { $0.pathExtension == "json" }
-            .compactMap { try? JSONDecoder().decode(Record.self, from: Data(contentsOf: $0)) }
+            .compactMap { BoundedFile.data(at: $0) }
+            .compactMap { try? JSONDecoder().decode(Record.self, from: $0) }
     }
 }

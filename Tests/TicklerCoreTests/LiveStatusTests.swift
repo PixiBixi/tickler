@@ -376,6 +376,19 @@ struct JiraTokenDiscoveryTests {
         )
         #expect(JiraTokenDiscovery.find(home: home) == .init(token: "secret-file", path: "~/.zsh_work_secrets"))
     }
+
+    /// "secret" in a name also matches archives and disk images: only a file the size of a shell file is read.
+    @Test func skipsAFileTooLargeToBeAShellFile() throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("home-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let large = "export JIRA_API_TOKEN=from-archive\n" + String(repeating: "#", count: BoundedFile.defaultLimit)
+        try large.write(to: home.appendingPathComponent("client_secret_backup.zip"), atomically: true, encoding: .utf8)
+        #expect(JiraTokenDiscovery.find(home: home) == nil)
+        #expect(BoundedFile.text(at: home.appendingPathComponent("client_secret_backup.zip")) == nil)
+        #expect(BoundedFile.text(at: home.appendingPathComponent("client_secret_backup.zip"), limit: 2 << 20) == large)
+        #expect(BoundedFile.data(at: home.appendingPathComponent("missing")) == nil)
+    }
 }
 
 struct AppToolRunnerRetryTests {
