@@ -30,6 +30,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      # make pastes VERSION into its recipes: a tag with shell syntax would run in the job that holds the signing key.
+      - name: Check the tag
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a release tag: $GITHUB_REF_NAME" >&2; exit 1; }
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
