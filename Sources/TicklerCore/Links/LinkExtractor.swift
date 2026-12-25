@@ -13,8 +13,11 @@ public enum LinkKind: String, Codable, Sendable, CaseIterable {
 public enum LinkExtractor {
     private static let trailing = CharacterSet(charactersIn: ").,;:!?'\"»]")
 
+    /// Built once: creating a detector costs ten times a match.
+    static let linkDetector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+
     public static func extract(from text: String) -> [URL] {
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return [] }
+        guard let detector = linkDetector else { return [] }
         let range = NSRange(text.startIndex..., in: text)
         var seen = Set<String>()
         var urls: [URL] = []
