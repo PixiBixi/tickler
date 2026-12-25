@@ -14,7 +14,7 @@ public enum JiraTokenDiscovery {
 
     public static func find(home: URL = FileManager.default.homeDirectoryForCurrentUser, fileManager: FileManager = .default) -> Found? {
         for file in candidates(home: home, fileManager: fileManager) {
-            guard let text = try? String(contentsOf: file, encoding: .utf8), let token = token(in: text) else { continue }
+            guard let text = BoundedFile.text(at: file), let token = token(in: text) else { continue }
             return Found(token: token, path: "~/" + file.lastPathComponent)
         }
         return nil

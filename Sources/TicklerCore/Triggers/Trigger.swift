@@ -15,7 +15,9 @@ public enum Trigger: Hashable, Sendable {
 
     public init?(_ raw: String) {
         let text = raw.trimmingCharacters(in: .whitespaces)
-        guard !text.contains(where: \.isNewline) else { return nil }
+        // The status name ends up in the resume message: same filter as the prompt, refused instead of stripped.
+        let unsafe = text.unicodeScalars.contains { $0.properties.generalCategory == .control || $0.properties.generalCategory == .format }
+        guard !unsafe, !text.contains(where: \.isNewline) else { return nil }
         switch text.lowercased() {
         case "merged": self = .merged
         case "pipeline-green": self = .pipelineGreen

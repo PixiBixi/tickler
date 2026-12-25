@@ -32,10 +32,30 @@ public func shellJoin(_ words: [String]) -> String {
 /// single-quoted word holding no quote and no backslash pair, which every shell takes literally. Do NOT type `shellJoin`.
 func typedLine(cwd: String, command: [String]) -> String {
     let script = "cd " + shellJoin([cwd]) + " && " + shellJoin(command)
-    let encoded = script.replacingOccurrences(of: #"\"#, with: #"\0134"#).replacingOccurrences(of: "'", with: #"\0047"#)
-    let run = #"/bin/zsh -c 'eval "$(printf %b "$1")"' tickler '"# + encoded + "'"
-    // The tab stays in the folder once claude exits, unless its path needs quoting beyond plain quotes.
-    return cwd.contains(where: { $0 == "'" || $0 == "\\" }) ? run : "cd '\(cwd)'; " + run
+    let run = #"/bin/zsh -c 'eval "$(printf %b "$1")"' tickler '"# + typedEncoding(script) + "'"
+    // The tab stays in the folder once claude exits, unless its path needs more than plain quotes.
+    return cwd.unicodeScalars.contains(where: needsTypedEncoding) ? run : "cd '\(cwd)'; " + run
+}
+
+/// A typed control character acts on the line editor (Ctrl-U kills the line, a newline runs it): never type one raw.
+private func needsTypedEncoding(_ scalar: Unicode.Scalar) -> Bool {
+    scalar == "'" || scalar == "\\" || scalar.properties.generalCategory == .control
+}
+
+/// Quotes, backslashes and control characters as the octal escapes `printf %b` decodes, byte by byte.
+private func typedEncoding(_ script: String) -> String {
+    var encoded = ""
+    for scalar in script.unicodeScalars {
+        guard needsTypedEncoding(scalar) else {
+            encoded.unicodeScalars.append(scalar)
+            continue
+        }
+        for byte in String(scalar).utf8 {
+            let octal = String(byte, radix: 8)
+            encoded += #"\0"# + String(repeating: "0", count: 3 - octal.count) + octal
+        }
+    }
+    return encoded
 }
 
 /// A terminal scripted through its AppleScript dictionary: iTerm2 and Ghostty.
@@ -77,8 +97,18 @@ public struct AppleScriptTerminalDriver: TerminalDriver {
         try spawn(cwd: cwd, command: command)
     }
 
-    /// The scripts above already bring the app forward.
-    public func bringToFront() {}
+    /// `activate(paneId:)` and the spawn scripts bring the app forward; this is for a terminal that cannot say
+    /// which pane holds the session, where coming forward is all there is to do.
+    public func bringToFront() {
+        _ = try? runner.run(
+            #"on run argv\#ntell application id (item 1 of argv) to activate\#nend run"#,
+            arguments: [bundleIdentifier]
+        )
+    }
+
+    public var activateBringsToFront: Bool {
+        true
+    }
 
     public func killPane(_: String) throws {}
 
@@ -270,25 +300,47 @@ public struct CompositeTerminalDriver: TerminalDriver {
         return guess
     }
 
+    /// The composite asks each running member itself.
+    public func livePaneId(forTTY tty: String) throws -> String? {
+        try paneId(forTTY: tty)
+    }
+
     /// An empty pane id means a terminal just started without reporting its pane: bringing it forward is all there is to do.
     public func activate(paneId: String) throws {
         let (member, pane) = try resolve(paneId)
         if !pane.isEmpty {
             try member.driver.activate(paneId: pane)
         }
-        member.driver.bringToFront()
+        if pane.isEmpty || !member.driver.activateBringsToFront {
+            member.driver.bringToFront()
+        }
     }
 
     /// The chosen terminal when forced, else the preferred running one, else the preferred installed one.
-    public func spawn(cwd: String, command: [String]) throws -> String {
+    /// Each member is asked whether it runs at most once: every answer is a process.
+    public func open(cwd: String, command: [String]) throws -> (pane: String?, started: Bool) {
+        var answers: [String: Bool] = [:]
+        func runs(_ member: Member) -> Bool {
+            if let known = answers[member.name] {
+                return known
+            }
+            let answer = member.driver.isRunning()
+            answers[member.name] = answer
+            return answer
+        }
+        let anyRunning = members.contains(where: runs)
         let chosen = forced ? members.first(where: \.installed) : nil
-        guard let member = chosen ?? members.first(where: { $0.driver.isRunning() }) ?? members.first(where: \.installed) else {
+        guard let member = chosen ?? members.first(where: runs) ?? members.first(where: \.installed) else {
             throw ResumeError.terminal("no supported terminal found (WezTerm, Ghostty or iTerm2)")
         }
-        if member.driver.isRunning() {
-            return try "\(member.name):" + member.driver.spawn(cwd: cwd, command: command)
-        }
-        return try "\(member.name):" + (member.driver.start(cwd: cwd, command: command) ?? "")
+        let pane = try runs(member)
+            ? member.driver.spawn(cwd: cwd, command: command)
+            : member.driver.start(cwd: cwd, command: command) ?? ""
+        return ("\(member.name):\(pane)", !anyRunning)
+    }
+
+    public func spawn(cwd: String, command: [String]) throws -> String {
+        try open(cwd: cwd, command: command).pane ?? ""
     }
 
     public func start(cwd: String, command: [String]) throws -> String? {

@@ -15,6 +15,7 @@ public enum ResumeError: Error, Equatable, CustomStringConvertible {
     case invalidSessionId(String)
     case noFolder
     case folderMissing(String)
+    case folderUnsafe
     case notInWezTerm(pid: Int32)
     case terminal(String)
     case desktopApp(String)
@@ -26,6 +27,7 @@ public enum ResumeError: Error, Equatable, CustomStringConvertible {
         case let .invalidSessionId(id): "not a Claude session id: \(id)"
         case .noFolder: "the session is not running and the reminder has no folder to resume it in"
         case let .folderMissing(path): "folder \(path) does not exist"
+        case .folderUnsafe: "the folder name holds control characters: Tickler does not type it into a terminal"
         case let .notInWezTerm(pid): "the session runs as pid \(pid) but not in a WezTerm pane"
         case let .terminal(message): message
         case let .desktopApp(message): "cannot open the session in the Claude desktop app: \(message)"
@@ -113,7 +115,11 @@ public struct SessionResumer: Sendable {
         return try open(Self.freshCommand(prompt: prompt, claudeArguments: claudeArguments), in: folder)
     }
 
+    /// A control character in the folder would act on the terminal the command is typed into: refuse it.
     private func requireFolder(_ folder: String) throws {
+        guard !folder.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }) else {
+            throw ResumeError.folderUnsafe
+        }
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: folder, isDirectory: &isDirectory), isDirectory.boolValue else {
             throw ResumeError.folderMissing(folder)
@@ -123,19 +129,16 @@ public struct SessionResumer: Sendable {
     /// Runs `command` in `folder`, in a new tab or in a terminal started for it.
     private func open(_ command: [String], in folder: String) throws -> ResumeOutcome {
         try requireFolder(folder)
-        guard driver.isRunning() else {
-            _ = try driver.start(cwd: folder, command: command)
-            return .startedWindow
-        }
-        let pane = try driver.spawn(cwd: folder, command: command)
+        let opened = try driver.open(cwd: folder, command: command)
+        guard !opened.started, let pane = opened.pane else { return .startedWindow }
         try driver.activate(paneId: pane)
         driver.bringToFront()
         return .spawned(paneId: pane)
     }
 
     private func terminalPane(of pid: Int32) throws -> String? {
-        guard driver.isRunning(), let tty = inspector.ttyPath(of: pid) else { return nil }
-        return try driver.paneId(forTTY: tty)
+        guard let tty = inspector.ttyPath(of: pid) else { return nil }
+        return try driver.livePaneId(forTTY: tty)
     }
 
     /// The registry covers sessions started normally; a session resumed from another one has no file, so match its command line.
@@ -220,6 +223,7 @@ public struct SessionRegistry: Sendable {
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         return files
             .filter { $0.pathExtension == "json" }
-            .compactMap { try? JSONDecoder().decode(Record.self, from: Data(contentsOf: $0)) }
+            .compactMap { BoundedFile.data(at: $0) }
+            .compactMap { try? JSONDecoder().decode(Record.self, from: $0) }
     }
 }

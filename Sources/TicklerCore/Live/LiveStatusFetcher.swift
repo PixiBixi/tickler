@@ -198,16 +198,27 @@ public struct AppToolRunner: CommandRunning {
     /// Extra variables for one tool, read on every run: the app hands jira the token it keeps in its keychain.
     let environment: @Sendable (String) -> [String: String]
     let searchPath: [String]
+    let now: @Sendable () -> Date
+    private let shellFallback = OSAllocatedUnfairLock(initialState: ShellFallback())
+
+    /// A login shell sources the whole profile: one that never held a token is not started again on every poll.
+    struct ShellFallback {
+        static let pause: TimeInterval = 900
+        var worked = false
+        var pausedUntil: Date?
+    }
 
     public init(
         shell: LoginShellRunner = LoginShellRunner(),
         timeout: TimeInterval = 60,
         searchPath: [String] = AppToolRunner.searchPath,
-        environment: @escaping @Sendable (String) -> [String: String] = { _ in [:] }
+        environment: @escaping @Sendable (String) -> [String: String] = { _ in [:] },
+        now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.shell = shell
         self.timeout = timeout
         self.searchPath = searchPath
+        self.now = now
         self.environment = environment
     }
 
@@ -232,8 +243,31 @@ public struct AppToolRunner: CommandRunning {
         guard Self.needsShell(tool), extra["JIRA_API_TOKEN"] == nil else { return try await direct(tool, arguments, extra, timeout) }
         do {
             return try await direct(tool, arguments, extra, timeout)
-        } catch LiveError.failed {
-            return try await shell.run(tool, arguments, timeout: timeout)
+        } catch let failure as LiveError {
+            guard case .failed = failure, shellFallbackIsDue() else { throw failure }
+            return try await throughShell(tool, arguments, timeout)
+        }
+    }
+
+    private func shellFallbackIsDue() -> Bool {
+        let date = now()
+        return shellFallback.withLock { state in state.pausedUntil.map { date >= $0 } ?? true }
+    }
+
+    /// A shell that answered once keeps being asked; one that only ever failed is left alone for `ShellFallback.pause`.
+    private func throughShell(_ tool: String, _ arguments: [String], _ timeout: TimeInterval) async throws -> Data {
+        do {
+            let output = try await shell.run(tool, arguments, timeout: timeout)
+            shellFallback.withLock { $0 = ShellFallback(worked: true, pausedUntil: nil) }
+            return output
+        } catch {
+            let date = now()
+            shellFallback.withLock { state in
+                if !state.worked {
+                    state.pausedUntil = date.addingTimeInterval(ShellFallback.pause)
+                }
+            }
+            throw error
         }
     }
 

@@ -45,7 +45,7 @@ public enum ToolCheck {
     }
 
     /// The Homebrew version from the Cellar path the binary links to, without running the tool.
-    public static func version(of binary: String, fileManager: FileManager = .default) -> String? {
+    public static func version(of binary: String) -> String? {
         let resolved = URL(fileURLWithPath: binary).resolvingSymlinksInPath().pathComponents
         guard let cellar = resolved.firstIndex(of: "Cellar"), cellar + 2 < resolved.count else { return nil }
         return resolved[cellar + 2]

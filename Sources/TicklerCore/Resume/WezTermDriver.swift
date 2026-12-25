@@ -12,14 +12,33 @@ public protocol TerminalDriver: Sendable {
     @discardableResult
     func start(cwd: String, command: [String]) throws -> String?
     func bringToFront()
+    /// True when `activate(paneId:)` already brings the application forward.
+    var activateBringsToFront: Bool { get }
     func killPane(_ paneId: String) throws
     /// Types `text` into a pane's input without pressing Return; false when the terminal cannot.
     func type(_ text: String, intoPane paneId: String) throws -> Bool
+    /// A new tab when the terminal runs, else a window of a terminal started for it (`started`), asking once.
+    func open(cwd: String, command: [String]) throws -> (pane: String?, started: Bool)
+    /// The pane showing `tty`; nil when the terminal is not running or does not hold it.
+    func livePaneId(forTTY tty: String) throws -> String?
 }
 
 public extension TerminalDriver {
+    var activateBringsToFront: Bool {
+        false
+    }
+
     func type(_: String, intoPane _: String) throws -> Bool {
         false
+    }
+
+    func open(cwd: String, command: [String]) throws -> (pane: String?, started: Bool) {
+        guard isRunning() else { return try (start(cwd: cwd, command: command), true) }
+        return try (spawn(cwd: cwd, command: command), false)
+    }
+
+    func livePaneId(forTTY tty: String) throws -> String? {
+        isRunning() ? try paneId(forTTY: tty) : nil
     }
 }
 
@@ -47,7 +66,7 @@ public struct WezTermDriver: TerminalDriver {
     }
 
     public static func processExists(_ pid: Int32) -> Bool {
-        kill(pid, 0) == 0 || errno == EPERM
+        SystemProcessInspector().isAlive(pid)
     }
 
     /// The configured path first, then Homebrew, then the binary inside the app bundle.

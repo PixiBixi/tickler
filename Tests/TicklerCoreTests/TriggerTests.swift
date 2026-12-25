@@ -20,6 +20,10 @@ struct TriggerTests {
         #expect(Trigger("jira:") == nil)
         #expect(Trigger("jira:  ") == nil)
         #expect(Trigger("jira:a\nb") == nil)
+        // The name is copied into the resume message: no escape sequence, no invisible character.
+        #expect(Trigger("jira:In\u{1B}[31m Review") == nil)
+        #expect(Trigger("jira:In\u{200B}Review") == nil)
+        #expect(Trigger("jira:In\u{202E}Review") == nil)
     }
 
     @Test func rawValueRoundTrips() {

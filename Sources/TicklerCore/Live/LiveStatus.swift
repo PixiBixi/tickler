@@ -9,11 +9,14 @@ public enum LiveTarget: Hashable, Sendable {
     public init?(link: ReminderLink) {
         guard let url = URL(string: link.url), let host = url.host(), host.wholeMatch(of: /[a-z0-9.-]+/) != nil else { return nil }
         let parts = url.pathComponents.filter { $0 != "/" }
-        let segment = /[A-Za-z0-9._-]+/
+        // `.` and `..` match the pattern but are path navigation, not a group or a repository.
+        func isSegment(_ part: String) -> Bool {
+            part.wholeMatch(of: /[A-Za-z0-9._-]+/) != nil && part != "." && part != ".."
+        }
         switch link.kind {
         case .gitlabMR:
             guard let dash = parts.firstIndex(of: "-"), dash > 0, dash + 2 < parts.count, parts[dash + 1] == "merge_requests",
-                  let iid = Int(parts[dash + 2]), parts[..<dash].allSatisfy({ $0.wholeMatch(of: segment) != nil }) else { return nil }
+                  let iid = Int(parts[dash + 2]), parts[..<dash].allSatisfy(isSegment) else { return nil }
             self = .gitlabMR(host: host, project: parts[..<dash].joined(separator: "/"), iid: iid)
         case .jira:
             guard let index = parts.firstIndex(of: "browse"), index + 1 < parts.count,
@@ -21,7 +24,7 @@ public enum LiveTarget: Hashable, Sendable {
             self = .jira(host: host, key: parts[index + 1])
         case .githubPR:
             guard parts.count >= 4, parts[2] == "pull", let number = Int(parts[3]),
-                  parts[0].wholeMatch(of: segment) != nil, parts[1].wholeMatch(of: segment) != nil else { return nil }
+                  isSegment(parts[0]), isSegment(parts[1]) else { return nil }
             self = .githubPR(owner: parts[0], repo: parts[1], number: number)
         case .grafana, .slack, .other:
             return nil

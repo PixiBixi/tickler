@@ -108,8 +108,4 @@ public struct SystemProcessInspector: ProcessInspecting {
         }
         return nil
     }
-
-    static func isResume(of sessionId: String, arguments args: [String]) -> Bool {
-        resumedSession(in: args) == sessionId
-    }
 }

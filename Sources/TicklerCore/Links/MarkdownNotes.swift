@@ -74,7 +74,7 @@ public enum MarkdownNotes {
 
     /// Wraps bare URLs as `[label](url)`; URLs already inside Markdown links or angle brackets stay as written.
     public static func autolink(_ text: String) -> String {
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return text }
+        guard let detector = LinkExtractor.linkDetector else { return text }
         let nsText = text as NSString
         var result = ""
         var cursor = 0
