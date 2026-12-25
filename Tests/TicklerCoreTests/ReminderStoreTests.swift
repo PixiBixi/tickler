@@ -332,4 +332,31 @@ struct ReminderStoreSyncTests {
         #expect(back.status == .done && back.doneAt == done.doneAt)
         #expect(throws: StoreError.notFound("zzzzzz")) { try store.restore("zzzzzz") }
     }
+
+    @Test func aNewDatabaseIsPrivateToItsOwner() throws {
+        let path = Fixture.temporaryDatabasePath()
+        let database = try TicklerDatabase(path: path)
+        try database.pool.write { db in try db.execute(sql: "INSERT INTO setting (key, value) VALUES ('probe', '1')") }
+        _ = try TicklerDatabase(path: path)
+        func mode(_ file: String) throws -> Int? {
+            try FileManager.default.attributesOfItem(atPath: file)[.posixPermissions] as? Int
+        }
+        #expect(try mode((path as NSString).deletingLastPathComponent) == 0o700)
+        for file in [path, path + "-wal", path + "-shm"] where FileManager.default.fileExists(atPath: file) {
+            #expect(try mode(file) == 0o600)
+        }
+        #expect(try mode(path) == 0o600)
+    }
+
+    @Test func anExistingDirectoryKeepsItsMode() throws {
+        let path = Fixture.temporaryDatabasePath()
+        let directory = (path as NSString).deletingLastPathComponent
+        try FileManager.default.createDirectory(
+            atPath: directory,
+            withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o755]
+        )
+        _ = try TicklerDatabase(path: path)
+        #expect(try FileManager.default.attributesOfItem(atPath: directory)[.posixPermissions] as? Int == 0o755)
+    }
 }
