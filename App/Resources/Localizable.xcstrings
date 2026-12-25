@@ -1314,8 +1314,15 @@
         }
       }
     },
-    "**gras**  *italique*  `code`  # titre  - liste  [lien](url)": {
-      "shouldTranslate": false
+    "**bold**  *italic*  `code`  # heading  - list  [link](url)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**gras**  *italique*  `code`  # titre  - liste  [lien](url)"
+          }
+        }
+      }
     },
     "1 hour": {
       "localizations": {

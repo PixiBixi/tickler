@@ -14,7 +14,8 @@ struct NotesView: View {
                 Text("Notes").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
                 Spacer()
                 if isEditing {
-                    Text(verbatim: "**gras**  *italique*  `code`  # titre  - liste  [lien](url)")
+                    // Verbatim: the hint shows the Markdown syntax instead of applying it.
+                    Text(verbatim: String(localized: "**bold**  *italic*  `code`  # heading  - list  [link](url)"))
                         .font(.system(size: 10, design: .monospaced))
                         .foregroundStyle(.tertiary)
                     Button("Done") { finish() }
