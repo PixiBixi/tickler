@@ -359,4 +359,14 @@ struct ReminderStoreSyncTests {
         _ = try TicklerDatabase(path: path)
         #expect(try FileManager.default.attributesOfItem(atPath: directory)[.posixPermissions] as? Int == 0o755)
     }
+
+    @Test func theDoneListUsesItsIndex() throws {
+        let store = try Fixture.store()
+        let plan = try store.database.pool.read { db in
+            try Row.fetchAll(
+                db, sql: "EXPLAIN QUERY PLAN SELECT * FROM reminder WHERE status = 'done' ORDER BY doneAt DESC, createdAt LIMIT 100"
+            ).map { $0["detail"] as String }.joined(separator: "\n")
+        }
+        #expect(plan.contains("reminder_on_status_doneAt"))
+    }
 }

@@ -92,6 +92,10 @@ public final class TicklerDatabase: Sendable {
                 table.add(column: "claudeArgs", .text)
             }
         }
+        // Additive: the done list is read on every app reload. Same order as its sort, so equal dates keep the row order.
+        migrator.registerMigration("v12-done-index") { db in
+            try db.execute(sql: "CREATE INDEX reminder_on_status_doneAt ON reminder(status, doneAt DESC, createdAt)")
+        }
         return migrator
     }
 
