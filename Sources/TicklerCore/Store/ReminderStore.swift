@@ -204,6 +204,16 @@ public final class ReminderStore: Sendable {
         }
     }
 
+    /// Undoes `delete`: the reminder is open again, or done if it was closed before, and nothing else changes.
+    @discardableResult
+    public func restore(_ id: String) throws -> Reminder {
+        let current = try require(id)
+        guard current.status == .deleted else { throw StoreError.invalid("\(id) is not deleted") }
+        return try mutate(id, onlyIf: { $0.status == .deleted }, { reminder, _ in
+            reminder.status = reminder.doneAt == nil ? .open : .done
+        })
+    }
+
     /// Sets, replaces or (nil) removes the trigger. A new trigger forgets the previous firing.
     @discardableResult
     public func setTrigger(_ id: String, _ trigger: Trigger?) throws -> Reminder {

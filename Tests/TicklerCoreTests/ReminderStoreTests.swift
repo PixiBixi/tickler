@@ -316,4 +316,20 @@ struct ReminderStoreSyncTests {
         #expect(try later.markDone(deleted.id).status == .deleted)
         #expect(try store.require(deleted.id).doneAt == nil)
     }
+
+    @Test func restoreUndoesADelete() throws {
+        let store = try Fixture.store()
+        let open = try store.add(Fixture.draft("open", at: "2026-10-02 09:00"))
+        try store.delete(open.id)
+        let restored = try store.restore(open.id)
+        #expect(restored.status == .open)
+        #expect(restored.dueAt == open.dueAt && restored.notifiedAt == open.notifiedAt)
+        #expect(throws: StoreError.invalid("\(open.id) is not deleted")) { try store.restore(open.id) }
+        let closed = try store.add(Fixture.draft("closed", at: "2026-10-02 09:00"))
+        let done = try store.markDone(closed.id)
+        try store.delete(closed.id)
+        let back = try store.restore(closed.id)
+        #expect(back.status == .done && back.doneAt == done.doneAt)
+        #expect(throws: StoreError.notFound("zzzzzz")) { try store.restore("zzzzzz") }
+    }
 }
