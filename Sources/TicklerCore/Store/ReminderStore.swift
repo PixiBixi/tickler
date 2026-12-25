@@ -113,6 +113,7 @@ public final class ReminderStore: Sendable {
     @discardableResult
     public func add(_ draft: ReminderDraft) throws -> Reminder {
         let stamp = now()
+        try Self.requireStorable(draft.dueAt, draft.notBefore, draft.deadline)
         let claudeArgs = try Self.storedClaudeArgs(draft.claudeArgs)
         let reminder = try database.pool.write { db in
             var id = ReminderID.generate()
@@ -149,7 +150,8 @@ public final class ReminderStore: Sendable {
     /// Moves the due date, even to the same one; see `rescheduled`.
     @discardableResult
     public func reschedule(_ id: String, to dueAt: Date) throws -> Reminder {
-        try mutate(id) { reminder, _ in Self.rescheduled(&reminder, to: dueAt) }
+        try Self.requireStorable(dueAt)
+        return try mutate(id) { reminder, _ in Self.rescheduled(&reminder, to: dueAt) }
     }
 
     /// Edits title and notes; a changed date is a reschedule. Notes rebuild the links, explicit ones stay.
@@ -171,6 +173,13 @@ public final class ReminderStore: Sendable {
             return try ClaudeArgs.encode(ClaudeArgs.canonical(entries))
         } catch {
             throw StoreError.invalid("--claude-arg: \(error)")
+        }
+    }
+
+    /// Refuses a date past `StorableDate.latest` before any write: the row could never be read back.
+    static func requireStorable(_ dates: Date?...) throws {
+        guard dates.allSatisfy({ $0.map(StorableDate.contains) ?? true }) else {
+            throw StoreError.invalid("the date is too far in the future (after year 9998)")
         }
     }
 

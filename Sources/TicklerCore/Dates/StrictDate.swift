@@ -21,3 +21,13 @@ public enum StrictDate {
         return String(format: "%04d-%02d-%02d %02d:%02d", parts.year!, parts.month!, parts.day!, parts.hour!, parts.minute!)
     }
 }
+
+/// The latest date Tickler stores. GRDB writes a longer year it cannot read back, and one such row fails every read.
+public enum StorableDate {
+    /// 9999-01-01 00:00 UTC: the local year keeps 4 digits in every time zone.
+    public static let latest = Date(timeIntervalSince1970: 253_370_764_800)
+
+    public static func contains(_ date: Date) -> Bool {
+        date <= latest
+    }
+}

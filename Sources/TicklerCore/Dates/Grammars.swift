@@ -58,7 +58,8 @@ public enum Grammars {
     public static let all: [DateGrammar] = [french, english]
 }
 
-/// Free-text dates for people: ISO first, then the preferred language, then the others. Never returns a past date.
+/// Free-text dates for people: ISO first, then the preferred language, then the others. Never returns a past date,
+/// nor one past `StorableDate.latest` ("in 90000000 h").
 public struct DateParser: Sendable {
     public let grammars: [DateGrammar]
 
@@ -70,7 +71,7 @@ public struct DateParser: Sendable {
     public func parse(_ input: String, now: Date = Date(), calendar: Calendar = .current) -> Date? {
         let candidate = StrictDate.parse(input, calendar: calendar)
             ?? grammars.lazy.compactMap { $0.parse(input, now: now, calendar: calendar) }.first
-        guard let candidate, candidate > now else { return nil }
+        guard let candidate, candidate > now, StorableDate.contains(candidate) else { return nil }
         return candidate
     }
 }
