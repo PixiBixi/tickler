@@ -26,6 +26,9 @@ public enum ClaudeSkill {
         }
     }
 
+    /// First word of what `tickler skill install --keep-edited` prints for an edited skill: the upgrade reads it.
+    public static let keptLabel = "kept"
+
     /// `$CLAUDE_CONFIG_DIR/skills/tickler`, else `~/.claude/skills/tickler`.
     public static func directory(environment: [String: String]) -> URL {
         ClaudeConfig.directory(environment: environment).appendingPathComponent("skills/tickler")

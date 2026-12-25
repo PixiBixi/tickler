@@ -174,22 +174,26 @@ public enum SessionDigest {
         "- \(label): [\(title(reminder.title))](tickler://open/\(reminder.id))" + (reminder.isLate ? " (late)" : "")
     }
 
-    /// One line, at most 100 characters, no control or format characters, no `[` `]` (so no markdown link).
+    /// A base letter may carry any number of combining marks: characters alone would not bound the size.
+    static let maxTitleScalars = 400
+
+    /// One line, at most 100 characters and 400 scalars, no control or format characters, and no `[` `]` `<` `>`
+    /// (so no markdown link, autolink or pseudo-tag).
     public static func title(_ text: String) -> String {
         let joined = text.split(whereSeparator: \.isNewline).joined(separator: " ")
         let kept = joined.unicodeScalars.filter { $0.properties.generalCategory != .control && $0.properties.generalCategory != .format }
         var clean = String(String.UnicodeScalarView(kept))
-        clean = clean.replacingOccurrences(of: "[", with: "(").replacingOccurrences(of: "]", with: ")")
+        for (bracket, paren) in [("[", "("), ("]", ")"), ("<", "("), (">", ")")] {
+            clean = clean.replacingOccurrences(of: bracket, with: paren)
+        }
         let line = clean.trimmingCharacters(in: .whitespaces)
-        return line.count <= 100 ? line : String(line.prefix(99)) + "…"
+        let short = line.count <= 100 ? line : String(line.prefix(99)) + "…"
+        guard short.unicodeScalars.count > maxTitleScalars else { return short }
+        return String(String.UnicodeScalarView(short.unicodeScalars.prefix(maxTitleScalars - 1))) + "…"
     }
 
     /// "09:00" today, "Fri 9 Oct 09:30" otherwise; fixed English, as the context is for Claude.
     static func when(_ date: Date, now: Date, calendar: Calendar) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_GB")
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = calendar.isDate(date, inSameDayAs: now) ? "HH:mm" : "EEE d MMM HH:mm"
-        return formatter.string(from: date)
+        EnglishDate.string(date, calendar.isDate(date, inSameDayAs: now) ? EnglishDate.clock : EnglishDate.stamp, calendar: calendar)
     }
 }

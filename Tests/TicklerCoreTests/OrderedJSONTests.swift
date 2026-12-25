@@ -67,6 +67,16 @@ struct OrderedJSONTests {
         }
     }
 
+    @Test func deepNestingIsRefusedInsteadOfOverflowingTheStack() throws {
+        for open in ["[", "{\"a\":"] {
+            #expect(throws: OrderedJSONError.self) { try OrderedJSON.parse(String(repeating: open, count: 200_000)) }
+        }
+        let depth = 128
+        let nested = String(repeating: "[", count: depth) + String(repeating: "]", count: depth)
+        #expect(try OrderedJSON.parse(nested).printed().isEmpty == false)
+        #expect(throws: OrderedJSONError.self) { try OrderedJSON.parse("[" + nested + "]") }
+    }
+
     @Test func settingReplacesInPlaceOrAppends() throws {
         let value = try OrderedJSON.parse(#"{"a": 1, "b": 2}"#)
         #expect(value.setting("a", to: .bool(true)).printed() == "{\n  \"a\": true,\n  \"b\": 2\n}")

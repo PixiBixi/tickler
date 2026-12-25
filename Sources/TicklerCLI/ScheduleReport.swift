@@ -8,20 +8,12 @@ extension CLIContext {
 
     /// "09:30" in the calendar's time zone.
     func clock(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_GB")
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = "HH:mm"
-        return formatter.string(from: date)
+        EnglishDate.string(date, EnglishDate.clock, calendar: calendar)
     }
 
     /// "Mon 5 Oct 09:30": fixed English 24 h format in the calendar's time zone.
     func scheduleStamp(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_GB")
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = "EEE d MMM HH:mm"
-        return formatter.string(from: date)
+        EnglishDate.string(date, EnglishDate.stamp, calendar: calendar)
     }
 }
 

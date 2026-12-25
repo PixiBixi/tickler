@@ -16,7 +16,7 @@ struct ImportAppleCommand: TicklerSubcommand {
         let rows = try AppleImport.decode(context.fetchAppleReminders(list))
         let summary = try AppleImport.importRows(rows, into: store)
         for title in summary.withoutDate {
-            context.stdout.line("no date, skipped: \(title)")
+            context.stdout.line("no date, skipped: \(title.displaySafeLine)")
         }
         context.stdout.line(
             "imported \(summary.imported), skipped \(summary.alreadyImported) (already imported), \(summary.withoutDate.count) without date"

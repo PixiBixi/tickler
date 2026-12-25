@@ -14,6 +14,8 @@ private actor CallLog {
 private struct RecordingRunner: CommandRunning {
     let log = CallLog()
     var failing: [String] = []
+    /// Standard output of the commands ending with the key.
+    var outputs: [String: String] = [:]
     /// Called with the result file expectation when `open` runs.
     var onOpen: (@Sendable () -> Bool)?
     let openSawResult = CallLog()
@@ -36,7 +38,7 @@ private struct RecordingRunner: CommandRunning {
         await log.add(line)
         if tool == "/usr/bin/open", let onOpen { await openSawResult.add(onOpen() ? "yes" : "no") }
         if failing.contains(where: { line.hasSuffix($0) }) { throw LiveError.failed(tool: tool, message: "boom") }
-        return Data()
+        return Data((outputs.first { line.hasSuffix($0.key) }?.value ?? "").utf8)
     }
 }
 
@@ -111,7 +113,7 @@ struct UpgraderTests {
         #expect(await runner.log.lines == [
             "/opt/homebrew/bin/brew update --quiet",
             "/opt/homebrew/bin/brew upgrade --cask tickler",
-            "/opt/homebrew/bin/tickler skill install",
+            "/opt/homebrew/bin/tickler skill install --keep-edited",
             "/usr/bin/open -a Tickler",
         ])
         #expect(result.ok)
@@ -144,13 +146,13 @@ struct UpgraderTests {
     @Test func skipsSkillWhenNotInstalled() async throws {
         let runner = RecordingRunner()
         _ = try await upgrader(runner, isolatedEnvironment(), skill: false).run(target: target)
-        #expect(await !runner.log.lines.contains { $0.hasSuffix("skill install") })
+        #expect(await !runner.log.lines.contains { $0.contains("skill install") })
     }
 
     @Test func upgradeFailureStopsChain() async throws {
         let runner = RecordingRunner(failing: ["upgrade --cask tickler"])
         let result = try await upgrader(runner, isolatedEnvironment(), relaunch: false).run(target: target)
-        #expect(await !runner.log.lines.contains { $0.hasSuffix("skill install") })
+        #expect(await !runner.log.lines.contains { $0.contains("skill install") })
         #expect(!result.ok)
         #expect(result.step == "upgrade")
         #expect(await !runner.log.lines.contains("/usr/bin/open -a Tickler"))
@@ -158,10 +160,25 @@ struct UpgraderTests {
     }
 
     @Test func skillFailureStillRelaunches() async throws {
-        let runner = RecordingRunner(failing: ["skill install"])
+        let runner = RecordingRunner(failing: ["skill install --keep-edited"])
         let result = try await upgrader(runner, isolatedEnvironment()).run(target: target)
         #expect(await runner.log.lines.contains("/usr/bin/open -a Tickler"))
         #expect(result.step == "skill")
+    }
+
+    @Test func anEditedSkillIsKeptAndTheUpgradeSucceeds() async throws {
+        let kept = "kept (edited, --force replaces it)\t/Users/me/.claude/skills/tickler/SKILL.md\n"
+        let runner = RecordingRunner(outputs: ["skill install --keep-edited": kept])
+        let result = try await upgrader(runner, isolatedEnvironment()).run(target: target)
+        #expect(result.ok)
+        #expect(result.to == target)
+        #expect(failures.lines == ["skill: edited skill kept, run tickler skill install --force to replace it"])
+    }
+
+    @Test func anInstalledSkillLogsNothing() async throws {
+        let runner = RecordingRunner(outputs: ["skill install --keep-edited": "updated\t/Users/me/.claude/skills/tickler/SKILL.md\n"])
+        _ = try await upgrader(runner, isolatedEnvironment()).run(target: target)
+        #expect(failures.lines.isEmpty)
     }
 
     @Test func lockRefusesSecondRun() async throws {

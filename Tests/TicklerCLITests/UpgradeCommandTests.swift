@@ -70,6 +70,7 @@ struct UpgradeCommandTests {
         #expect(result.code == 1)
         #expect(result.err.contains("upgrade: /opt/homebrew/bin/brew: boom\n"))
         #expect(result.err.contains("upgrade failed at upgrade"))
+        #expect(!result.err.contains("upgrade.log"))
     }
 
     @Test func upToDateRelaunches() {

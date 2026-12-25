@@ -17,11 +17,16 @@ struct SkillInstallCommand: TicklerSubcommand {
     )
 
     @Flag(help: "Replace a skill that was edited, or not installed by Tickler.") var force = false
+    @Flag(help: "Leave an edited skill as it is and succeed (used by tickler upgrade).") var keepEdited = false
     @OptionGroup var options: GlobalOptions
 
     func execute(_ context: CLIContext) throws {
         let directory = ClaudeSkill.directory(environment: context.environment)
         let path = ClaudeSkill.file(in: directory).path
+        if keepEdited, !force, ClaudeSkill.state(in: directory) == .edited {
+            context.stdout.line("\(ClaudeSkill.keptLabel) (edited, --force replaces it)\t\(path)")
+            return
+        }
         do {
             switch try ClaudeSkill.install(in: directory, force: force) {
             case .notInstalled: context.stdout.line("installed\t\(path)")

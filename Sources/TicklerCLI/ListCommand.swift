@@ -63,11 +63,14 @@ struct ShowCommand: TicklerSubcommand {
     func execute(_ context: CLIContext) throws {
         let store = try context.openStore(options)
         let reminder = try context.loadReminder(id, from: store)
+        if json {
+            // `context.json` reads the last run and the series itself.
+            try context.stdout.line(context.encodeJSON(context.json(reminder, store: store)))
+            return
+        }
         let lastRun = try store.lastRuns(for: [id])[id]
         let series = try reminder.seriesId.flatMap { try store.series($0) }
-        if json {
-            try context.stdout.line(context.encodeJSON(context.json(reminder, store: store)))
-        } else if let width = context.terminalWidth {
+        if let width = context.terminalWidth {
             let running = reminder.sessionId
                 .map { SessionResumer(driver: WezTermDriver(binary: URL(fileURLWithPath: "/usr/bin/false"))).isRunning(sessionId: $0) }
             let card = ReminderCard(now: context.now(), calendar: context.calendar, width: width, sessionRunning: running)

@@ -97,6 +97,23 @@ struct StatuslineCommandTests {
         #expect(cli.run("statusline", "--cwd", "/nowhere").out.isEmpty)
     }
 
+    @Test func gitLookupsShareOneSecond() {
+        let calls = NotifyCounter()
+        var cli = cli()
+        for index in 0 ..< 4 {
+            add(cli, "r\(index)", at: "2026-10-01 17:3\(index)", cwd: "/work/slow\(index)")
+        }
+        cli.gitRoot = { folder in
+            guard folder.hasPrefix("/work/slow") else { return "/work/platform" }
+            calls.bump()
+            Thread.sleep(forTimeInterval: 0.6)
+            return nil
+        }
+        #expect(cli.run("statusline", "--cwd", "/work/platform").code == 0)
+        // Four slow folders, 0.6 s each: the one-second budget stops the lookups after the second.
+        #expect(calls.count == 2)
+    }
+
     @Test func aMissingDatabaseIsEmptyAndIsNotCreated() {
         var cli = cli()
         cli.database = FileManager.default.temporaryDirectory.appendingPathComponent("absent-\(UUID().uuidString)/t.sqlite").path
@@ -134,4 +151,5 @@ private final class NotifyCounter: @unchecked Sendable {
     private var value = 0
     func bump() { lock.withLock { value += 1 } }
     var isUntouched: Bool { lock.withLock { value == 0 } }
+    var count: Int { lock.withLock { value } }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import Testing
 @testable import TicklerCLI
 @testable import TicklerCore
@@ -64,6 +65,49 @@ struct HookCommandTests {
         #expect(try context(result).contains("today 17:30: [from the current folder]"))
     }
 
+    @Test func aMissingDatabaseIsNotCreated() {
+        var cli = cli(stdin: "{}")
+        cli.database = FileManager.default.temporaryDirectory.appendingPathComponent("absent-\(UUID().uuidString)/t.sqlite").path
+        let result = cli.run("hook", "session-start")
+        #expect(result.code == 0)
+        #expect(result.out.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: (cli.database as NSString).deletingLastPathComponent))
+    }
+
+    @Test func sessionStartNeverWritesNorNotifies() throws {
+        let notified = HookNotifyCounter()
+        var cli = cli(stdin: #"{"cwd": "/work/platform/charts"}"#)
+        _ = cli.run("add", "check the rollout", "--at", "2026-10-01 17:30", "--session", "s1", "--cwd", "/work/platform")
+        let series = cli.run("add", "standup", "--at", "2026-10-02 09:00", "--every", "weekday", "--fixed", "--cwd", "/work/platform")
+        #expect(series.code == 0)
+        let before = try Data(contentsOf: URL(fileURLWithPath: cli.database))
+        cli.notifyChange = { notified.bump() }
+        cli.clock = CLIHarness.now.addingTimeInterval(3 * 86400)
+        let result = cli.run("hook", "session-start")
+        #expect(try context(result).contains("check the rollout"))
+        #expect(notified.isUntouched)
+        #expect(try Data(contentsOf: URL(fileURLWithPath: cli.database)) == before)
+    }
+
+    @Test func aDatabaseOfAnOlderVersionIsStillRead() throws {
+        var cli = cli(stdin: #"{"cwd": "/work/platform/charts"}"#)
+        try FileManager.default.createDirectory(
+            atPath: (cli.database as NSString).deletingLastPathComponent, withIntermediateDirectories: true
+        )
+        let queue = try DatabaseQueue(path: cli.database)
+        try TicklerDatabase.migrator.migrate(queue, upTo: "v1")
+        try queue.write { db in
+            try db.execute(sql: """
+            INSERT INTO reminder (id, title, notes, dueAt, originalDueAt, rescheduleCount, status, source, cwd, createdAt, updatedAt)
+            VALUES ('abc234', 'from v1', '', '2026-10-01 17:30:00.000', '2026-10-01 17:30:00.000', 0, 'open', 'claude',
+                    '/work/platform', '2026-10-01 08:00:00.000', '2026-10-01 08:00:00.000')
+            """)
+        }
+        try queue.close()
+        cli.clock = CLIHarness.now
+        #expect(try context(cli.run("hook", "session-start")).contains("[from v1](tickler://open/abc234)"))
+    }
+
     @Test func aBrokenDatabaseStillExitsZeroSilently() {
         var cli = cli(stdin: "{}")
         cli.database = "/dev/null/nope/tickler.sqlite"
@@ -94,4 +138,11 @@ struct HookCommandTests {
         #expect(result.code == 1)
         #expect(result.err.contains("PATH"))
     }
+}
+
+private final class HookNotifyCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = 0
+    func bump() { lock.withLock { value += 1 } }
+    var isUntouched: Bool { lock.withLock { value == 0 } }
 }
