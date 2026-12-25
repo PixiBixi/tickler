@@ -197,10 +197,7 @@ struct DeadlineChip: View {
                 .disabled(reminder.status != .open)
                 .help(reminder.isLate ? Text("Late for its deadline") : Text("Change the deadline"))
             } else {
-                Button {
-                    model.setDeadline(reminder.id, reminder.dueAt)
-                    editing = true
-                } label: {
+                Button { editing = true } label: {
                     ChipLabel(style: .dashed) { Text("+ deadline") }
                 }
                 .buttonStyle(.plain)
@@ -209,23 +206,22 @@ struct DeadlineChip: View {
             }
         }
         .popover(isPresented: $editing, arrowEdge: .bottom) {
-            if let deadline = reminder.deadline {
-                ReschedulePopover(
-                    current: deadline,
-                    confirmTitle: "Save",
-                    clearTitle: "Clear the deadline",
-                    onClear: {
-                        editing = false
-                        model.setDeadline(reminder.id, nil)
-                    },
-                    onFinish: { date in
-                        editing = false
-                        if let date {
-                            model.setDeadline(reminder.id, date)
-                        }
+            // Unset, it starts from the due date and offers Cancel: nothing is written before Save.
+            ReschedulePopover(
+                current: reminder.deadline ?? reminder.dueAt,
+                confirmTitle: "Save",
+                clearTitle: reminder.deadline == nil ? nil : "Clear the deadline",
+                onClear: {
+                    editing = false
+                    model.setDeadline(reminder.id, nil)
+                },
+                onFinish: { date in
+                    editing = false
+                    if let date {
+                        model.setDeadline(reminder.id, date)
                     }
-                )
-            }
+                }
+            )
         }
     }
 }
