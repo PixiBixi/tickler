@@ -564,9 +564,9 @@ struct ProcessArgumentsTests {
     }
 
     @Test func matchesResumeInvocations() {
-        #expect(SystemProcessInspector.isResume(of: sessionId, arguments: ["claude", "--resume", sessionId]))
-        #expect(SystemProcessInspector.isResume(of: sessionId, arguments: ["/usr/local/bin/claude", "--resume", sessionId, "-c"]))
-        #expect(!SystemProcessInspector.isResume(of: sessionId, arguments: ["vim", "--resume", sessionId]))
-        #expect(!SystemProcessInspector.isResume(of: sessionId, arguments: ["claude", sessionId]))
+        #expect(SystemProcessInspector.resumedSession(in: ["claude", "--resume", sessionId]) == sessionId)
+        #expect(SystemProcessInspector.resumedSession(in: ["/usr/local/bin/claude", "--resume", sessionId, "-c"]) == sessionId)
+        #expect(SystemProcessInspector.resumedSession(in: ["vim", "--resume", sessionId]) == nil)
+        #expect(SystemProcessInspector.resumedSession(in: ["claude", sessionId]) == nil)
     }
 }

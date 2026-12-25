@@ -66,7 +66,7 @@ public struct WezTermDriver: TerminalDriver {
     }
 
     public static func processExists(_ pid: Int32) -> Bool {
-        kill(pid, 0) == 0 || errno == EPERM
+        SystemProcessInspector().isAlive(pid)
     }
 
     /// The configured path first, then Homebrew, then the binary inside the app bundle.
