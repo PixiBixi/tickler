@@ -195,9 +195,31 @@ struct ClaudeHookTests {
         #expect(groups[0]["matcher"] == .string("startup"))
         #expect(groups[0]["hooks"] == .array([
             .object([.init(key: "type", value: .string("command")), .init(key: "command", value: .string("graft hook"))]),
-            ClaudeHook.entry(command: command),
+            .object([
+                .init(key: "type", value: .string("command")),
+                .init(key: "command", value: .string(command)),
+                .init(key: "timeout", value: .number("3")),
+            ]),
         ]))
         #expect(ClaudeHook.state(settings: settings, command: command) == .upToDate)
+    }
+
+    @Test func aHandSetTimeoutIsNotOutdatedAndIsLeftAlone() throws {
+        let text = #"{"hooks": {"SessionStart": [{"matcher": "startup|clear", "hooks": ["#
+            + #"{"type": "command", "command": "\#(command)", "timeout": 30, "note": "mine"}]}]}}"#
+        try write(text)
+        #expect(ClaudeHook.state(settings: settings, command: command) == .upToDate)
+        #expect(try ClaudeHook.install(settings: settings, command: command) == .upToDate)
+        #expect(try read() == text)
+    }
+
+    @Test func anEntryWithoutTimeoutGetsOne() throws {
+        try write(#"{"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "\#(command)"}]}]}}"#)
+        #expect(ClaudeHook.state(settings: settings, command: command) == .outdated)
+        #expect(try ClaudeHook.install(settings: settings, command: command) == .outdated)
+        let root = try OrderedJSON.parse(read())
+        guard case let .array(groups)? = root["hooks"]?["SessionStart"] else { Issue.record("no groups"); return }
+        #expect(groups[0]["hooks"] == .array([ClaudeHook.entry(command: command)]))
     }
 
     @Test func uninstallRemovesOnlyTicklersEntryFromASharedGroup() throws {

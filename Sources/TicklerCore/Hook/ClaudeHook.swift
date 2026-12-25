@@ -4,7 +4,7 @@ import Foundation
 public enum ClaudeHook {
     public enum State: Equatable, Sendable {
         case notInstalled
-        /// Tickler's group is there with another command (an older path): install rewrites it in place.
+        /// Tickler's entry is there with another command (an older path): install updates it in place.
         case outdated
         case upToDate
     }
@@ -132,10 +132,21 @@ public enum ClaudeHook {
         hooks(of: groups[place.group])[place.hook]
     }
 
+    /// The command is ours to keep current; a `timeout` the owner changed is theirs, only a missing one is added.
+    static func isCurrent(_ hook: OrderedJSON, command: String) -> Bool {
+        hook["command"] == .string(command) && hook["timeout"] != nil
+    }
+
+    /// Tickler's entry with this command: every other member stays as the owner left it.
+    static func updated(_ hook: OrderedJSON, command: String) -> OrderedJSON {
+        let withCommand = hook.setting("command", to: .string(command))
+        return withCommand["timeout"] == nil ? withCommand.setting("timeout", to: .number("10")) : withCommand
+    }
+
     public static func state(settings: URL, command: String) -> State {
         guard let root = try? load(settings), let groups = try? sessionStartGroups(root, settings: settings),
               let place = ticklerEntry(in: groups) else { return .notInstalled }
-        return current(groups, at: place) == entry(command: command) ? .upToDate : .outdated
+        return isCurrent(current(groups, at: place), command: command) ? .upToDate : .outdated
     }
 
     @discardableResult
@@ -144,9 +155,9 @@ public enum ClaudeHook {
         var groups = try sessionStartGroups(root, settings: settings)
         let before: State
         if let place = ticklerEntry(in: groups) {
-            before = current(groups, at: place) == entry(command: command) ? .upToDate : .outdated
+            before = isCurrent(current(groups, at: place), command: command) ? .upToDate : .outdated
             var hooks = hooks(of: groups[place.group])
-            hooks[place.hook] = entry(command: command)
+            hooks[place.hook] = updated(hooks[place.hook], command: command)
             groups[place.group] = groups[place.group].setting("hooks", to: .array(hooks))
         } else {
             before = .notInstalled
