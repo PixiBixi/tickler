@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import TicklerCore
 
@@ -398,10 +399,10 @@ struct AppToolRunnerRetryTests {
             root.appendingPathComponent("shell-called")
         }
 
-        init(jira: String) throws {
+        init(jira: String, shellStatus: Int = 0) throws {
             try FileManager.default.createDirectory(at: root.appendingPathComponent("bin"), withIntermediateDirectories: true)
             try script("bin/jira", jira)
-            try script("shell", "#!/bin/sh\ntouch '\(marker.path)'\necho from-shell\n")
+            try script("shell", "#!/bin/sh\ntouch '\(marker.path)'\necho from-shell\nexit \(shellStatus)\n")
         }
 
         private func script(_ name: String, _ body: String) throws {
@@ -410,17 +411,26 @@ struct AppToolRunnerRetryTests {
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
         }
 
-        func runner(timeout: TimeInterval = 5, token: String? = nil) -> AppToolRunner {
+        func runner(
+            timeout: TimeInterval = 5, token: String? = nil, now: @escaping @Sendable () -> Date = { Date() }
+        ) -> AppToolRunner {
             AppToolRunner(
                 shell: LoginShellRunner(shell: root.appendingPathComponent("shell").path, timeout: 5),
                 timeout: timeout,
                 searchPath: [root.appendingPathComponent("bin").path, "/bin", "/usr/bin"],
-                environment: { _ in token.map { ["JIRA_API_TOKEN": $0] } ?? [:] }
+                environment: { _ in token.map { ["JIRA_API_TOKEN": $0] } ?? [:] },
+                now: now
             )
         }
 
         var shellWasCalled: Bool {
             FileManager.default.fileExists(atPath: marker.path)
+        }
+
+        /// True when the shell ran since the last call.
+        func takeShellCall() -> Bool {
+            defer { try? FileManager.default.removeItem(at: marker) }
+            return shellWasCalled
         }
 
         func cleanUp() {
@@ -443,6 +453,37 @@ struct AppToolRunnerRetryTests {
             try await sandbox.runner(timeout: 0.5).run("jira", [])
         }
         #expect(!sandbox.shellWasCalled)
+    }
+
+    /// A deleted ticket or a missing token fails on every poll: the profile is not sourced again each time.
+    @Test func aShellThatNeverAnsweredIsLeftAloneForAWhile() async throws {
+        let sandbox = try Sandbox(jira: "#!/bin/sh\necho nope >&2\nexit 1\n", shellStatus: 1)
+        defer { sandbox.cleanUp() }
+        let clock = OSAllocatedUnfairLock(initialState: Date(timeIntervalSince1970: 1_790_000_000))
+        let runner = sandbox.runner(now: { clock.withLock(\.self) })
+        await #expect(throws: LiveError.self) { try await runner.run("jira", []) }
+        #expect(sandbox.takeShellCall())
+        await #expect(throws: LiveError.failed(tool: "jira", message: "nope")) { try await runner.run("jira", []) }
+        #expect(!sandbox.takeShellCall())
+        clock.withLock { $0 += AppToolRunner.ShellFallback.pause }
+        await #expect(throws: LiveError.self) { try await runner.run("jira", []) }
+        #expect(sandbox.takeShellCall())
+    }
+
+    /// A user whose token comes from the profile depends on the shell: one failure must not switch it off.
+    @Test func aShellThatAnsweredOnceIsAlwaysAsked() async throws {
+        let sandbox = try Sandbox(jira: "#!/bin/sh\necho nope >&2\nexit 1\n")
+        defer { sandbox.cleanUp() }
+        let runner = sandbox.runner()
+        _ = try await runner.run("jira", [])
+        #expect(sandbox.takeShellCall())
+        try "#!/bin/sh\ntouch '\(sandbox.marker.path)'\nexit 1\n".write(
+            to: sandbox.root.appendingPathComponent("shell"), atomically: false, encoding: .utf8
+        )
+        await #expect(throws: LiveError.self) { try await runner.run("jira", []) }
+        #expect(sandbox.takeShellCall())
+        await #expect(throws: LiveError.self) { try await runner.run("jira", []) }
+        #expect(sandbox.takeShellCall())
     }
 
     @Test func jiraWithAnAppTokenFailsWithoutTheShell() async throws {
