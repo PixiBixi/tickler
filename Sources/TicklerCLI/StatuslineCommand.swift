@@ -13,6 +13,7 @@ struct StatuslineCommand: TicklerSubcommand {
     var cwd: String?
 
     /// Never fails and never writes: one read-only database access, so any problem prints nothing.
+    /// It runs at every status line refresh: the git lookups share one second.
     func execute(_ context: CLIContext) throws {
         let folder = cwd.flatMap { $0.isEmpty ? nil : $0 }
             ?? Statusline.folder(fromJSON: context.readStdin())
@@ -23,7 +24,7 @@ struct StatuslineCommand: TicklerSubcommand {
                   .list(ReminderFilter(due: .today)),
               let segment = Statusline.segment(
                   reminders: reminders, sessionFolder: folder, now: context.now(), calendar: context.calendar,
-                  gitRoot: context.gitRoot, folderExists: context.folderExists
+                  gitRoot: GitRoot.budgeted(total: 1, lookup: context.gitRoot), folderExists: context.folderExists
               )
         else { return }
         context.stdout.line(segment)
