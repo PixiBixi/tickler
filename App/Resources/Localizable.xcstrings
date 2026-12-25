@@ -14,16 +14,6 @@
         }
       }
     },
-    "%@ (default)": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ (par défaut)"
-          }
-        }
-      }
-    },
     "%@ at %@ overlaps a meeting": {
       "localizations": {
         "fr": {

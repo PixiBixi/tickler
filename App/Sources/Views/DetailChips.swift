@@ -83,29 +83,18 @@ struct WhenChip: View {
     let reminder: Reminder
     @Binding var editing: Bool
     let dateText: String
-    var cell = false
     /// The move shown, kept after it is marked seen so the mark stays while the pane is open.
     @State private var shownMove: ScheduleMove?
 
     var body: some View {
         let open = reminder.status == .open
         let bucket = DueBucket.of(reminder.dueAt, now: model.now)
-        let tint: ChipStyle = open ? .tinted(bucket == .overdue ? Theme.overdue : Theme.accent) : .neutral
         Button { editing = true } label: {
-            if cell {
-                SummaryCell(caption: "When", detail: open ? Format.relative(reminder.dueAt, now: model.now) : "") {
-                    HStack(spacing: 6) {
-                        marks(open: open)
-                        Text(verbatim: Format.dueLabel(reminder.dueAt, now: model.now))
-                            .foregroundStyle(open ? (bucket == .overdue ? Theme.overdue : Theme.accent) : .primary)
-                    }
-                }
-            } else {
-                ChipLabel(style: tint) {
-                    HStack(spacing: 6) {
-                        marks(open: open)
-                        Text(verbatim: label(open: open))
-                    }
+            SummaryCell(caption: "When", detail: open ? Format.relative(reminder.dueAt, now: model.now) : "") {
+                HStack(spacing: 6) {
+                    marks(open: open)
+                    Text(verbatim: Format.dueLabel(reminder.dueAt, now: model.now))
+                        .foregroundStyle(open ? (bucket == .overdue ? Theme.overdue : Theme.accent) : .primary)
                 }
             }
         }
@@ -127,11 +116,6 @@ struct WhenChip: View {
             refreshMove()
         }
         .onChange(of: model.unseenMoves[reminder.id]?.id) { _, _ in refreshMove() }
-    }
-
-    private func label(open: Bool) -> String {
-        let due = Format.dueLabel(reminder.dueAt, now: model.now)
-        return open ? "\(due) · \(Format.relative(reminder.dueAt, now: model.now))" : due
     }
 
     @ViewBuilder
@@ -157,7 +141,6 @@ struct WhenChip: View {
 struct DurationChip: View {
     @Environment(AppModel.self) private var model
     let reminder: Reminder
-    var cell = false
 
     var body: some View {
         let limit = model.currentSchedule().maxDurationMinutes
@@ -172,17 +155,13 @@ struct DurationChip: View {
                 }
             }
         } label: {
-            if cell {
-                SummaryCell(caption: "Duration", detail: span) { Text(verbatim: DurationPicker.label(reminder.durationMinutes)) }
-            } else {
-                ChipLabel(style: .neutral) { Text(verbatim: DurationPicker.label(reminder.durationMinutes)) }
-            }
+            SummaryCell(caption: "Duration", detail: span) { Text(verbatim: DurationPicker.label(reminder.durationMinutes)) }
         }
-        // A borderless menu drops the label's fill and border: keep the chip drawn like its neighbours.
+        // A borderless menu drops the label's fill and border: keep the cell drawn like its neighbours.
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
-        .fixedSize(horizontal: !cell, vertical: true)
+        .fixedSize(horizontal: false, vertical: true)
         .disabled(reminder.status != .open)
         .help("Duration")
         .accessibilityLabel(Text("Duration"))
