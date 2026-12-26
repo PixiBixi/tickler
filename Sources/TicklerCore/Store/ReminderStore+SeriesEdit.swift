@@ -113,7 +113,7 @@ public extension ReminderStore {
             series.notes = notes
         }
         if let prompt = changes.resumePrompt {
-            series.resumePrompt = normalized(prompt)
+            series.resumePrompt = try storedPrompt(prompt)
         }
         if let autoRun = changes.autoRun {
             series.autoRun = autoRun?.rawValue

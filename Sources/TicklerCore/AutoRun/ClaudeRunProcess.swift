@@ -80,25 +80,18 @@ public final class ClaudeRunProcess: Sendable {
         ProcessResult(status: -1, stdout: Data(), stderr: Data(message.utf8), timedOut: false, cancelled: cancelled)
     }
 
-    private enum Launch {
-        case launched, cancelled
-        case failed(String)
-    }
+    private struct CancelledBeforeStart: Error {}
 
     /// Under the lock, so a cancel() either lands before the launch (nothing starts) or sees the process.
-    private func launch(_ process: Process) -> Launch {
-        state.withLock { state in
-            if state.cancelled {
-                state.finished = true
-                return .cancelled
-            }
+    private func launch(_ process: Process) throws {
+        try state.withLock { state in
             do {
+                guard !state.cancelled else { throw CancelledBeforeStart() }
                 try process.run()
                 state.process = process
-                return .launched
             } catch {
                 state.finished = true
-                return .failed(error.localizedDescription)
+                throw error
             }
         }
     }
@@ -114,47 +107,26 @@ public final class ClaudeRunProcess: Sendable {
             process.arguments = command
         }
         process.currentDirectoryURL = URL(fileURLWithPath: cwd)
-        let out = Pipe()
-        let err = Pipe()
-        process.standardInput = FileHandle.nullDevice
-        process.standardOutput = out
-        process.standardError = err
-        let exited = DispatchSemaphore(value: 0)
-        process.terminationHandler = { _ in exited.signal() }
-
-        switch launch(process) {
-        case .launched: break
-        case .cancelled: return failure("cancelled before start", cancelled: true)
-        case let .failed(message): return failure(message)
+        var cancelled = false
+        do {
+            let ended = try ProcessOutcome.supervise(process, timeout: timeout, killGrace: Self.killGrace, launch: launch) { timedOut in
+                cancelled = state.withLock { state in
+                    state.finished = true
+                    return state.cancelled
+                }
+                return timedOut || cancelled ? Self.stopDrainGrace : ProcessOutcome.drainGrace
+            }
+            return ProcessResult(
+                status: ended.outcome.status,
+                stdout: ended.outcome.output,
+                stderr: ended.outcome.errors,
+                timedOut: ended.timedOut,
+                cancelled: cancelled && !ended.timedOut
+            )
+        } catch is CancelledBeforeStart {
+            return failure("cancelled before start", cancelled: true)
+        } catch {
+            return failure(error.localizedDescription)
         }
-
-        let output = PipeReader(out.fileHandleForReading)
-        let errors = PipeReader(err.fileHandleForReading)
-        defer {
-            output.stop()
-            errors.stop()
-        }
-        let deadline = DispatchTime.now() + timeout
-        var timedOut = false
-        if exited.wait(timeout: deadline) == .timedOut {
-            timedOut = true
-            Self.stop(process)
-            exited.wait()
-        }
-        let cancelled = state.withLock { state in
-            state.finished = true
-            return state.cancelled
-        }
-        let stopped = timedOut || cancelled
-        let grace = DispatchTime.now() + (stopped ? Self.stopDrainGrace : ProcessOutcome.drainGrace)
-        output.wait(until: grace)
-        errors.wait(until: grace)
-        return ProcessResult(
-            status: process.terminationStatus,
-            stdout: output.data,
-            stderr: errors.data,
-            timedOut: timedOut,
-            cancelled: cancelled && !timedOut
-        )
     }
 }

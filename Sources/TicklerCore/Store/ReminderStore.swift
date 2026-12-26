@@ -115,6 +115,7 @@ public final class ReminderStore: Sendable {
         let stamp = now()
         try Self.requireStorable(draft.dueAt, draft.notBefore, draft.deadline)
         let claudeArgs = try Self.storedClaudeArgs(draft.claudeArgs)
+        let resumePrompt = try Self.storedPrompt(draft.resumePrompt)
         let reminder = try database.pool.write { db in
             var id = ReminderID.generate()
             while try Reminder.exists(db, key: id) {
@@ -123,7 +124,7 @@ public final class ReminderStore: Sendable {
             let reminder = Reminder(
                 id: id, title: draft.title, notes: draft.notes, dueAt: draft.dueAt, originalDueAt: draft.dueAt,
                 rescheduleCount: 0, status: .open, sessionId: draft.sessionId, cwd: draft.cwd,
-                resumePrompt: Self.normalized(draft.resumePrompt), source: draft.source,
+                resumePrompt: resumePrompt, source: draft.source,
                 externalRef: draft.externalRef, notifiedAt: nil, doneAt: nil, createdAt: stamp, updatedAt: stamp,
                 trigger: draft.trigger?.rawValue, autoRun: draft.autoRun?.rawValue, fresh: draft.fresh,
                 durationMinutes: draft.durationMinutes, fixed: draft.fixed, notBefore: draft.notBefore,
@@ -183,6 +184,18 @@ public final class ReminderStore: Sendable {
         guard dates.allSatisfy({ $0.map(StorableDate.contains) ?? true }) else {
             throw StoreError.invalid("the date is too far in the future (after year 9998)")
         }
+    }
+
+    /// Far above any real prompt, and below what a terminal, an argv or a `claude://` link carries.
+    public static let maxPromptScalars = 8000
+
+    /// `normalized`, refused when too long: a cut prompt would run half an instruction.
+    public static func storedPrompt(_ prompt: String?) throws -> String? {
+        let line = normalized(prompt)
+        guard (line?.unicodeScalars.count ?? 0) <= maxPromptScalars else {
+            throw StoreError.invalid("the prompt is too long (more than \(maxPromptScalars) characters): put the detail in a file it names")
+        }
+        return line
     }
 
     /// One line, no control or format characters, trimmed; nothing left means no prompt.

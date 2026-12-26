@@ -160,4 +160,17 @@ public extension ReminderStore {
             arguments: ["cutoff": cutoff, "shown": shownDoneLimit]
         )
     }
+
+    /// Drops the soft-deleted rows last touched before `cutoff`. Kept: a row the calendar sync still has an event to
+    /// remove for, an import (it must stay imported) and an occurrence deleted on its own, which holds its series date.
+    static func purgeDeleted(olderThan cutoff: Date, in db: Database) throws {
+        try db.execute(
+            sql: """
+            DELETE FROM reminder WHERE status = ? AND updatedAt < ? AND externalRef IS NULL
+                AND (seriesId IS NULL OR detached = 0)
+                AND NOT EXISTS (SELECT 1 FROM calendarEvent WHERE calendarEvent.reminderId = reminder.id)
+            """,
+            arguments: [Reminder.Status.deleted.rawValue, cutoff]
+        )
+    }
 }

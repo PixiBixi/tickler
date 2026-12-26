@@ -95,6 +95,21 @@ struct SeriesStoreTests {
         #expect(try Self.occurrences(store, series.id).count == before)
     }
 
+    @Test func longGapAddsOneMissedOccurrenceNotOnePerDay() throws {
+        let path = Fixture.temporaryDatabasePath()
+        let (series, _) = try Fixture.store(path: path).addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45"))
+        let before = try Set(Self.occurrences(Fixture.store(path: path), series.id).map(\.id))
+        // Reopened 200 days later: the generated dates stopped in early November.
+        let later = try Fixture.store(path: path, now: Fixture.date("2027-04-20 10:45"))
+        #expect(try later.topUpSeries())
+        let added = try Self.occurrences(later, series.id).filter { !before.contains($0.id) }
+        let past = added.filter { ($0.occurrenceAt ?? $0.dueAt) <= Fixture.date("2027-04-20 10:45") }
+        #expect(past.map(\.occurrenceAt) == [Fixture.date("2027-04-20 09:45")])
+        #expect(past.first?.status == .open)
+        #expect(added.count == 1 + SeriesGenerator.horizonDays)
+        #expect(try later.topUpSeries() == false)
+    }
+
     @Test func topUpExtendsAsTimeMoves() throws {
         let path = Fixture.temporaryDatabasePath()
         let (series, _) = try Fixture.store(path: path).addSeries(Self.seriesDraft(.daily, from: "2026-10-02 09:45"))

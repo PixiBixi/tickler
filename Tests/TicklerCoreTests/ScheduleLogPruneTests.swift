@@ -106,6 +106,54 @@ struct ScheduleLogPruneTests {
         #expect(try moveCount() == 0)
     }
 
+    private func deletedLongAgo(_ store: ReminderStore, _ id: String, extra: String = "") throws {
+        try store.delete(id)
+        try store.database.pool.write { db in
+            try db.execute(sql: "UPDATE reminder SET updatedAt = ?\(extra) WHERE id = ?", arguments: [old, id])
+        }
+    }
+
+    @Test func purgesOldDeletedRowsNothingStillNeeds() throws {
+        let store = try Fixture.store()
+        let gone = try reminder(store, "gone")
+        let recent = try reminder(store, "recent")
+        let mapped = try reminder(store, "mapped")
+        let imported = try reminder(store, "imported")
+        let open = try reminder(store, "open")
+        let done = try reminder(store, "done")
+        try store.markDone(done.id)
+        let (series, first) = try store.addSeries(SeriesStoreTests.seriesDraft(.daily, from: "2026-10-02 09:45"))
+        let editedAway = try #require(try store.database.pool.read { db in
+            try Reminder.filter(Column("seriesId") == series.id && Column("id") != first.id).fetchOne(db)
+        })
+        try deletedLongAgo(store, gone.id)
+        try store.delete(recent.id)
+        try deletedLongAgo(store, mapped.id)
+        try store.updateMappings(
+            saving: [CalendarMapping(reminderId: mapped.id, eventIdentifier: "ev", calendarId: "c", syncedHash: "h")], deleting: []
+        )
+        try deletedLongAgo(store, imported.id, extra: ", externalRef = 'apple:1'")
+        try deletedLongAgo(store, first.id)
+        // What a series edit deletes holds no date: it is not detached.
+        try deletedLongAgo(store, editedAway.id, extra: ", detached = 0")
+        try store.database.pool.write { db in
+            try db.execute(sql: "UPDATE reminder SET updatedAt = ? WHERE id IN (?, ?)", arguments: [old, open.id, done.id])
+            try ReminderStore.purgeDeleted(olderThan: cutoff, in: db)
+        }
+        let left = try store.database.pool.read { db in try Set(String.fetchAll(db, sql: "SELECT id FROM reminder")) }
+        #expect(!left.contains(gone.id) && !left.contains(editedAway.id))
+        #expect(left.isSuperset(of: [recent.id, mapped.id, imported.id, first.id, open.id, done.id]))
+    }
+
+    @Test func fullRunPurgesDeletedRows() throws {
+        let store = try Fixture.store()
+        let gone = try reminder(store)
+        try deletedLongAgo(store, gone.id)
+        try store.replaceBusy([], at: Fixture.now.addingTimeInterval(-60))
+        _ = try ScheduleRunner.run(store: store, now: Fixture.now, calendar: Fixture.calendar, cause: .routine)
+        #expect(try store.get(gone.id) == nil)
+    }
+
     @Test func indexesTheConflictEnd() throws {
         let store = try Fixture.store()
         let plan = try store.database.pool.read { db in
