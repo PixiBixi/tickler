@@ -258,7 +258,7 @@ struct AutoRunChip: View {
         .accessibilityLabel(reminder.autoRunMode == nil ? Text("Add auto-run") : Text("Auto-run"))
         .popover(isPresented: $editing, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 10) {
-                ReminderAutoRunToggle(reminder: reminder)
+                AutoRunToggle(reminder: reminder)
                 if reminder.autoRunMode == nil, (reminder.resumePrompt ?? "").isEmpty || (reminder.cwd ?? "").isEmpty {
                     Text("Needs a resume prompt and a session folder").font(.caption).foregroundStyle(.secondary)
                 }

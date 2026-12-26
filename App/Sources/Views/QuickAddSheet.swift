@@ -258,13 +258,6 @@ struct PickChip: View {
     }
 }
 
-extension DateParser {
-    /// Reads an ambiguous date in the language the app is shown in.
-    static var appLanguage: DateParser {
-        DateParser(preferred: Format.locale.language.languageCode?.identifier ?? "en")
-    }
-}
-
 extension SnoozePreset {
     /// The date chips still ahead of `now`.
     static func quickPicks(now: Date) -> [SnoozePreset] {

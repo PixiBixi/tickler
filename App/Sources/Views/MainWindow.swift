@@ -46,10 +46,7 @@ struct MainWindow: View {
         .sheet(isPresented: $model.showQuickAdd) { QuickAddSheet() }
         .sheet(isPresented: $model.showOnboarding) { OnboardingView() }
         .onAppear {
-            model.openMainWindow = {
-                openWindow(id: WindowID.main)
-                NSApp.activate(ignoringOtherApps: true)
-            }
+            model.registerMainWindowOpener(openWindow)
             NSApp.setActivationPolicy(.regular)
             NSApp.activate(ignoringOtherApps: true)
             if !model.preferences.onboardingDone {
@@ -178,8 +175,7 @@ private struct AlertsHint: View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "bell.badge").font(.system(size: 12)).foregroundStyle(.orange)
             Button {
-                let pane = "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(Tickler.bundleIdentifier)"
-                if let url = URL(string: pane) {
+                if let url = NotificationService.settingsURL {
                     NSWorkspace.shared.open(url)
                 }
             } label: {

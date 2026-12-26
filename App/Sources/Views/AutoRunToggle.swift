@@ -1,10 +1,14 @@
 import SwiftUI
 import TicklerCore
 
-/// "Run automatically when due" and its mode. Disabled while off when the reminder cannot run unattended.
+/// "Run automatically when due" and its mode, written straight to the reminder.
+/// Disabled while off when the reminder cannot run unattended.
 struct AutoRunToggle: View {
-    @Binding var mode: AutoRunMode?
-    let isAvailable: Bool
+    @Environment(AppModel.self) private var model
+    let reminder: Reminder
+
+    private var mode: AutoRunMode? { reminder.autoRunMode }
+    private var isAvailable: Bool { !(reminder.resumePrompt ?? "").isEmpty && !(reminder.cwd ?? "").isEmpty }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -35,11 +39,11 @@ struct AutoRunToggle: View {
     }
 
     private var enabled: Binding<Bool> {
-        Binding(get: { mode != nil }, set: { mode = $0 ? .read : nil })
+        Binding(get: { mode != nil }, set: { model.setAutoRun(reminder.id, $0 ? .read : nil) })
     }
 
     private func modeButton(_ title: LocalizedStringKey, systemImage: String, value: AutoRunMode, selected: Bool) -> some View {
-        Button { mode = value } label: {
+        Button { model.setAutoRun(reminder.id, value) } label: {
             Label(title, systemImage: systemImage)
                 .font(.system(size: 12.5, weight: selected ? .semibold : .regular))
                 .foregroundStyle(selected ? Theme.accent : Color.primary)
@@ -53,21 +57,5 @@ struct AutoRunToggle: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-/// The detail pane's toggle, written straight to the reminder.
-struct ReminderAutoRunToggle: View {
-    @Environment(AppModel.self) private var model
-    let reminder: Reminder
-
-    var body: some View {
-        AutoRunToggle(
-            mode: Binding(
-                get: { reminder.autoRunMode },
-                set: { model.setAutoRun(reminder.id, $0) }
-            ),
-            isAvailable: !(reminder.resumePrompt ?? "").isEmpty && !(reminder.cwd ?? "").isEmpty
-        )
     }
 }

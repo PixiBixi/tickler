@@ -20,10 +20,7 @@ struct MenuBarLabel: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(failed ? Text("Tickler, database error") : Text("Tickler, \(count) due today, \(overdue) overdue"))
         .onAppear {
-            model.openMainWindow = {
-                openWindow(id: WindowID.main)
-                NSApp.activate(ignoringOtherApps: true)
-            }
+            model.registerMainWindowOpener(openWindow)
         }
     }
 }

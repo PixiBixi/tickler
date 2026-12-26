@@ -23,6 +23,10 @@ final class NotificationService: NSObject {
         case runAgain = "tickler.run.again"
     }
 
+    /// The Tickler pane of System Settings > Notifications.
+    static let settingsURL =
+        URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(Tickler.bundleIdentifier)")
+
     private let center = UNUserNotificationCenter.current()
     @ObservationIgnored private var lastFailure: String?
     private(set) var authorized = false
@@ -53,9 +57,7 @@ final class NotificationService: NSObject {
         if settings.authorizationStatus == .notDetermined {
             _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
             AppModel.shared.bringToFront()
-        } else if let url =
-            URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(Tickler.bundleIdentifier)")
-        {
+        } else if let url = Self.settingsURL {
             NSWorkspace.shared.open(url)
         }
         await refreshSettings()
@@ -427,8 +429,7 @@ final class NotificationService: NSObject {
     /// Unparsable or past text opens the window on the date field with the text kept, rather than guessing.
     private func reschedule(_ reminder: Reminder, text: String) {
         let model = AppModel.shared
-        let parser = DateParser(preferred: Format.locale.language.languageCode?.identifier ?? "en")
-        if let date = parser.parse(text) {
+        if let date = DateParser.appLanguage.parse(text) {
             model.reschedule(reminder.id, to: date)
         } else {
             model.prefilledDateText = text

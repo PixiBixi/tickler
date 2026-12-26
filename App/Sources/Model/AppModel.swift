@@ -104,6 +104,13 @@ final class AppModel {
 
     private var pendingWindowOpen = false
 
+    func registerMainWindowOpener(_ openWindow: OpenWindowAction) {
+        openMainWindow = {
+            openWindow(id: WindowID.main)
+            NSApp.activate(ignoringOtherApps: true)
+        }
+    }
+
     /// A system permission prompt takes focus away; once answered, nothing gives it back, and the window ends up behind others.
     func bringToFront() {
         NSApp.activate(ignoringOtherApps: true)
