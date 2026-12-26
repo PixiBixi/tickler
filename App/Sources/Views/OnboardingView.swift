@@ -135,23 +135,14 @@ struct OnboardingView: View {
     }
 
     private var toolsStep: some View {
-        @Bindable var preferences = model.preferences
+        let preferences = model.preferences
         return VStack(alignment: .leading, spacing: 8) {
             Text("Shows pipelines, approvals and ticket status next to reminders. Pick the tools you use.")
             if !checkedTools {
                 ProgressView().controlSize(.small)
             } else {
                 ForEach(ExternalTool.allCases, id: \.self) { tool in
-                    Toggle(isOn: Binding(
-                        get: { preferences.enabledTools.contains(tool) },
-                        set: { enabled in
-                            if enabled {
-                                preferences.enabledTools.insert(tool)
-                            } else {
-                                preferences.enabledTools.remove(tool)
-                            }
-                        }
-                    )) {
+                    Toggle(isOn: preferences.isEnabled(tool)) {
                         HStack(spacing: 8) {
                             Text(verbatim: tool.rawValue).font(.system(size: 13, design: .monospaced))
                             Text(tool.purpose).foregroundStyle(.secondary)

@@ -329,20 +329,10 @@ private struct LiveStatusSettings: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        @Bindable var preferences = model.preferences
         SettingsTab {
             Section {
                 ForEach(ExternalTool.allCases, id: \.self) { tool in
-                    Toggle(isOn: Binding(
-                        get: { preferences.enabledTools.contains(tool) },
-                        set: { enabled in
-                            if enabled {
-                                preferences.enabledTools.insert(tool)
-                            } else {
-                                preferences.enabledTools.remove(tool)
-                            }
-                        }
-                    )) {
+                    Toggle(isOn: model.preferences.isEnabled(tool)) {
                         ToolLabel(tool: tool)
                     }
                     .toggleStyle(.switch)
@@ -352,12 +342,28 @@ private struct LiveStatusSettings: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            if preferences.enabledTools.contains(.jira) {
+            if model.preferences.enabledTools.contains(.jira) {
                 Section {
                     JiraTokenRow()
                 }
             }
         }
+    }
+}
+
+extension Preferences {
+    /// The on/off switch of one live status tool.
+    func isEnabled(_ tool: ExternalTool) -> Binding<Bool> {
+        Binding(
+            get: { self.enabledTools.contains(tool) },
+            set: { enabled in
+                if enabled {
+                    self.enabledTools.insert(tool)
+                } else {
+                    self.enabledTools.remove(tool)
+                }
+            }
+        )
     }
 }
 
