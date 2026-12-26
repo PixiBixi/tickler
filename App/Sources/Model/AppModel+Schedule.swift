@@ -16,6 +16,13 @@ extension AppModel {
         requestReconcile()
     }
 
+    /// `EKEventStoreChanged` fires for every calendar edit, our own event writes included. With no busy calendar chosen
+    /// the planner reads none of it, and the mirror only follows the reminders: nothing to redo.
+    func calendarStoreChanged() {
+        guard lastBusyIds?.isEmpty != true else { return }
+        markBusyDirty()
+    }
+
     /// Replans before the notification step; `open` is reloaded when moves were written so notifications use new dates.
     /// #104: a failing step is logged and shown once, or planning stops with no trace while the CLI shows stale placements.
     func runScheduler(store: ReminderStore) async {

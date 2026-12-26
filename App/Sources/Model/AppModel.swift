@@ -167,7 +167,7 @@ final class AppModel {
                 AppModel.shared.updates.wake()
             }
         }
-        calendarSync.observeChanges { AppModel.shared.markBusyDirty() }
+        calendarSync.observeChanges { AppModel.shared.calendarStoreChanged() }
         for name in [NSNotification.Name.NSSystemTimeZoneDidChange, .NSCalendarDayChanged] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
                 Task { @MainActor in AppModel.shared.requestReconcile() }
