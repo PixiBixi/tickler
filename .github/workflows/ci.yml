@@ -27,7 +27,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Same Xcode as the local builds: a different Swift version accepts or rejects different code.
+  # Pinned: a runner image update must not change the Swift version. Local builds may use a newer Xcode,
+  # which accepts code this one rejects, so a green local build does not replace this job.
   XCODE_VERSION: "26.4.1"
 
 jobs:
