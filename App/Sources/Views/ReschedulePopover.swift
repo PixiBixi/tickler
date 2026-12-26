@@ -23,9 +23,10 @@ struct ReschedulePopover: View {
     private static let picks: [SnoozePreset] = [.oneHour, .thisAfternoon, .tomorrowMorning, .nextMonday]
 
     var body: some View {
-        let choice = chosenDate
+        let parsed = parsedText
+        let choice = chosenDate(parsed: parsed)
         VStack(alignment: .leading, spacing: 14) {
-            textField(parsed: parsedText)
+            textField(parsed: parsed)
             FlowLayout(spacing: 6) {
                 ForEach(Self.picks.filter { $0.date(from: model.now) != nil }, id: \.self) { preset in
                     chip(preset.chipTitle, selected: false) { apply(preset.date(from: Date())) }
@@ -58,7 +59,7 @@ struct ReschedulePopover: View {
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
                 .focused($textFocused)
-                .onSubmit { finish(chosenDate) }
+                .onSubmit { finish(chosenDate(parsed: parsedText)) }
                 .onExitCommand { onFinish(nil) }
             if !text.isEmpty, parsed == nil {
                 Text("Not understood").font(.system(size: 11)).foregroundStyle(Theme.overdue)
@@ -199,9 +200,9 @@ struct ReschedulePopover: View {
     }
 
     /// Typed text wins; otherwise the picked day at the picked time.
-    private var chosenDate: Date? {
-        if let parsedText {
-            return parsedText
+    private func chosenDate(parsed: Date?) -> Date? {
+        if let parsed {
+            return parsed
         }
         guard let day, let match = time.wholeMatch(of: /(\d{1,2})[:h](\d{2})/), let hour = Int(match.1), let minute = Int(match.2),
               (0 ... 23).contains(hour), (0 ... 59).contains(minute) else { return nil }
