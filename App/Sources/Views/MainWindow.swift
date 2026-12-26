@@ -46,10 +46,7 @@ struct MainWindow: View {
         .sheet(isPresented: $model.showQuickAdd) { QuickAddSheet() }
         .sheet(isPresented: $model.showOnboarding) { OnboardingView() }
         .onAppear {
-            model.openMainWindow = {
-                openWindow(id: WindowID.main)
-                NSApp.activate(ignoringOtherApps: true)
-            }
+            model.registerMainWindowOpener(openWindow)
             NSApp.setActivationPolicy(.regular)
             NSApp.activate(ignoringOtherApps: true)
             if !model.preferences.onboardingDone {
