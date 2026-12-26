@@ -1204,6 +1204,16 @@
         }
       }
     },
+    "This link does not point to a reminder.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce lien ne mène à aucun rappel."
+          }
+        }
+      }
+    },
     "Tickler %@ is available": {
       "localizations": {
         "fr": {

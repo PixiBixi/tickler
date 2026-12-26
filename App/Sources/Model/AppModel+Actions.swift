@@ -16,12 +16,21 @@ extension AppModel {
         showMainWindow()
     }
 
+    private static func looksLikeReminderId(_ id: String) -> Bool {
+        id.count <= 32 && id.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
+    }
+
     /// `tickler://open/<id>` reveals a reminder, `tickler://view/<filter>` opens the window on a sidebar view.
     func open(_ url: URL) {
         guard url.scheme == Tickler.urlScheme else { return }
         let parts = url.pathComponents.filter { $0 != "/" }
         switch (url.host(), parts.first) {
         case let ("open", id?):
+            // Any page or calendar invitation can carry this link: an id that cannot be one is refused, and never shown back.
+            guard Self.looksLikeReminderId(id) else {
+                showError(String(localized: "This link does not point to a reminder."))
+                return
+            }
             reveal(id)
         case let ("view", name?):
             let views: [String: SidebarFilter] = ["today": .today, "week": .week, "overdue": .overdue, "all": .all, "done": .done]
