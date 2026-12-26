@@ -20,15 +20,15 @@ struct ReschedulePopover: View {
 
     private let calendar = Calendar.current
     private static let times = ["09:00", "10:00", "11:00", "14:00", "16:00", "18:00"]
-    private static let picks: [SnoozePreset] = [.oneHour, .thisAfternoon, .tomorrowMorning, .nextMonday]
 
     var body: some View {
-        let choice = chosenDate
+        let parsed = parsedText
+        let choice = chosenDate(parsed: parsed)
         VStack(alignment: .leading, spacing: 14) {
-            textField(parsed: parsedText)
+            textField(parsed: parsed)
             FlowLayout(spacing: 6) {
-                ForEach(Self.picks.filter { $0.date(from: model.now) != nil }, id: \.self) { preset in
-                    chip(preset.chipTitle, selected: false) { apply(preset.date(from: Date())) }
+                ForEach(SnoozePreset.quickPicks(now: model.now), id: \.self) { preset in
+                    PickChip(title: preset.chipTitle) { apply(preset.date(from: Date())) }
                 }
             }
             Divider()
@@ -58,7 +58,7 @@ struct ReschedulePopover: View {
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
                 .focused($textFocused)
-                .onSubmit { finish(chosenDate) }
+                .onSubmit { finish(chosenDate(parsed: parsedText)) }
                 .onExitCommand { onFinish(nil) }
             if !text.isEmpty, parsed == nil {
                 Text("Not understood").font(.system(size: 11)).foregroundStyle(Theme.overdue)
@@ -142,7 +142,7 @@ struct ReschedulePopover: View {
             }
             FlowLayout(spacing: 6) {
                 ForEach(Self.times, id: \.self) { value in
-                    chip(LocalizedStringKey(value), selected: time == value) {
+                    PickChip(title: LocalizedStringKey(value), selected: time == value) {
                         time = value
                         text = ""
                     }
@@ -177,31 +177,16 @@ struct ReschedulePopover: View {
         }
     }
 
-    private func chip(_ title: LocalizedStringKey, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 12))
-                .padding(.horizontal, 10)
-                .frame(height: 26)
-                .foregroundStyle(selected ? Theme.accent : Color.primary.opacity(0.85))
-                .background(selected ? Theme.accent.opacity(0.16) : .clear, in: Capsule())
-                .overlay(Capsule().strokeBorder(selected ? Theme.accent : Color.primary.opacity(0.18)))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
     // MARK: Logic
 
     private var parsedText: Date? {
-        DateParser(preferred: Format.locale.language.languageCode?.identifier ?? "en").parse(text)
+        DateParser.appLanguage.parse(text)
     }
 
     /// Typed text wins; otherwise the picked day at the picked time.
-    private var chosenDate: Date? {
-        if let parsedText {
-            return parsedText
+    private func chosenDate(parsed: Date?) -> Date? {
+        if let parsed {
+            return parsed
         }
         guard let day, let match = time.wholeMatch(of: /(\d{1,2})[:h](\d{2})/), let hour = Int(match.1), let minute = Int(match.2),
               (0 ... 23).contains(hour), (0 ... 59).contains(minute) else { return nil }

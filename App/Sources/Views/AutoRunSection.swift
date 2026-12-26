@@ -25,6 +25,8 @@ struct AutoRunResultBlock: View {
         .background(Color.primary.opacity(0.04))
         .overlay(alignment: .leading) { run.tint.frame(width: 3) }
         .clipShape(RoundedRectangle(cornerRadius: 10))
+        // Claude wrote this text: its links open under the same allowlist as the notes.
+        .environment(\.openURL, OpenURLAction { MarkdownNotes.isOpenable($0) ? .systemAction : .discarded })
     }
 
     private var header: some View {
@@ -150,7 +152,7 @@ struct AutoRunResultBlock: View {
         Text(text).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
     }
 
-    /// `code` spans in monospace, as Claude writes paths and values; anything else stays plain text.
+    /// Inline Markdown: `code` spans in monospace, as Claude writes paths and values, emphasis and links; blocks stay as typed.
     static func inline(_ text: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)

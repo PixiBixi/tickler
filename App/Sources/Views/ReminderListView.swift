@@ -6,6 +6,7 @@ struct ReminderListView: View {
 
     var body: some View {
         @Bindable var model = model
+        let groups = model.visibleGroups
         VStack(spacing: 0) {
             header
             DayStrip()
@@ -17,12 +18,12 @@ struct ReminderListView: View {
                     .padding(.bottom, 10)
             }
             Divider()
-            if model.visibleGroups.isEmpty {
+            if groups.isEmpty {
                 ContentUnavailableView(emptyTitle, systemImage: "checkmark.seal", description: Text(emptyDetail))
                     .frame(maxHeight: .infinity)
             } else {
                 List(selection: $model.selection) {
-                    ForEach(model.visibleGroups) { group in
+                    ForEach(groups) { group in
                         Section {
                             ForEach(group.reminders) { reminder in
                                 ReminderRow(reminder: reminder).tag(reminder.id)
@@ -114,18 +115,23 @@ struct DayStrip: View {
     var body: some View {
         let calendar = Calendar.current
         let start = calendar.date(byAdding: .day, value: model.stripWeek * 7, to: calendar.startOfDay(for: model.now))!
+        // Grouped once for the seven tiles: the strip redraws every minute.
+        let byDay = Dictionary(grouping: model.open + model.done) { calendar.startOfDay(for: $0.dueAt) }
+        let overdue = model.overdueCount
         HStack(spacing: 4) {
             weekButton("chevron.left", step: -1, help: "Previous week")
             ForEach(0 ..< 7, id: \.self) { offset in
                 let day = calendar.date(byAdding: .day, value: offset, to: start)!
-                let items = model.reminders(for: .day(day))
+                let items = byDay[calendar.startOfDay(for: day)] ?? []
+                let late = items.count { $0.status == .open && $0.dueAt < model.now }
                 let isToday = calendar.isDateInToday(day)
                 DayTile(
                     day: day,
                     isToday: isToday,
-                    total: items.count { $0.status == .open } + (isToday ? model.overdueCount - overdueToday(day) : 0),
+                    // Today's tile carries every overdue reminder; its own are already among its items.
+                    total: items.count { $0.status == .open } + (isToday ? overdue - late : 0),
                     finished: items.count { $0.status == .done },
-                    hasOverdue: (isToday && model.overdueCount > 0) || items.contains { $0.status == .open && $0.dueAt < model.now },
+                    hasOverdue: late > 0 || (isToday && overdue > 0),
                     isWeekend: calendar.isDateInWeekend(day),
                     isSelected: model.filter == .day(day)
                 ) {
@@ -144,11 +150,6 @@ struct DayStrip: View {
         .foregroundStyle(.secondary)
         .help(help)
         .accessibilityLabel(help)
-    }
-
-    /// Overdue reminders from today are already counted on today's tile.
-    private func overdueToday(_ today: Date) -> Int {
-        model.open.count { $0.dueAt < model.now && Calendar.current.isDate($0.dueAt, inSameDayAs: today) }
     }
 }
 

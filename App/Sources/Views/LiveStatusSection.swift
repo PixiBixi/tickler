@@ -47,7 +47,8 @@ struct LiveStatusSection: View {
                     }
                 }
             }
-            .onAppear { model.liveStatus.refresh(links) }
+            // Keyed on the links: one added while the pane is open loads too.
+            .task(id: links.map(\.url)) { model.liveStatus.refresh(links) }
         }
     }
 

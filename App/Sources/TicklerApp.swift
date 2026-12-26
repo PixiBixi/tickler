@@ -30,12 +30,14 @@ struct TicklerApp: App {
                     .keyboardShortcut("n")
             }
             CommandMenu("Reminder") {
+                // A sheet hides the selected reminder: the shortcuts must not act on it from behind.
+                let covered = model.showQuickAdd || model.showOnboarding
                 Button("Resume Session") { model.resumeSelected() }
                     .keyboardShortcut("r")
-                    .disabled(model.selectedReminder?.canResume != true)
+                    .disabled(covered || model.selectedReminder?.canResume != true)
                 Button("Mark Done") { model.markSelectedDone() }
                     .keyboardShortcut(.return, modifiers: .command)
-                    .disabled(model.selectedReminder == nil)
+                    .disabled(covered || model.selectedReminder == nil)
             }
         }
 

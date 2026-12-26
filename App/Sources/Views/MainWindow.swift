@@ -82,20 +82,15 @@ struct SidebarView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 1) {
                     sectionTitle("Views")
-                    row(.today, "Today", icon: "sun.max", tint: Theme.accent)
-                    row(.week, "Next 7 Days", icon: "calendar", tint: Color(red: 0.36, green: 0.61, blue: 0.94))
-                    row(.overdue, "Overdue", icon: "clock.badge.exclamationmark", tint: Theme.overdue, countColor: Theme.overdue)
-                    row(.all, "All", icon: "tray.full", tint: .secondary)
-                    row(.done, "Done", icon: "checkmark.circle", tint: Theme.verdictOk)
+                    row(.today, Text("Today"), icon: "sun.max", tint: Theme.accent)
+                    row(.week, Text("Next 7 Days"), icon: "calendar", tint: Color(red: 0.36, green: 0.61, blue: 0.94))
+                    row(.overdue, Text("Overdue"), icon: "clock.badge.exclamationmark", tint: Theme.overdue, countColor: Theme.overdue)
+                    row(.all, Text("All"), icon: "tray.full", tint: .secondary)
+                    row(.done, Text("Done"), icon: "checkmark.circle", tint: Theme.verdictOk)
                     if !model.projects.isEmpty {
                         sectionTitle("Projects").padding(.top, 14)
                         ForEach(model.projects, id: \.name) { project in
-                            row(
-                                .project(project.name),
-                                LocalizedStringKey(project.name),
-                                swatch: model.projectColor(project.name),
-                                verbatim: project.name
-                            )
+                            row(.project(project.name), Text(verbatim: project.name), swatch: model.projectColor(project.name))
                         }
                     }
                 }
@@ -136,12 +131,11 @@ struct SidebarView: View {
 
     private func row(
         _ filter: SidebarFilter,
-        _ title: LocalizedStringKey,
+        _ title: Text,
         icon: String? = nil,
         tint: Color = .secondary,
         swatch: Color? = nil,
-        countColor: Color = .secondary,
-        verbatim: String? = nil
+        countColor: Color = .secondary
     ) -> some View {
         let count = model.count(for: filter)
         let selected = model.filter == filter
@@ -154,15 +148,9 @@ struct SidebarView: View {
                 } else if let swatch {
                     RoundedRectangle(cornerRadius: 3).fill(swatch).frame(width: 10, height: 10).frame(width: 18)
                 }
-                Group {
-                    if let verbatim {
-                        Text(verbatim)
-                    } else {
-                        Text(title)
-                    }
-                }
-                .font(.system(size: 13, weight: selected ? .semibold : .regular))
-                .lineLimit(1)
+                title
+                    .font(.system(size: 13, weight: selected ? .semibold : .regular))
+                    .lineLimit(1)
                 Spacer()
                 if count > 0 {
                     Text("\(count)")

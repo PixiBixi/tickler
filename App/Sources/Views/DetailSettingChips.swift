@@ -16,10 +16,10 @@ struct DetailChipRow: View {
             (!reminder.holdsItsTime || reminder.deadline == nil || (reminder.autoRunMode == nil && AutoRunChip.canOffer(reminder)))
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 1) {
-                WhenChip(reminder: reminder, editing: $editingDate, dateText: dateText, cell: true)
-                DurationChip(reminder: reminder, cell: true)
+                WhenChip(reminder: reminder, editing: $editingDate, dateText: dateText)
+                DurationChip(reminder: reminder)
                 if model.preferences.calendarId != nil, open || reminder.availability != nil {
-                    AvailabilityChip(reminder: reminder, cell: true)
+                    AvailabilityChip(reminder: reminder)
                 }
             }
             .background(Color.primary.opacity(0.1))
@@ -110,11 +110,10 @@ struct FixedTimeChip: View {
     }
 }
 
-/// Its calendar event shows Busy (red) or Free (green); "(default)" while it follows Settings.
+/// Its calendar event shows Busy (red) or Free (green); "default" while it follows Settings.
 struct AvailabilityChip: View {
     @Environment(AppModel.self) private var model
     let reminder: Reminder
-    var cell = false
 
     var body: some View {
         let fallback = model.preferences.calendarAvailability
@@ -130,30 +129,17 @@ struct AvailabilityChip: View {
         } label: {
             // Always tinted: red blocks the time for others, green leaves it open, default or not.
             let shown = reminder.availability ?? fallback
-            if cell {
-                SummaryCell(caption: "Calendar", detail: reminder.availability == nil ? String(localized: "default") : "") {
-                    HStack(spacing: 6) {
-                        Circle().fill(shown == .busy ? Color.red : Color.green).frame(width: 7, height: 7)
-                        Text(AvailabilityText.name(shown))
-                    }
-                }
-            } else {
-                ChipLabel(style: .tinted(shown == .busy ? .red : .green)) {
-                    HStack(spacing: 6) {
-                        Circle().fill(shown == .busy ? Color.red : Color.green).frame(width: 8, height: 8)
-                        Text(
-                            reminder.availability == nil
-                                ? String(localized: "\(AvailabilityText.name(shown)) (default)")
-                                : AvailabilityText.name(shown)
-                        )
-                    }
+            SummaryCell(caption: "Calendar", detail: reminder.availability == nil ? String(localized: "default") : "") {
+                HStack(spacing: 6) {
+                    Circle().fill(shown == .busy ? Color.red : Color.green).frame(width: 7, height: 7)
+                    Text(AvailabilityText.name(shown))
                 }
             }
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
-        .fixedSize(horizontal: !cell, vertical: true)
+        .fixedSize(horizontal: false, vertical: true)
         .disabled(reminder.status != .open)
         .help("How its calendar event shows: Busy blocks the time for others")
         .accessibilityLabel(Text("Calendar availability"))
@@ -197,10 +183,7 @@ struct DeadlineChip: View {
                 .disabled(reminder.status != .open)
                 .help(reminder.isLate ? Text("Late for its deadline") : Text("Change the deadline"))
             } else {
-                Button {
-                    model.setDeadline(reminder.id, reminder.dueAt)
-                    editing = true
-                } label: {
+                Button { editing = true } label: {
                     ChipLabel(style: .dashed) { Text("+ deadline") }
                 }
                 .buttonStyle(.plain)
@@ -209,23 +192,22 @@ struct DeadlineChip: View {
             }
         }
         .popover(isPresented: $editing, arrowEdge: .bottom) {
-            if let deadline = reminder.deadline {
-                ReschedulePopover(
-                    current: deadline,
-                    confirmTitle: "Save",
-                    clearTitle: "Clear the deadline",
-                    onClear: {
-                        editing = false
-                        model.setDeadline(reminder.id, nil)
-                    },
-                    onFinish: { date in
-                        editing = false
-                        if let date {
-                            model.setDeadline(reminder.id, date)
-                        }
+            // Unset, it starts from the due date and offers Cancel: nothing is written before Save.
+            ReschedulePopover(
+                current: reminder.deadline ?? reminder.dueAt,
+                confirmTitle: "Save",
+                clearTitle: reminder.deadline == nil ? nil : "Clear the deadline",
+                onClear: {
+                    editing = false
+                    model.setDeadline(reminder.id, nil)
+                },
+                onFinish: { date in
+                    editing = false
+                    if let date {
+                        model.setDeadline(reminder.id, date)
                     }
-                )
-            }
+                }
+            )
         }
     }
 }

@@ -189,22 +189,10 @@ private struct CalendarSettings: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        @Bindable var preferences = model.preferences
         SettingsTab {
             if model.calendarSync.hasAccess {
                 Section {
-                    Picker("Copy reminders to", selection: Binding(
-                        get: { preferences.calendarId ?? "" },
-                        set: { value in
-                            preferences.calendarId = value.isEmpty ? nil : value
-                            model.requestReconcile()
-                        }
-                    )) {
-                        Text("None").tag("")
-                        ForEach(model.calendarSync.calendars, id: \.calendarIdentifier) { calendar in
-                            Text("\(calendar.title) (\(calendar.source.title))").tag(calendar.calendarIdentifier)
-                        }
-                    }
+                    CalendarPicker(title: "Copy reminders to")
                     CalendarStatusLabel()
                 } footer: {
                     Text("In Google Calendar, set this calendar's default notifications to none to avoid double alerts.")
@@ -220,10 +208,7 @@ private struct CalendarSettings: View {
                 }
             } else {
                 Section {
-                    Button(model.calendarSync.isRefused ? "Allow in System Settings" : "Allow Calendar Access") {
-                        Task { await model.calendarSync.requestOrOpenSettings() }
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
+                    CalendarAccessButton()
                     if model.calendarSync.isRefused {
                         Text("Access was refused, and macOS only asks once: switch Tickler on in Privacy & Security > Calendars.")
                             .font(.caption).foregroundStyle(.orange)
@@ -235,6 +220,39 @@ private struct CalendarSettings: View {
             }
         }
         .onAppear { model.calendarSync.loadCalendars() }
+    }
+}
+
+/// The calendar reminders are copied to, or none; shared with the setup assistant.
+struct CalendarPicker: View {
+    @Environment(AppModel.self) private var model
+    let title: LocalizedStringKey
+
+    var body: some View {
+        Picker(title, selection: Binding(
+            get: { model.preferences.calendarId ?? "" },
+            set: { value in
+                model.preferences.calendarId = value.isEmpty ? nil : value
+                model.requestReconcile()
+            }
+        )) {
+            Text("None").tag("")
+            ForEach(model.calendarSync.calendars, id: \.calendarIdentifier) { calendar in
+                Text("\(calendar.title) (\(calendar.source.title))").tag(calendar.calendarIdentifier)
+            }
+        }
+    }
+}
+
+/// Asks for calendar access, or opens System Settings once macOS no longer asks.
+struct CalendarAccessButton: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button(model.calendarSync.isRefused ? "Allow in System Settings" : "Allow Calendar Access") {
+            Task { await model.calendarSync.requestOrOpenSettings() }
+        }
+        .buttonStyle(PrimaryButtonStyle())
     }
 }
 
@@ -271,12 +289,8 @@ private struct SessionSettings: View {
                 Picker("Terminal", selection: $preferences.terminal) {
                     // Only what is installed, plus the current choice so a removed app does not blank the picker.
                     ForEach(terminalChoices(current: preferences.terminal), id: \.self) { choice in
-                        switch choice {
-                        case .auto: Text("Automatic").tag(choice)
-                        case .wezterm: Text(verbatim: "WezTerm").tag(choice)
-                        case .ghostty: Text(verbatim: "Ghostty").tag(choice)
-                        case .iterm: Text(verbatim: "iTerm2").tag(choice)
-                        }
+                        // The footer already says what Automatic does.
+                        Text(choice == .auto ? String(localized: "Automatic") : choice.displayName).tag(choice)
                     }
                 }
             } footer: {
@@ -311,20 +325,10 @@ private struct LiveStatusSettings: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        @Bindable var preferences = model.preferences
         SettingsTab {
             Section {
                 ForEach(ExternalTool.allCases, id: \.self) { tool in
-                    Toggle(isOn: Binding(
-                        get: { preferences.enabledTools.contains(tool) },
-                        set: { enabled in
-                            if enabled {
-                                preferences.enabledTools.insert(tool)
-                            } else {
-                                preferences.enabledTools.remove(tool)
-                            }
-                        }
-                    )) {
+                    Toggle(isOn: model.preferences.isEnabled(tool)) {
                         ToolLabel(tool: tool)
                     }
                     .toggleStyle(.switch)
@@ -334,12 +338,28 @@ private struct LiveStatusSettings: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            if preferences.enabledTools.contains(.jira) {
+            if model.preferences.enabledTools.contains(.jira) {
                 Section {
                     JiraTokenRow()
                 }
             }
         }
+    }
+}
+
+extension Preferences {
+    /// The on/off switch of one live status tool.
+    func isEnabled(_ tool: ExternalTool) -> Binding<Bool> {
+        Binding(
+            get: { self.enabledTools.contains(tool) },
+            set: { enabled in
+                if enabled {
+                    self.enabledTools.insert(tool)
+                } else {
+                    self.enabledTools.remove(tool)
+                }
+            }
+        )
     }
 }
 

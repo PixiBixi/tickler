@@ -14,16 +14,6 @@
         }
       }
     },
-    "%@ (default)": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ (par défaut)"
-          }
-        }
-      }
-    },
     "%@ at %@ overlaps a meeting": {
       "localizations": {
         "fr": {
@@ -1314,8 +1304,15 @@
         }
       }
     },
-    "**gras**  *italique*  `code`  # titre  - liste  [lien](url)": {
-      "shouldTranslate": false
+    "**bold**  *italic*  `code`  # heading  - list  [link](url)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**gras**  *italique*  `code`  # titre  - liste  [lien](url)"
+          }
+        }
+      }
     },
     "1 hour": {
       "localizations": {
@@ -1613,16 +1610,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skill Claude Code"
-          }
-        }
-      }
-    },
-    "Claude hears about this repository's reminders when a session starts.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude est prévenu des rappels de ce dépôt au démarrage d'une session."
           }
         }
       }
