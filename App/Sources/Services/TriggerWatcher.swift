@@ -18,6 +18,7 @@ final class TriggerWatcher {
         timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { _ in
             Task { @MainActor in AppModel.shared.triggerWatcher.check() }
         }
+        timer?.tolerance = Self.interval / 10
         check()
     }
 

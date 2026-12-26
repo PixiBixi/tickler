@@ -156,6 +156,8 @@ final class AppModel {
         ticker = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
             Task { @MainActor in AppModel.shared.tick() }
         }
+        // About 10 percent on each repeating timer lets macOS group the wakeups.
+        ticker?.tolerance = 6
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
             Task { @MainActor in
                 AppModel.shared.reload()
