@@ -83,6 +83,7 @@ final class AutoRunner {
     private func decisions(terminalSessions: Set<String>) -> [AutoRunDecision] {
         AutoRunPlanner.decide(
             reminders: model.open,
+            backgroundRunsAllowed: model.preferences.allowBackgroundRuns,
             lastRuns: model.lastRuns,
             terminalSessions: terminalSessions,
             autoRunSessions: runningSessions,
@@ -102,7 +103,11 @@ final class AutoRunner {
     private func armTimer() {
         timer?.invalidate()
         timer = nil
-        guard !terminating, let next = AutoRunPlanner.nextDue(reminders: model.open, lastRuns: model.lastRuns, now: Date()) else { return }
+        guard !terminating else { return }
+        let next = AutoRunPlanner.nextDue(
+            reminders: model.open, backgroundRunsAllowed: model.preferences.allowBackgroundRuns, lastRuns: model.lastRuns, now: Date()
+        )
+        guard let next else { return }
         let timer = Timer(fire: next.addingTimeInterval(0.5), interval: 0, repeats: false) { _ in
             Task { @MainActor in AppModel.shared.autoRunner.reconcile() }
         }

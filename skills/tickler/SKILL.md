@@ -58,7 +58,7 @@ A session may begin with a "Tickler reminders for REPO" block from the hook. Men
 
 ## Running unattended
 
-`--auto-run` makes Tickler.app run the `--prompt` in the reminder's session when it is due, with no one at the keyboard.
+`--auto-run` makes Tickler.app run the `--prompt` in the reminder's session when it is due, with no one at the keyboard. It only runs when the user turned on **Allow background runs** in the app (Settings > Sessions, off by default); otherwise the reminder notifies when due like any other, so never promise that a run will happen.
 
 - Offer `--auto-run read` only when the prompt is a check that only reads (rerun a measurement, read a dashboard, compare to a baseline), never by default.
 - Use `write` only when the user asked for Claude to change things unattended.

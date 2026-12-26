@@ -82,7 +82,7 @@ Exit codes: `0` ok or up to date, `1` error, `10` update available (`--check` on
 | `--session` | `<uuid>` | Claude session to resume. Defaults to `CLAUDE_CODE_SESSION_ID` |
 | `--cwd` | `<dir>` | Folder of the session. Defaults to the current directory when a session is known (a relative or `~` path is stored absolute) |
 | `--prompt` | `<text>` | First message to Claude on resume |
-| `--auto-run` | `read` or `write` | Runs the prompt on its own. Needs `--prompt` and a folder |
+| `--auto-run` | `read` or `write` | Runs the prompt on its own, once **Allow background runs** is on in the app (Settings > Sessions, off by default); until then the reminder notifies when due. Needs `--prompt` and a folder |
 | `--fresh` | none | Resume starts a new session in the folder with the prompt; use it with a handoff file. Needs `--prompt` |
 | `--availability` | `busy`, `free`, `default` | How its calendar event shows; `default` follows the app setting. Not with `--every` |
 | `--claude-arg` | `--chrome`, `--model=<name>`, `--add-dir=<path>` | A flag for the `claude` command Tickler starts for it (see resume); repeatable. `--model opus` also works; `~` expands, the path must be absolute, and neither `/` nor the home folder itself. Any other flag is refused (exit 2). With `--every`, every occurrence gets it |

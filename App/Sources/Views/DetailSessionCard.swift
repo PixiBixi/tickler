@@ -25,6 +25,8 @@ struct DetailSessionCard: View {
         VStack(alignment: .leading, spacing: 10) {
             if autoRunning {
                 AutoRunRunningRow(reminder: reminder)
+            } else if runsOff {
+                runsOffRow
             }
             HStack(alignment: .center, spacing: 12) {
                 Image(systemName: "apple.terminal")
@@ -54,6 +56,23 @@ struct DetailSessionCard: View {
     }
 
     // MARK: State
+
+    /// An auto-run reminder that will not run on its own must say so: it only notifies while the setting is off.
+    private var runsOff: Bool {
+        reminder.status == .open && reminder.autoRunMode != nil && !model.preferences.allowBackgroundRuns
+    }
+
+    private var runsOffRow: some View {
+        HStack(spacing: 8) {
+            Label("Background runs are off: this reminder will notify instead of running.", systemImage: "bolt.slash")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+            SettingsLink { Text("Settings") }
+                .buttonStyle(.plain)
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.accent)
+        }
+    }
 
     private var statusLine: some View {
         let running = reminder.sessionId.map { model.runningSessions.contains($0) } ?? false

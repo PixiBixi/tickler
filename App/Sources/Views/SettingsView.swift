@@ -299,6 +299,12 @@ private struct SessionSettings: View {
                 )
                 .font(.caption).foregroundStyle(.secondary)
             }
+            Section {
+                Toggle("Allow background runs", isOn: $preferences.allowBackgroundRuns)
+            } footer: {
+                Text("An auto-run reminder runs its prompt in Claude Code with no one at the keyboard. Off, it notifies when due.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             // Only WezTerm is driven through its binary; Ghostty and iTerm2 go through AppleScript.
             if preferences.terminal == .wezterm || preferences.terminal == .auto {
                 Section {

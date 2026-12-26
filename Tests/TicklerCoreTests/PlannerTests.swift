@@ -334,6 +334,26 @@ struct AutoRunNotificationTests {
         #expect(NotificationPlanner.catchUp(reminders: [item], alreadyShownIds: [], now: Fixture.now) == .none)
     }
 
+    /// Background runs off: nothing will run, so an auto-run reminder notifies like a plain one, before and after its due date.
+    @Test func autoRunNotifiesWhileBackgroundRunsAreOff() {
+        var item = auto("auto01", at: "2026-10-01 11:00")
+        let pending = NotificationPlanner.requestId(for: item, links: [])
+        let off = NotificationPlanner.plan(reminders: [item], links: [:], pendingIds: [], now: Fixture.now, backgroundRunsAllowed: false)
+        #expect(off.add.map(\.id) == [pending])
+        let kept = NotificationPlanner.plan(
+            reminders: [item], links: [:], pendingIds: [pending], now: Fixture.now, backgroundRunsAllowed: false
+        )
+        #expect(kept.add.isEmpty && kept.remove.isEmpty)
+        // Allowed again: the run reports instead, the pending request goes.
+        let allowed = NotificationPlanner.plan(
+            reminders: [item], links: [:], pendingIds: [pending], now: Fixture.now, backgroundRunsAllowed: true
+        )
+        #expect(allowed.remove == [pending])
+        item.dueAt = Fixture.date("2026-10-01 09:30")
+        let missed = NotificationPlanner.catchUp(reminders: [item], alreadyShownIds: [], now: Fixture.now, backgroundRunsAllowed: false)
+        #expect(missed == .individual([item]))
+    }
+
     /// #77: a waiting auto-run reminder is told at its fallback deadline like a plain one; it runs only once the event fires.
     @Test func waitingAutoRunNotifiesAtItsDeadline() {
         var item = auto("auto01", at: "2026-10-01 11:00")
