@@ -33,6 +33,11 @@
       "semanticCommitType": "fix"
     },
     {
+      "description": "SwiftPM code is compiled into the signed app and CLI: a person reads the diff before it merges, CI passing is not a review. Placed after the automerge rule so it wins",
+      "matchManagers": ["swift"],
+      "automerge": false
+    },
+    {
       "description": "Actions, runner labels and CI tools do not ship in the product",
       "matchManagers": ["github-actions", "custom.regex"],
       "groupName": "github-actions",
