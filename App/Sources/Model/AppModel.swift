@@ -129,6 +129,9 @@ final class AppModel {
     @ObservationIgnored private var loadedVersion: Int?
     @ObservationIgnored var toppingUp = false
     @ObservationIgnored var topUpAgain = false
+    @ObservationIgnored private var lastTick = Date()
+    @ObservationIgnored private var lastReconcile = Date.distantPast
+    private static let routineReconcileSeconds: TimeInterval = 600
     private var toastTask: Task<Void, Never>?
     let calendar = Calendar.current
 
@@ -276,11 +279,17 @@ final class AppModel {
     }
 
     /// Moves the clock for relative times and overdue colors, and rereads the store in case a change signal was missed.
-    /// Reconciles too: only 64 notifications can be pending and the calendar window slides, so a Mac that never sleeps
-    /// would otherwise leave later reminders unscheduled until the next start or wake.
+    /// Reconciles when a list changed, when a reminder came due (its notification freed one of the 64 pending slots)
+    /// and at least every 10 minutes (the calendar window slides): a Mac that never sleeps has no start or wake to do it.
     private func tick() {
-        reload()
-        requestReconcile()
+        let previous = lastTick
+        lastTick = Date()
+        let changed = reload()
+        refreshSessions()
+        let cameDue = open.contains { $0.dueAt > previous && $0.dueAt <= lastTick }
+        if changed || cameDue || lastTick.timeIntervalSince(lastReconcile) >= Self.routineReconcileSeconds {
+            requestReconcile()
+        }
     }
 
     // MARK: Reconciliation
@@ -304,6 +313,7 @@ final class AppModel {
     /// Catch-up runs only at start and on wake, as a CLI write is not a missed notification.
     func requestReconcile(catchUp: Bool = false) {
         catchUpRequested = catchUpRequested || catchUp
+        lastReconcile = Date()
         guard !reconciling else {
             reconcileAgain = true
             return
