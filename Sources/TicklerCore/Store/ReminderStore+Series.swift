@@ -120,24 +120,23 @@ public extension ReminderStore {
         return changed
     }
 
-    /// Inserts the missing occurrences of one series. The claim on `generatedThrough` makes a concurrent top-up a no-op.
+    /// Inserts the missing occurrences of one series, in the caller's transaction with the `generatedThrough` it read.
+    /// Of the dates already past only the latest gets a row: `skipMissed` would close the earlier ones at once.
     private static func generate(_ db: Database, _ series: Series, now: Date, calendar: Calendar) throws -> Bool {
         guard let pattern = series.pattern else { return false }
         let horizon = SeriesGenerator.horizon(rule: pattern.rule, anchor: pattern.anchor, now: now, calendar: calendar)
         let dates = SeriesGenerator.dates(pattern, after: series.generatedThrough, through: horizon, calendar: calendar)
         let ended = series.until.map { $0 <= horizon } ?? false
         guard !dates.isEmpty || ended else { return false }
-        let claimed = try Series
-            .filter(Column("id") == series.id && Column("generatedThrough") == series.generatedThrough)
-            .updateAll(
-                db,
-                Column("generatedThrough").set(to: dates.last ?? series.generatedThrough),
-                Column("status").set(to: (ended ? Series.Status.ended : series.status).rawValue),
-                Column("updatedAt").set(to: now)
-            )
-        guard claimed > 0 else { return false }
-        let taken = try takenDates(db, series.id, dates, calendar: calendar)
-        for date in dates where !taken.contains(where: { $0.wholeDay ? calendar.isDate($0.at, inSameDayAs: date) : $0.at == date }) {
+        try Series.filter(Column("id") == series.id).updateAll(
+            db,
+            Column("generatedThrough").set(to: dates.last ?? series.generatedThrough),
+            Column("status").set(to: (ended ? Series.Status.ended : series.status).rawValue),
+            Column("updatedAt").set(to: now)
+        )
+        let wanted = dates.lastIndex { $0 <= now }.map { Array(dates[$0...]) } ?? dates
+        let taken = try takenDates(db, series.id, wanted, calendar: calendar)
+        for date in wanted where !taken.contains(where: { $0.wholeDay ? calendar.isDate($0.at, inSameDayAs: date) : $0.at == date }) {
             try insertOccurrence(db, of: series, at: date, now: now)
         }
         return true
