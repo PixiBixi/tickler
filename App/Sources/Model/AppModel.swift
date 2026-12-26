@@ -54,6 +54,7 @@ final class AppModel {
     /// The newest run of each listed reminder that is not in progress: rows read it instead of the database.
     private(set) var finishedRuns: [String: AutoRun] = [:]
     private(set) var runningSessions: Set<String> = []
+    private(set) var projectColorIndex: [String: Int] = [:]
     private(set) var now = Date()
     /// The latest unseen planner move of each reminder moved since yesterday; marks the list and the detail pane.
     var unseenMoves: [String: ScheduleMove] = [:]
@@ -226,6 +227,7 @@ final class AppModel {
             let newFinished = try store.lastFinishedRuns(for: ids)
             var changed = false
             changed = assignIfChanged(\.open, newOpen) || changed
+            assignIfChanged(\.projectColorIndex, Self.projectColorIndex(of: newOpen))
             changed = assignIfChanged(\.done, newDone) || changed
             if assignIfChanged(\.links, newLinks) {
                 changed = true
