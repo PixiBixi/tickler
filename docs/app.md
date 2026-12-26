@@ -99,6 +99,7 @@ They accept French and English: `demain 9h30`, `lundi 10h`, `dans 2h`, `tomorrow
 | Calendar | Events show as | Free. Busy blocks the time for whoever sees the calendar; a reminder can override it in its details or with `--availability`. Also asked during onboarding |
 | Sessions | Terminal | Automatic: a running session is found in WezTerm, Ghostty or iTerm2; new tabs open in the first one running. Or pick one of those installed, which then always gets the new tabs. Ghostty 1.3 cannot tell which tab holds a session: Tickler brings Ghostty forward instead of the exact tab |
 | Sessions | WezTerm binary | Found automatically in `/opt/homebrew/bin`, `/usr/local/bin`, then the app bundle |
+| Sessions | Allow background runs | Off: a due auto-run reminder notifies like any other and starts nothing; its detail pane says so and **Run now** still works. On: the app runs its prompt in Claude Code at the due date |
 | Live Status | `glab`, `jira`, `gh`, Jira API token | All tools on, no token |
 | Claude Code | Skill, Session Start Hook | Installs or updates them (same as `tickler skill install`, `tickler hook install`) |
 

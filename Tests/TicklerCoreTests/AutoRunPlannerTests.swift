@@ -28,7 +28,8 @@ private func decide(
     _ reminders: [Reminder], lastRuns: [String: AutoRun] = [:], terminal: Set<String> = [], auto: Set<String> = []
 ) -> [AutoRunDecision] {
     AutoRunPlanner.decide(
-        reminders: reminders, lastRuns: lastRuns, terminalSessions: terminal, autoRunSessions: auto, now: Fixture.now
+        reminders: reminders, backgroundRunsAllowed: true,
+        lastRuns: lastRuns, terminalSessions: terminal, autoRunSessions: auto, now: Fixture.now
     )
 }
 
@@ -57,7 +58,7 @@ struct AutoRunPlannerTests {
         #expect(waiting.isWaiting)
         #expect(decide([waiting]).isEmpty)
         #expect(AutoRunPlanner.nextDue(
-            reminders: [autoReminder("b", at: "2026-10-01 11:00", trigger: "mr-merged")],
+            reminders: [autoReminder("b", at: "2026-10-01 11:00", trigger: "mr-merged")], backgroundRunsAllowed: true,
             lastRuns: [:],
             now: Fixture.now
         ) == nil)
@@ -138,11 +139,13 @@ struct AutoRunPlannerTests {
     @Test func runningRunsTakeTheirSlots() {
         let reminders = ["a", "b", "c"].map { autoReminder($0, session: nil) }
         let decided = AutoRunPlanner.decide(
-            reminders: reminders, lastRuns: [:], terminalSessions: [], autoRunSessions: [], running: ["x"], now: Fixture.now
+            reminders: reminders, backgroundRunsAllowed: true,
+            lastRuns: [:], terminalSessions: [], autoRunSessions: [], running: ["x"], now: Fixture.now
         )
         #expect(decided == [.start(reminders[0])])
         let full = AutoRunPlanner.decide(
-            reminders: reminders, lastRuns: [:], terminalSessions: [], autoRunSessions: [], running: ["x", "y"], now: Fixture.now
+            reminders: reminders, backgroundRunsAllowed: true,
+            lastRuns: [:], terminalSessions: [], autoRunSessions: [], running: ["x", "y"], now: Fixture.now
         )
         #expect(full.isEmpty)
     }
@@ -151,7 +154,8 @@ struct AutoRunPlannerTests {
     @Test func aRunningReminderIsNotDecidedAgain() {
         let reminders = ["a", "b"].map { autoReminder($0, session: nil) }
         let decided = AutoRunPlanner.decide(
-            reminders: reminders, lastRuns: [:], terminalSessions: [], autoRunSessions: [], running: ["a"], now: Fixture.now
+            reminders: reminders, backgroundRunsAllowed: true,
+            lastRuns: [:], terminalSessions: [], autoRunSessions: [], running: ["a"], now: Fixture.now
         )
         #expect(decided == [.start(reminders[1])])
     }
@@ -161,10 +165,29 @@ struct AutoRunPlannerTests {
         let busy = autoReminder("a", session: "s1")
         let others = ["b", "c"].map { autoReminder($0, session: nil) }
         let decided = AutoRunPlanner.decide(
-            reminders: [busy] + others, lastRuns: [:], terminalSessions: ["s1"], autoRunSessions: [], running: ["x", "y"],
+            reminders: [busy] + others, backgroundRunsAllowed: true,
+            lastRuns: [:], terminalSessions: ["s1"], autoRunSessions: [], running: ["x", "y"],
             now: Fixture.now
         )
         #expect(decided == [.skip(busy)])
+    }
+
+    /// Without the owner's consent nothing starts and nothing is skipped, so no run is recorded for the due date.
+    @Test func nothingIsDecidedWhileBackgroundRunsAreOff() {
+        let due = autoReminder("a", session: "s1")
+        let later = autoReminder("b", at: "2026-10-01 11:00")
+        let off = AutoRunPlanner.decide(
+            reminders: [due, later], backgroundRunsAllowed: false,
+            lastRuns: [:], terminalSessions: ["s1"], autoRunSessions: [], now: Fixture.now
+        )
+        #expect(off.isEmpty)
+        #expect(AutoRunPlanner.nextDue(reminders: [due, later], backgroundRunsAllowed: false, lastRuns: [:], now: Fixture.now) == nil)
+        // Allowed later, the still-due run starts.
+        #expect(decide([due]) == [.start(due)])
+    }
+
+    @Test func backgroundRunsAreOffByDefault() {
+        #expect(!AutoRunPlanner.backgroundRunsAllowedByDefault)
     }
 
     @Test func nextDueIgnoresRan() {
@@ -173,9 +196,10 @@ struct AutoRunPlannerTests {
         let sooner = autoReminder("c", at: "2026-10-01 11:30", trigger: "mr-merged")
         let past = autoReminder("d", at: "2026-10-01 10:00")
         let next = AutoRunPlanner.nextDue(
-            reminders: [ran, later, sooner, past], lastRuns: ["a": run(ran, state: .succeeded)], now: Fixture.now
+            reminders: [ran, later, sooner, past], backgroundRunsAllowed: true,
+            lastRuns: ["a": run(ran, state: .succeeded)], now: Fixture.now
         )
         #expect(next == later.dueAt)
-        #expect(AutoRunPlanner.nextDue(reminders: [], lastRuns: [:], now: Fixture.now) == nil)
+        #expect(AutoRunPlanner.nextDue(reminders: [], backgroundRunsAllowed: true, lastRuns: [:], now: Fixture.now) == nil)
     }
 }

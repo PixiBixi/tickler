@@ -2834,6 +2834,36 @@
         }
       }
     },
+    "Allow background runs": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser les exécutions en arrière-plan"
+          }
+        }
+      }
+    },
+    "An auto-run reminder runs its prompt in Claude Code with no one at the keyboard. Off, it notifies when due.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un rappel en exécution automatique lance son message dans Claude Code sans personne au clavier. Désactivé, il notifie à l'échéance."
+          }
+        }
+      }
+    },
+    "Background runs are off: this reminder will notify instead of running.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les exécutions en arrière-plan sont désactivées : ce rappel notifiera au lieu de s'exécuter."
+          }
+        }
+      }
+    },
     "Open at login": {
       "localizations": {
         "fr": {

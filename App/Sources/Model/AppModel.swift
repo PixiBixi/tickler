@@ -346,10 +346,14 @@ final class AppModel {
         // The decisions below are made on this snapshot; `open` may be reloaded while they await.
         await runScheduler(store: store)
         let snapshot = open
-        let alreadyDelivered = await notifications.reconcile(reminders: snapshot, links: links)
+        // Read once: the plan and the catch-up below must agree on which reminders notify.
+        let runsAllowed = preferences.allowBackgroundRuns
+        let alreadyDelivered = await notifications.reconcile(reminders: snapshot, links: links, backgroundRunsAllowed: runsAllowed)
         var notified = alreadyDelivered
         if catchUp {
-            notified += await notifications.catchUp(reminders: snapshot.filter { !alreadyDelivered.contains($0.id) }, links: links)
+            notified += await notifications.catchUp(
+                reminders: snapshot.filter { !alreadyDelivered.contains($0.id) }, links: links, backgroundRunsAllowed: runsAllowed
+            )
         }
         if !notified.isEmpty {
             let decided = Dictionary(snapshot.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

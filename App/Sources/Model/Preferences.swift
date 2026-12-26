@@ -62,6 +62,15 @@ final class Preferences {
         }
     }
 
+    /// Consent for unattended `claude -p` runs: off, a due auto-run reminder notifies instead. "Run now" still works.
+    var allowBackgroundRuns: Bool {
+        didSet {
+            defaults.set(allowBackgroundRuns, forKey: "allowBackgroundRuns")
+            // Catch-up: a reminder already due while runs were allowed was never notified.
+            AppModel.shared.requestReconcile(catchUp: true)
+        }
+    }
+
     var announceNewReminders: Bool {
         didSet { defaults.set(announceNewReminders, forKey: "announceNewReminders") }
     }
@@ -141,6 +150,7 @@ final class Preferences {
         weztermPath = defaults.string(forKey: "weztermPath") ?? ""
         onboardingDone = defaults.bool(forKey: "onboardingDone")
         bannerHintDismissed = defaults.bool(forKey: "bannerHintDismissed")
+        allowBackgroundRuns = defaults.object(forKey: "allowBackgroundRuns") as? Bool ?? AutoRunPlanner.backgroundRunsAllowedByDefault
         announceNewReminders = defaults.object(forKey: "announceNewReminders") as? Bool ?? true
         checkForUpdates = defaults.object(forKey: "checkForUpdates") as? Bool ?? true
         installUpdatesAutomatically = defaults.object(forKey: "installUpdatesAutomatically") as? Bool ?? false

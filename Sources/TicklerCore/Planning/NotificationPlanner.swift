@@ -154,9 +154,11 @@ public enum NotificationPlanner {
     }
 
     /// Auto-run reminders get no due notification, their run reports instead; except while waiting for their event (#77):
-    /// the fallback deadline notifies, since the prompt may assume the event happened.
-    private static func notifiable(_ reminders: [Reminder]) -> [Reminder] {
-        reminders.filter { $0.autoRun == nil || $0.isWaiting }
+    /// the fallback deadline notifies, since the prompt may assume the event happened. With background runs off
+    /// nothing will run, so they notify like any reminder.
+    private static func notifiable(_ reminders: [Reminder], backgroundRunsAllowed: Bool) -> [Reminder] {
+        guard backgroundRunsAllowed else { return reminders }
+        return reminders.filter { $0.autoRun == nil || $0.isWaiting }
     }
 
     /// What a due notification's calendar trigger matches: the wall-clock fields and the time zone, so the instant
@@ -177,9 +179,10 @@ public enum NotificationPlanner {
         links: [String: [ReminderLink]],
         pendingIds: Set<String>,
         now: Date,
-        limit: Int = pendingLimit
+        limit: Int = pendingLimit,
+        backgroundRunsAllowed: Bool = true
     ) -> (add: [PlannedNotification], remove: [String]) {
-        let reminders = notifiable(reminders)
+        let reminders = notifiable(reminders, backgroundRunsAllowed: backgroundRunsAllowed)
         let wanted = reminders
             .filter { $0.status == .open && $0.dueAt > now }
             .sorted { $0.dueAt < $1.dueAt }
@@ -247,9 +250,11 @@ public enum NotificationPlanner {
 
     /// Overdue reminders nobody was told about (Mac asleep or app not running at due time).
     /// `alreadyShownIds` holds pending and delivered request ids: those fire or already fired on their own.
-    public static func catchUp(reminders: [Reminder], alreadyShownIds: Set<String>, now: Date) -> CatchUp {
+    public static func catchUp(
+        reminders: [Reminder], alreadyShownIds: Set<String>, now: Date, backgroundRunsAllowed: Bool = true
+    ) -> CatchUp {
         let shown = Set(alreadyShownIds.compactMap(slot(ofRequestId:)))
-        let missed = notifiable(reminders)
+        let missed = notifiable(reminders, backgroundRunsAllowed: backgroundRunsAllowed)
             .filter { $0.status == .open && $0.dueAt <= now && $0.notifiedAt == nil && !shown.contains(slot(of: $0)) }
             .sorted { $0.dueAt < $1.dueAt }
         if missed.isEmpty {

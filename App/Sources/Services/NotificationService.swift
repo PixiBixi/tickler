@@ -63,10 +63,12 @@ final class NotificationService: NSObject {
 
     /// Applies the plan and clears banners of reminders done, deleted or moved since. Returns the reminders whose
     /// banner is on screen but not yet recorded as notified: the app was in the background when they fired.
-    func reconcile(reminders: [Reminder], links: [String: [ReminderLink]]) async -> [String] {
+    func reconcile(reminders: [Reminder], links: [String: [ReminderLink]], backgroundRunsAllowed: Bool) async -> [String] {
         let pending = await center.pendingNotificationRequests().map(\.identifier)
             .filter { !$0.hasPrefix(NotificationCategory.summaryIdentifier) }
-        let plan = NotificationPlanner.plan(reminders: reminders, links: links, pendingIds: Set(pending), now: Date())
+        let plan = NotificationPlanner.plan(
+            reminders: reminders, links: links, pendingIds: Set(pending), now: Date(), backgroundRunsAllowed: backgroundRunsAllowed
+        )
         center.removePendingNotificationRequests(withIdentifiers: plan.remove)
         for planned in plan.add {
             let components = NotificationPlanner.triggerComponents(for: planned.reminder.dueAt)
@@ -88,10 +90,12 @@ final class NotificationService: NSObject {
 
     /// Returns the ids of the reminders whose banner macOS accepted, for the model to record: a failed request
     /// leaves its reminders unrecorded, so the next catch-up retries them (#78).
-    func catchUp(reminders: [Reminder], links: [String: [ReminderLink]]) async -> [String] {
+    func catchUp(reminders: [Reminder], links: [String: [ReminderLink]], backgroundRunsAllowed: Bool) async -> [String] {
         let delivered = await center.deliveredNotifications().map(\.request.identifier)
         let pending = await center.pendingNotificationRequests().map(\.identifier)
-        let plan = NotificationPlanner.catchUp(reminders: reminders, alreadyShownIds: Set(delivered + pending), now: Date())
+        let plan = NotificationPlanner.catchUp(
+            reminders: reminders, alreadyShownIds: Set(delivered + pending), now: Date(), backgroundRunsAllowed: backgroundRunsAllowed
+        )
         var individual: [Reminder] = []
         var summary: [Reminder] = []
         switch plan {

@@ -17,15 +17,23 @@ public enum AutoRunPlanner {
     /// together. The pass that follows a finished run starts the next ones.
     public static let maxConcurrentRuns = 2
 
-    /// `running` holds the reminder ids of runs in progress, scheduled or manual: they fill slots and are not decided again.
+    /// Unattended runs need the owner's consent in the app, not only a reminder written with `--auto-run`.
+    /// The single default of the "Allow background runs" setting.
+    public static let backgroundRunsAllowedByDefault = false
+
+    // `running` holds the reminder ids of runs in progress, scheduled or manual: they fill slots and are not decided again.
+    // Without `backgroundRunsAllowed` nothing is decided, not even a skip: a still-due run starts once it is allowed.
+    // swiftlint:disable:next function_parameter_count
     public static func decide(
         reminders: [Reminder],
+        backgroundRunsAllowed: Bool,
         lastRuns: [String: AutoRun],
         terminalSessions: Set<String>,
         autoRunSessions: Set<String>,
         running: Set<String> = [],
         now: Date
     ) -> [AutoRunDecision] {
+        guard backgroundRunsAllowed else { return [] }
         let candidates = reminders
             .filter { isCandidate($0, lastRuns: lastRuns) && $0.dueAt <= now && !running.contains($0.id) }
             .sorted { ($0.dueAt, $0.id) < ($1.dueAt, $1.id) }
@@ -51,8 +59,9 @@ public enum AutoRunPlanner {
     }
 
     /// The earliest future due date that still has a run to start.
-    public static func nextDue(reminders: [Reminder], lastRuns: [String: AutoRun], now: Date) -> Date? {
-        reminders
+    public static func nextDue(reminders: [Reminder], backgroundRunsAllowed: Bool, lastRuns: [String: AutoRun], now: Date) -> Date? {
+        guard backgroundRunsAllowed else { return nil }
+        return reminders
             .filter { isCandidate($0, lastRuns: lastRuns) && $0.dueAt > now }
             .map(\.dueAt)
             .min()
