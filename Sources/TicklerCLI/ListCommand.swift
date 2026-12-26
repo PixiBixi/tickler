@@ -72,7 +72,7 @@ struct ShowCommand: TicklerSubcommand {
         let series = try reminder.seriesId.flatMap { try store.series($0) }
         if let width = context.terminalWidth {
             let running = reminder.sessionId
-                .map { SessionResumer(driver: WezTermDriver(binary: URL(fileURLWithPath: "/usr/bin/false"))).isRunning(sessionId: $0) }
+                .map { SessionScanner().isRunning(sessionId: $0) }
             let card = ReminderCard(now: context.now(), calendar: context.calendar, width: width, sessionRunning: running)
             try context.stdout.line(
                 card.render(reminder, links: store.links(for: id), lastRun: lastRun, repeats: series.map(context.repeatsText))

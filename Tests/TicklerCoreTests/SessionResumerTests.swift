@@ -227,7 +227,7 @@ struct SessionResumerTests {
         inspector.commandLines = [100: ["/usr/bin/vim"]]
         let driver = FakeDriver()
         #expect(try resumer(inspector, driver).resume(sessionId: sessionId, fallbackCwd: folder) == .spawned(paneId: "42"))
-        #expect(resumer(inspector, driver).runningSessions([sessionId]).isEmpty)
+        #expect(resumer(inspector, driver).scanner.runningSessions([sessionId]).isEmpty)
     }
 
     @Test func pidReusedByALaterClaudeIsNotTheSession() throws {
@@ -238,7 +238,7 @@ struct SessionResumerTests {
         inspector.startTimes = [100: written.addingTimeInterval(3600)]
         let driver = FakeDriver()
         #expect(try resumer(inspector, driver).resume(sessionId: sessionId, fallbackCwd: folder) == .spawned(paneId: "42"))
-        #expect(resumer(inspector, driver).runningSessions([sessionId]).isEmpty)
+        #expect(resumer(inspector, driver).scanner.runningSessions([sessionId]).isEmpty)
     }
 
     @Test func processStartedJustBeforeItsRecordIsTheSession() throws {
@@ -247,7 +247,7 @@ struct SessionResumerTests {
         let inspector = FakeInspector()
         inspector.alive = [100]
         inspector.startTimes = [100: written.addingTimeInterval(-1)]
-        #expect(resumer(inspector, FakeDriver()).runningSessions([sessionId]) == [sessionId])
+        #expect(resumer(inspector, FakeDriver()).scanner.runningSessions([sessionId]) == [sessionId])
     }
 
     @Test func runningSessionsChecksEachIdOnce() throws {
@@ -255,7 +255,17 @@ struct SessionResumerTests {
         let inspector = FakeInspector()
         inspector.alive = [100]
         let other = "11111111-2222-3333-4444-555555555555"
-        #expect(resumer(inspector, FakeDriver()).runningSessions([sessionId, other]) == [sessionId])
+        #expect(resumer(inspector, FakeDriver()).scanner.runningSessions([sessionId, other]) == [sessionId])
+    }
+
+    @Test func isRunningNeedsNoTerminal() throws {
+        try writeRecord(pid: 100)
+        let inspector = FakeInspector()
+        inspector.alive = [100]
+        let scanner = SessionScanner(registry: SessionRegistry(directory: registryDir), inspector: inspector)
+        #expect(scanner.isRunning(sessionId: sessionId))
+        #expect(!scanner.isRunning(sessionId: "11111111-2222-3333-4444-555555555555"))
+        #expect(scanner.runningSessions([]).isEmpty)
     }
 
     @Test func staleRecordSpawnsInTheReminderFolder() throws {

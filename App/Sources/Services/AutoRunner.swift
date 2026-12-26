@@ -114,7 +114,7 @@ final class AutoRunner {
     private nonisolated static func liveSessions(_ ids: Set<String>) async -> Set<String> {
         guard !ids.isEmpty else { return [] }
         return await Task.detached {
-            SessionResumer(driver: WezTermDriver(binary: URL(fileURLWithPath: "/usr/bin/false"))).runningSessions(ids)
+            SessionScanner().runningSessions(ids)
         }.value
     }
 

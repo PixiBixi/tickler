@@ -334,7 +334,7 @@ final class AppModel {
         // Our own background runs are not terminals: a run that ended during the scan still counts as ours.
         let ownBefore = autoRunner.runningSessions
         let found = await Task.detached {
-            SessionResumer(driver: WezTermDriver(binary: URL(fileURLWithPath: "/usr/bin/false"))).runningSessions(ids)
+            SessionScanner().runningSessions(ids)
         }.value
         guard generation == sessionScanGeneration else { return }
         let running = found.subtracting(ownBefore).subtracting(autoRunner.runningSessions)

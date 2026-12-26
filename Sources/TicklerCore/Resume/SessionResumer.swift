@@ -143,30 +143,15 @@ public struct SessionResumer: Sendable {
 
     /// The registry covers sessions started normally; a session resumed from another one has no file, so match its command line.
     func livePid(of sessionId: String) -> Int32? {
-        if let record = registry.records(for: sessionId).first(where: isLive) {
+        if let record = registry.records(for: sessionId).first(where: scanner.isLive) {
             return record.pid
         }
         return inspector.pid(runningResumeOf: sessionId)
     }
 
-    /// Registry files outlive their process and pids get reused: the pid must still be a Claude process,
-    /// started before the record (#107: a later `claude` on the same pid is another session).
-    private func isLive(_ record: SessionRegistry.Record) -> Bool {
-        guard inspector.isAlive(record.pid), inspector.commandLine(of: record.pid).map(SystemProcessInspector.isClaude) == true
-        else { return false }
-        guard let recorded = record.startDate, let started = inspector.startTime(of: record.pid) else { return true }
-        return started <= recorded.addingTimeInterval(Self.startTolerance)
-    }
-
-    /// Claude Code writes `startedAt` about a second after its process starts.
-    static let startTolerance: TimeInterval = 5
-
-    /// Which of `sessionIds` still run, reading the registry once and the process table once.
-    public func runningSessions(_ sessionIds: Set<String>) -> Set<String> {
-        guard !sessionIds.isEmpty else { return [] }
-        let live = Set(registry.allRecords().filter { sessionIds.contains($0.sessionId) && isLive($0) }.map(\.sessionId))
-        let resumed = Set(inspector.resumedSessions().keys)
-        return sessionIds.filter { live.contains($0) || resumed.contains($0) }
+    /// The registry and process table checks, shared with callers that have no terminal to drive.
+    var scanner: SessionScanner {
+        SessionScanner(registry: registry, inspector: inspector)
     }
 
     /// The calling session's markers, removed from the environment of any `claude` we start.
