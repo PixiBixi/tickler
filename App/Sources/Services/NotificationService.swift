@@ -427,8 +427,7 @@ final class NotificationService: NSObject {
     /// Unparsable or past text opens the window on the date field with the text kept, rather than guessing.
     private func reschedule(_ reminder: Reminder, text: String) {
         let model = AppModel.shared
-        let parser = DateParser(preferred: Format.locale.language.languageCode?.identifier ?? "en")
-        if let date = parser.parse(text) {
+        if let date = DateParser.appLanguage.parse(text) {
             model.reschedule(reminder.id, to: date)
         } else {
             model.prefilledDateText = text

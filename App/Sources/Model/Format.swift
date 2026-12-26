@@ -98,3 +98,10 @@ private final class FormatterCache: @unchecked Sendable {
         }
     }
 }
+
+extension DateParser {
+    /// Reads an ambiguous date in the language the app is shown in.
+    static var appLanguage: DateParser {
+        DateParser(preferred: Format.locale.language.languageCode?.identifier ?? "en")
+    }
+}
