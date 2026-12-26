@@ -78,9 +78,7 @@ final class CalendarService {
         }
         busyCandidates = eventStore.calendars(for: .event)
             .sorted { ($0.source.title, $0.title) < ($1.source.title, $1.title) }
-        calendars = eventStore.calendars(for: .event)
-            .filter(\.allowsContentModifications)
-            .sorted { ($0.source.title, $0.title) < ($1.source.title, $1.title) }
+        calendars = busyCandidates.filter(\.allowsContentModifications)
     }
 
     /// Called on `EKEventStoreChanged`, which also fires for our own event writes: the caller must converge.
