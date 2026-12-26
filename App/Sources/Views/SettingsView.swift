@@ -289,12 +289,8 @@ private struct SessionSettings: View {
                 Picker("Terminal", selection: $preferences.terminal) {
                     // Only what is installed, plus the current choice so a removed app does not blank the picker.
                     ForEach(terminalChoices(current: preferences.terminal), id: \.self) { choice in
-                        switch choice {
-                        case .auto: Text("Automatic").tag(choice)
-                        case .wezterm: Text(verbatim: "WezTerm").tag(choice)
-                        case .ghostty: Text(verbatim: "Ghostty").tag(choice)
-                        case .iterm: Text(verbatim: "iTerm2").tag(choice)
-                        }
+                        // The footer already says what Automatic does.
+                        Text(choice == .auto ? String(localized: "Automatic") : choice.displayName).tag(choice)
                     }
                 }
             } footer: {
