@@ -3,8 +3,7 @@ import TicklerCore
 
 /// The Claude Code SessionStart hook, the same entry `tickler hook install` writes.
 struct HookInstallRow: View {
-    /// Settings names the row; the description then moves to the section footer.
-    var title: LocalizedStringKey?
+    let title: LocalizedStringKey
     @State private var state = ClaudeHook.State.notInstalled
     @State private var error: String?
     @State private var command: String?
@@ -25,12 +24,7 @@ struct HookInstallRow: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
-                    if let title {
-                        Text(title)
-                    } else {
-                        Text("Claude hears about this repository's reminders when a session starts.")
-                            .font(.system(size: 11.5)).foregroundStyle(.secondary)
-                    }
+                    Text(title)
                     Text(verbatim: settings.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
                         .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary).textSelection(.enabled)
                 }

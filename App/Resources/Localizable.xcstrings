@@ -1614,16 +1614,6 @@
         }
       }
     },
-    "Claude hears about this repository's reminders when a session starts.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude est prévenu des rappels de ce dépôt au démarrage d'une session."
-          }
-        }
-      }
-    },
     "Conflict": {
       "localizations": {
         "fr": {
