@@ -1014,6 +1014,16 @@
         }
       }
     },
+    "Reminder restored": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rappel restauré"
+          }
+        }
+      }
+    },
     "replanned": {
       "localizations": {
         "fr": {
@@ -1200,6 +1210,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quelque part entre"
+          }
+        }
+      }
+    },
+    "This link does not point to a reminder.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce lien ne mène à aucun rappel."
           }
         }
       }
@@ -2430,6 +2450,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Calendrier indisponible"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler"
           }
         }
       }

@@ -10,7 +10,8 @@ extension AppModel {
         // Moves come oldest first: the last one of a reminder wins.
         let unseen = moves.filter { !$0.seen }.map { ($0.reminderId, $0) }
         assignIfChanged(\.unseenMoves, Dictionary(unseen, uniquingKeysWith: { _, last in last }))
-        assignIfChanged(\.conflictedIds, (try? ScheduleRunner.conflictedReminderIds(store: store, now: Date())) ?? [])
+        // `open` is what `reload` just listed: the check does not list the open reminders again.
+        assignIfChanged(\.conflictedIds, (try? ScheduleRunner.conflictedReminderIds(store: store, now: Date(), reminders: open)) ?? [])
     }
 
     func currentSchedule() -> WorkSchedule {

@@ -18,6 +18,7 @@
 - The foot of the list lists the shortcuts: ↑↓, `⌘↩`, `⌘R`, `⌘N`.
 - A detail pane where title, date, notes and resume prompt edit in place. A summary grid shows when, how long and the calendar availability. Fixed time, deadline and auto-run stay behind one "+ Add" chip until one is set. A code block in the notes has a Copy button.
 - The detail pane shows a reminder's claude flags (`--claude-arg`) as a read-only chip; change them with `tickler edit --claude-arg`. They apply when Resume or an auto-run starts `claude`, not to a running session or a Claude desktop app session; a fresh reminder with flags opens in a terminal.
+- Deleting a reminder shows an Undo button for a few seconds, which brings it back and selects it again.
 
 ## Series
 

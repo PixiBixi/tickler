@@ -34,6 +34,7 @@ final class UpdateController {
         timer = Timer.scheduledTimer(withTimeInterval: Self.pollInterval, repeats: true) { _ in
             Task { @MainActor in AppModel.shared.updates.wake() }
         }
+        timer?.tolerance = Self.pollInterval / 10
         if model.preferences.checkForUpdates {
             Task { await checkNow() }
         }

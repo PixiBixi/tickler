@@ -16,6 +16,8 @@ struct Toast: Identifiable, Equatable {
     let id = UUID()
     let message: String
     let isError: Bool
+    /// The reminder a delete toast can bring back: the only pending undo, gone when the toast goes.
+    var restores: String?
 }
 
 struct ReminderGroup: Identifiable {
@@ -54,6 +56,7 @@ final class AppModel {
     /// The newest run of each listed reminder that is not in progress: rows read it instead of the database.
     private(set) var finishedRuns: [String: AutoRun] = [:]
     private(set) var runningSessions: Set<String> = []
+    private(set) var projectColorIndex: [String: Int] = [:]
     private(set) var now = Date()
     /// The latest unseen planner move of each reminder moved since yesterday; marks the list and the detail pane.
     var unseenMoves: [String: ScheduleMove] = [:]
@@ -70,7 +73,14 @@ final class AppModel {
 
     /// Weeks the day strip is moved by, negative for the past. Going back to Today resets it.
     var stripWeek = 0
-    var selection: String?
+    var selection: String? {
+        didSet {
+            if selection != oldValue {
+                refreshSessions()
+            }
+        }
+    }
+
     var search = ""
     var showQuickAdd = false
     /// Debug demo recordings: no calendar writes, canned live status, scripted typing in the new reminder sheet.
@@ -117,13 +127,23 @@ final class AppModel {
 
     private var observer: ChangeObserver?
     private var ticker: Timer?
+    /// Nil when it could not open: every reload then reads the lists, as before.
+    @ObservationIgnored private var changeProbe: DatabaseChangeProbe?
+    @ObservationIgnored private var loadedVersion: Int?
+    @ObservationIgnored var toppingUp = false
+    @ObservationIgnored var topUpAgain = false
+    @ObservationIgnored private var lastTick = Date()
+    @ObservationIgnored private var lastReconcile = Date.distantPast
+    private static let routineReconcileSeconds: TimeInterval = 600
     private var toastTask: Task<Void, Never>?
     let calendar = Calendar.current
 
     private init() {
         do {
             // The app does not post change notifications for its own writes: it reconciles directly.
-            store = try ReminderStore(database: TicklerDatabase(path: TicklerDatabase.defaultPath()), onChange: {})
+            let path = TicklerDatabase.defaultPath()
+            store = try ReminderStore(database: TicklerDatabase(path: path), onChange: {})
+            changeProbe = try? DatabaseChangeProbe(path: path)
         } catch {
             loadError = String(describing: error)
         }
@@ -139,6 +159,8 @@ final class AppModel {
         ticker = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
             Task { @MainActor in AppModel.shared.tick() }
         }
+        // About 10 percent on each repeating timer lets macOS group the wakeups.
+        ticker?.tolerance = 6
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
             Task { @MainActor in
                 AppModel.shared.reload()
@@ -148,11 +170,15 @@ final class AppModel {
                 AppModel.shared.updates.wake()
             }
         }
-        calendarSync.observeChanges { AppModel.shared.markBusyDirty() }
+        calendarSync.observeChanges { AppModel.shared.calendarStoreChanged() }
         for name in [NSNotification.Name.NSSystemTimeZoneDidChange, .NSCalendarDayChanged] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
                 Task { @MainActor in AppModel.shared.requestReconcile() }
             }
+        }
+        // Sessions are only scanned while the main window shows its detail card: catch up when it comes back.
+        NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in AppModel.shared.refreshSessions() }
         }
         // Permissions granted in System Settings take effect when the user comes back.
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
@@ -175,8 +201,24 @@ final class AppModel {
     // MARK: Loading
 
     /// Assigns only what changed: each observed property redraws its readers (menu bar, popover, list, detail).
-    func reload() {
-        guard let store else { return }
+    /// Returns whether a list changed. When nothing was committed since the last load (`data_version`), the lists are
+    /// not read again and only the clock moves. Stays synchronous: callers read `open` right after it.
+    @discardableResult
+    func reload() -> Bool {
+        guard let store else { return false }
+        // Read before the lists: a commit landing in between is then seen by the next reload.
+        let version = try? changeProbe?.version()
+        let newNow = Date()
+        let minuteMoved = !calendar.isDate(now, equalTo: newNow, toGranularity: .minute)
+        if let version, version == loadedVersion {
+            if minuteMoved {
+                now = newNow
+                topUpSeries(store)
+                loadScheduleMarks(store: store)
+                island.update()
+            }
+            return false
+        }
         topUpSeries(store)
         do {
             let newOpen = try store.list(ReminderFilter(due: .all))
@@ -187,22 +229,28 @@ final class AppModel {
             let newFinished = try store.lastFinishedRuns(for: ids)
             var changed = false
             changed = assignIfChanged(\.open, newOpen) || changed
+            assignIfChanged(\.projectColorIndex, Self.projectColorIndex(of: newOpen))
             changed = assignIfChanged(\.done, newDone) || changed
-            changed = assignIfChanged(\.links, newLinks) || changed
+            if assignIfChanged(\.links, newLinks) {
+                changed = true
+                liveStatus.forget(except: Set(newLinks.values.joined().map(\.url)))
+            }
             changed = assignIfChanged(\.lastRuns, newLastRuns) || changed
             changed = assignIfChanged(\.finishedRuns, newFinished) || changed
             let newSeries = try store.series(for: Set((newOpen + newDone).compactMap(\.seriesId)))
             changed = assignIfChanged(\.series, newSeries) || changed
             // #112: the clock moves with the data or by the minute, as relative times show minutes.
-            let newNow = Date()
-            if changed || !calendar.isDate(now, equalTo: newNow, toGranularity: .minute) {
+            if changed || minuteMoved {
                 now = newNow
             }
+            loadedVersion = version
             loadScheduleMarks(store: store)
             refreshSessions()
             island.update()
+            return changed
         } catch {
             showError(String(describing: error))
+            return false
         }
     }
 
@@ -240,11 +288,17 @@ final class AppModel {
     }
 
     /// Moves the clock for relative times and overdue colors, and rereads the store in case a change signal was missed.
-    /// Reconciles too: only 64 notifications can be pending and the calendar window slides, so a Mac that never sleeps
-    /// would otherwise leave later reminders unscheduled until the next start or wake.
+    /// Reconciles when a list changed, when a reminder came due (its notification freed one of the 64 pending slots)
+    /// and at least every 10 minutes (the calendar window slides): a Mac that never sleeps has no start or wake to do it.
     private func tick() {
-        reload()
-        requestReconcile()
+        let previous = lastTick
+        lastTick = Date()
+        let changed = reload()
+        refreshSessions()
+        let cameDue = open.contains { $0.dueAt > previous && $0.dueAt <= lastTick }
+        if changed || cameDue || lastTick.timeIntervalSince(lastReconcile) >= Self.routineReconcileSeconds {
+            requestReconcile()
+        }
     }
 
     // MARK: Reconciliation
@@ -268,6 +322,7 @@ final class AppModel {
     /// Catch-up runs only at start and on wake, as a CLI write is not a missed notification.
     func requestReconcile(catchUp: Bool = false) {
         catchUpRequested = catchUpRequested || catchUp
+        lastReconcile = Date()
         guard !reconciling else {
             reconcileAgain = true
             return
@@ -322,20 +377,25 @@ final class AppModel {
     private var pendingExternal: (before: Set<String>, waitingBefore: Set<String>)?
 
     /// Off the main actor: it walks the process table.
-    private func refreshSessions() {
+    func refreshSessions() {
         Task { await refreshSessionsNow() }
     }
 
-    private func refreshSessionsNow() async {
-        let ids = Set(open.compactMap(\.sessionId))
+    /// Only the detail card of the main window reads `runningSessions`: scan the selected reminder's session, plus the
+    /// one a resume waits for, not every open reminder's.
+    private func refreshSessionsNow(waitingFor: String? = nil) async {
+        var ids = Set([waitingFor].compactMap(\.self))
+        let windowShown = NSApp.windows.contains { $0.identifier?.rawValue.contains(WindowID.main) == true && $0.isVisible }
+        if windowShown, let selected = open.first(where: { $0.id == selection })?.sessionId {
+            ids.insert(selected)
+        }
         // #112: a scan that is no longer the latest must not overwrite a newer result.
         sessionScanGeneration += 1
         let generation = sessionScanGeneration
         // Our own background runs are not terminals: a run that ended during the scan still counts as ours.
         let ownBefore = autoRunner.runningSessions
-        let found = await Task.detached {
-            SessionResumer(driver: WezTermDriver(binary: URL(fileURLWithPath: "/usr/bin/false"))).runningSessions(ids)
-        }.value
+        let scanned = ids
+        let found: Set<String> = scanned.isEmpty ? [] : await Task.detached { SessionScanner().runningSessions(scanned) }.value
         guard generation == sessionScanGeneration else { return }
         let running = found.subtracting(ownBefore).subtracting(autoRunner.runningSessions)
         if running != runningSessions {
@@ -344,143 +404,16 @@ final class AppModel {
     }
 
     /// A reopened session starts behind a login shell: `claude` reaches the process table seconds after the spawn.
-    private func refreshSessions(until sessionId: String) {
+    func refreshSessions(until sessionId: String) {
         Task {
             for _ in 0 ..< 15 {
-                await refreshSessionsNow()
+                await refreshSessionsNow(waitingFor: sessionId)
                 if runningSessions.contains(sessionId) {
                     return
                 }
                 try? await Task.sleep(for: .seconds(1))
             }
         }
-    }
-
-    // MARK: Actions
-
-    func reveal(_ id: String) {
-        guard let reminder = try? store?.get(id) else {
-            showError(String(localized: "No reminder with id \(id)."))
-            return
-        }
-        filter = reminder.status == .done ? .done : .all
-        selection = id
-        showMainWindow()
-    }
-
-    /// `tickler://open/<id>` reveals a reminder, `tickler://view/<filter>` opens the window on a sidebar view.
-    func open(_ url: URL) {
-        guard url.scheme == Tickler.urlScheme else { return }
-        let parts = url.pathComponents.filter { $0 != "/" }
-        switch (url.host(), parts.first) {
-        case let ("open", id?):
-            reveal(id)
-        case let ("view", name?):
-            let views: [String: SidebarFilter] = ["today": .today, "week": .week, "overdue": .overdue, "all": .all, "done": .done]
-            if let view = views[name] {
-                filter = view
-                selection = nil
-            }
-            showMainWindow()
-        default:
-            break
-        }
-    }
-
-    func markDone(_ id: String) {
-        autoRunner.stop(reminderId: id)
-        perform {
-            let reminder = try $0.markDone(id)
-            await self.notifications.removeDelivered(reminderId: id)
-            return String(localized: "Done: \(reminder.title)")
-        }
-    }
-
-    func markSelectedDone() {
-        if let id = selection {
-            markDone(id)
-        }
-    }
-
-    func snooze(_ id: String, preset: SnoozePreset) {
-        guard let date = preset.date(from: Date()) else { return }
-        reschedule(id, to: date)
-    }
-
-    func reschedule(_ id: String, to date: Date) {
-        perform {
-            try $0.reschedule(id, to: date)
-            await self.notifications.removeDelivered(reminderId: id)
-            return String(localized: "Moved to \(Format.dueLabel(date, now: Date()))")
-        }
-    }
-
-    func update(_ id: String, title: String? = nil, notes: String? = nil, resumePrompt: String? = nil) {
-        perform {
-            try $0.update(id, title: title, notes: notes, resumePrompt: resumePrompt)
-            return nil
-        }
-    }
-
-    func setTrigger(_ id: String, _ trigger: Trigger?) {
-        perform {
-            try $0.setTrigger(id, trigger)
-            return trigger == nil ? String(localized: "No longer waiting") : nil
-        }
-    }
-
-    func delete(_ id: String) {
-        autoRunner.stop(reminderId: id)
-        perform {
-            try $0.delete(id)
-            await self.notifications.removeDelivered(reminderId: id)
-            return String(localized: "Reminder deleted")
-        }
-        if selection == id {
-            selection = nil
-        }
-    }
-
-    func resumeSelected() {
-        if let reminder = selectedReminder {
-            resume(reminder)
-        }
-    }
-
-    /// A fresh reminder starts a new session in its folder; any other reopens its session.
-    func resume(_ reminder: Reminder) {
-        guard reminder.canResume else { return }
-        let sessionId = reminder.continuedSessionId
-        // Two writers on one transcript conflict, and the headless child has no terminal to focus.
-        if let sessionId, autoRunner.runningSessions.contains(sessionId) {
-            showError(String(localized: "A background run is already using this session"))
-            return
-        }
-        let driver = preferences.terminal.driver(weztermPath: preferences.weztermPath)
-        let cwd = reminder.cwd
-        let originSessionId = reminder.sessionId
-        let prompt = reminder.resumeMessage
-        let flags = reminder.claudeLaunchArguments
-        Task {
-            let result = await Task.detached {
-                Result {
-                    let resumer = SessionResumer(driver: driver)
-                    guard let sessionId else {
-                        return try resumer.startFresh(cwd: cwd, prompt: prompt, originSessionId: originSessionId, claudeArguments: flags)
-                    }
-                    return try resumer.resume(sessionId: sessionId, fallbackCwd: cwd, prompt: prompt, claudeArguments: flags)
-                }
-            }.value
-            report(result, prompt: prompt)
-            if let sessionId {
-                refreshSessions(until: sessionId)
-            }
-        }
-    }
-
-    func open(_ link: ReminderLink) {
-        guard let url = LinkExtractor.webURL(link.url) else { return }
-        NSWorkspace.shared.open(url)
     }
 
     // MARK: Toasts
@@ -493,79 +426,14 @@ final class AppModel {
         present(Toast(message: message, isError: true))
     }
 
-    private func present(_ toast: Toast) {
+    func present(_ toast: Toast) {
         withAnimation(.easeOut(duration: 0.2)) { self.toast = toast }
         AccessibilityNotification.Announcement(toast.message).post()
         toastTask?.cancel()
         toastTask = Task {
-            try? await Task.sleep(for: .seconds(toast.isError ? 6 : 3))
+            try? await Task.sleep(for: .seconds(toast.isError || toast.restores != nil ? 6 : 3))
             guard !Task.isCancelled else { return }
             withAnimation(.easeIn(duration: 0.2)) { self.toast = nil }
-        }
-    }
-}
-
-extension AppModel {
-    /// Runs a store write, then reloads and reconciles. The closure returns the confirmation to show, if any.
-    func perform(_ work: @escaping (ReminderStore) async throws -> String?) {
-        guard let store else { return }
-        Task {
-            do {
-                let message = try await work(store)
-                reload()
-                requestReconcile()
-                if let message {
-                    showToast(message)
-                }
-            } catch {
-                showError(String(describing: error))
-            }
-        }
-    }
-
-    func report(_ result: Result<ResumeOutcome, any Error>, prompt: String?) {
-        switch result {
-        case .success(.focused(_, typedPrompt: true)):
-            showToast(String(localized: "Prompt typed in the session, press Return to send it"))
-        case .success(.openedInDesktop):
-            // The desktop app link carries no prompt.
-            handOver(
-                prompt,
-                copied: String(localized: "Session opened in Claude, prompt copied: paste it with ⌘V"),
-                plain: String(localized: "Session opened in Claude")
-            )
-        case .success(.startedInDesktop):
-            showToast(String(localized: "New session opened in Claude, press Return to send the prompt"))
-        case .success(.focused):
-            // The terminal cannot type into a running session (Ghostty).
-            handOver(
-                prompt,
-                copied: String(localized: "Session brought to the front, prompt copied: paste it with ⌘V"),
-                plain: String(localized: "Session brought to the front")
-            )
-        case .success:
-            showToast(
-                prompt == nil
-                    ? String(localized: "Session reopened in the terminal")
-                    : String(localized: "Session reopened, prompt sent to Claude")
-            )
-        case let .failure(error):
-            showError(String(describing: error))
-        }
-    }
-
-    /// Puts the prompt on the clipboard when the session could not receive it.
-    func handOver(_ prompt: String?, copied: String, plain: String) {
-        guard let prompt else { return showToast(plain) }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(prompt, forType: .string)
-        showToast(copied)
-    }
-
-    func setAutoRun(_ id: String, _ mode: AutoRunMode?) {
-        perform {
-            try $0.setAutoRun(id, mode)
-            return nil
         }
     }
 }

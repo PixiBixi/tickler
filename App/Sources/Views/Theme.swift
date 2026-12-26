@@ -160,6 +160,11 @@ struct ToastOverlay: View {
                 Text(toast.message)
                     .font(.system(size: 13))
                     .lineLimit(3)
+                if toast.restores != nil {
+                    Button(String(localized: "Undo")) { AppModel.shared.undoDelete() }
+                        .buttonStyle(.link)
+                        .font(.system(size: 13, weight: .medium))
+                }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)

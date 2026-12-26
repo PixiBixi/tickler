@@ -22,7 +22,8 @@ final class LiveStatusStore {
     /// or an answer to an old token would overwrite the new one's for the whole freshness window.
     private var generations: [String: Int] = [:]
     private let runner = AppToolRunner(environment: JiraToken.environment(for:))
-    private var fetcher: LiveStatusFetcher {
+    /// Building one reads the GitLab hosts and the Jira server from disk: once per refresh, not once per link.
+    private func makeFetcher() -> LiveStatusFetcher {
         LiveStatusFetcher(runner: runner)
     }
 
@@ -70,6 +71,7 @@ final class LiveStatusStore {
         if AppModel.shared.isDemo {
             return
         }
+        var fetcher: LiveStatusFetcher?
         for link in supported(links) {
             let entry = entries[link.url] ?? Entry()
             if entry.loading {
@@ -78,8 +80,20 @@ final class LiveStatusStore {
             if !force, let fetchedAt = entry.fetchedAt, Date().timeIntervalSince(fetchedAt) < Self.freshness {
                 continue
             }
-            load(link)
+            let shared = fetcher ?? makeFetcher()
+            fetcher = shared
+            load(link, with: shared)
         }
+    }
+
+    /// Drops what was fetched for links no reminder holds any more, or both maps grow for as long as the app runs.
+    /// A fetch still in flight keeps its entry; its answer for a forgotten URL is dropped by the generation check.
+    func forget(except urls: Set<String>) {
+        let stale = entries.filter { !urls.contains($0.key) && !$0.value.loading }.map(\.key)
+        for url in stale {
+            entries[url] = nil
+        }
+        generations = generations.filter { urls.contains($0.key) || entries[$0.key] != nil }
     }
 
     /// The statuses of `links` when every one is loaded and finished; nil while something is open, unknown or failing.
@@ -126,33 +140,34 @@ final class LiveStatusStore {
     /// Returns whether GitLab accepted the approval; the card refreshes either way.
     func approve(_ link: ReminderLink) async -> Result<Void, Error> {
         guard let target = LiveTarget(link: link) else { return .failure(LiveError.unsupported) }
+        let fetcher = makeFetcher()
         do {
             try await fetcher.approve(target)
-            load(link)
+            load(link, with: fetcher)
             return .success(())
         } catch {
-            load(link)
+            load(link, with: fetcher)
             return .failure(error)
         }
     }
 
     func merge(_ link: ReminderLink, whenPipelinePasses: Bool) async -> Result<Void, Error> {
         guard let target = LiveTarget(link: link) else { return .failure(LiveError.unsupported) }
+        let fetcher = makeFetcher()
         do {
             try await fetcher.merge(target, whenPipelinePasses: whenPipelinePasses)
-            load(link)
+            load(link, with: fetcher)
             return .success(())
         } catch {
-            load(link)
+            load(link, with: fetcher)
             return .failure(error)
         }
     }
 
-    private func load(_ link: ReminderLink) {
+    private func load(_ link: ReminderLink, with fetcher: LiveStatusFetcher) {
         guard let target = LiveTarget(link: link) else { return }
         entries[link.url, default: Entry()].loading = true
         let generation = nextGeneration(link.url)
-        let fetcher = fetcher
         Task {
             let result: Result<LiveStatus, Error>
             do {

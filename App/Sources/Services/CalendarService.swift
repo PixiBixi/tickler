@@ -78,9 +78,7 @@ final class CalendarService {
         }
         busyCandidates = eventStore.calendars(for: .event)
             .sorted { ($0.source.title, $0.title) < ($1.source.title, $1.title) }
-        calendars = eventStore.calendars(for: .event)
-            .filter(\.allowsContentModifications)
-            .sorted { ($0.source.title, $0.title) < ($1.source.title, $1.title) }
+        calendars = busyCandidates.filter(\.allowsContentModifications)
     }
 
     /// Called on `EKEventStoreChanged`, which also fires for our own event writes: the caller must converge.
@@ -97,10 +95,14 @@ final class CalendarService {
 
     /// Nil when there is no access or none of the chosen calendars resolves: unknown, not "no meetings".
     /// The EventKit query runs on `CalendarSyncer`, off the main actor.
-    func busyIntervals(calendarIds: [String], from start: Date, to end: Date) async -> [DateInterval]? {
+    func busyIntervals(
+        calendarIds: [String], from start: Date, to end: Date, store: ReminderStore, mirrorCalendarId: String?
+    ) async -> [DateInterval]? {
         refreshAccess()
         guard hasAccess else { return nil }
-        return await syncer.busyIntervals(calendarIds: calendarIds, from: start, to: end)
+        return await syncer.busyIntervals(
+            calendarIds: calendarIds, from: start, to: end, store: store, mirrorCalendarId: mirrorCalendarId
+        )
     }
 
     /// #25: the EventKit and SQLite work runs on `CalendarSyncer`, only the status comes back to the main actor.

@@ -65,9 +65,14 @@ extension AppModel {
         return openGroups + (finished.isEmpty ? [] : [ReminderGroup(bucket: nil, reminders: finished)])
     }
 
+    /// The palette position of each project, in name order. `reload` keeps it: a row asks for its color at every draw.
+    static func projectColorIndex(of open: [Reminder]) -> [String: Int] {
+        let names = Set(open.compactMap(\.project)).sorted()
+        return Dictionary(uniqueKeysWithValues: zip(names, names.indices))
+    }
+
     func projectColor(_ name: String) -> Color {
-        let names = projects.map(\.name).sorted()
-        return Theme.project(at: names.firstIndex(of: name) ?? names.count)
+        Theme.project(at: projectColorIndex[name] ?? projectColorIndex.count)
     }
 
     func links(of reminder: Reminder) -> [ReminderLink] {
