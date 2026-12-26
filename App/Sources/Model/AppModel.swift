@@ -70,7 +70,14 @@ final class AppModel {
 
     /// Weeks the day strip is moved by, negative for the past. Going back to Today resets it.
     var stripWeek = 0
-    var selection: String?
+    var selection: String? {
+        didSet {
+            if selection != oldValue {
+                refreshSessions()
+            }
+        }
+    }
+
     var search = ""
     var showQuickAdd = false
     /// Debug demo recordings: no calendar writes, canned live status, scripted typing in the new reminder sheet.
@@ -160,6 +167,10 @@ final class AppModel {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
                 Task { @MainActor in AppModel.shared.requestReconcile() }
             }
+        }
+        // Sessions are only scanned while the main window shows its detail card: catch up when it comes back.
+        NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in AppModel.shared.refreshSessions() }
         }
         // Permissions granted in System Settings take effect when the user comes back.
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
@@ -347,20 +358,25 @@ final class AppModel {
     private var pendingExternal: (before: Set<String>, waitingBefore: Set<String>)?
 
     /// Off the main actor: it walks the process table.
-    private func refreshSessions() {
+    func refreshSessions() {
         Task { await refreshSessionsNow() }
     }
 
-    private func refreshSessionsNow() async {
-        let ids = Set(open.compactMap(\.sessionId))
+    /// Only the detail card of the main window reads `runningSessions`: scan the selected reminder's session, plus the
+    /// one a resume waits for, not every open reminder's.
+    private func refreshSessionsNow(waitingFor: String? = nil) async {
+        var ids = Set([waitingFor].compactMap(\.self))
+        let windowShown = NSApp.windows.contains { $0.identifier?.rawValue.contains(WindowID.main) == true && $0.isVisible }
+        if windowShown, let selected = open.first(where: { $0.id == selection })?.sessionId {
+            ids.insert(selected)
+        }
         // #112: a scan that is no longer the latest must not overwrite a newer result.
         sessionScanGeneration += 1
         let generation = sessionScanGeneration
         // Our own background runs are not terminals: a run that ended during the scan still counts as ours.
         let ownBefore = autoRunner.runningSessions
-        let found = await Task.detached {
-            SessionScanner().runningSessions(ids)
-        }.value
+        let scanned = ids
+        let found: Set<String> = scanned.isEmpty ? [] : await Task.detached { SessionScanner().runningSessions(scanned) }.value
         guard generation == sessionScanGeneration else { return }
         let running = found.subtracting(ownBefore).subtracting(autoRunner.runningSessions)
         if running != runningSessions {
@@ -372,7 +388,7 @@ final class AppModel {
     func refreshSessions(until sessionId: String) {
         Task {
             for _ in 0 ..< 15 {
-                await refreshSessionsNow()
+                await refreshSessionsNow(waitingFor: sessionId)
                 if runningSessions.contains(sessionId) {
                     return
                 }
