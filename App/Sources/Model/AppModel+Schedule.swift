@@ -94,9 +94,10 @@ extension AppModel {
         if !ids.isEmpty {
             let horizon = WorkingTime(schedule: schedule, calendar: calendar).addingWorkingDays(30, to: now)
             let end = horizon ?? now.addingTimeInterval(60 * 86400)
-            guard let read = await calendarSync.busyIntervals(calendarIds: ids, from: calendar.startOfDay(for: now), to: end) else {
-                return false
-            }
+            let read = await calendarSync.busyIntervals(
+                calendarIds: ids, from: calendar.startOfDay(for: now), to: end, store: store, mirrorCalendarId: preferences.calendarId
+            )
+            guard let read else { return false }
             intervals = read
         }
         // Unchanged intervals only restamp the age, and the replan then reuses the last stamp.
