@@ -81,7 +81,7 @@ Exit codes: `0` ok or up to date, `1` error, `10` update available (`--check` on
 | `--link` | `<url>` | Adds a link. Repeatable. Anything but an `http` or `https` URL is refused (exit 2) |
 | `--session` | `<uuid>` | Claude session to resume. Defaults to `CLAUDE_CODE_SESSION_ID` |
 | `--cwd` | `<dir>` | Folder of the session. Defaults to the current directory when a session is known (a relative or `~` path is stored absolute) |
-| `--prompt` | `<text>` | First message to Claude on resume |
+| `--prompt` | `<text>` | First message to Claude on resume, 8000 characters at most (exit 2 beyond) |
 | `--auto-run` | `read` or `write` | Runs the prompt on its own, once **Allow background runs** is on in the app (Settings > Sessions, off by default); until then the reminder notifies when due. Needs `--prompt` and a folder |
 | `--fresh` | none | Resume starts a new session in the folder with the prompt; use it with a handoff file. Needs `--prompt` |
 | `--availability` | `busy`, `free`, `default` | How its calendar event shows; `default` follows the app setting. Not with `--every` |
@@ -103,7 +103,7 @@ Exit codes: `0` ok or up to date, `1` error, `10` update available (`--check` on
 | `--fixed` / `--no-fixed` | none | Sets or clears the fixed time |
 | `--deadline` | `"YYYY-MM-DD[ HH:MM]"` or `none` | `none` removes it. Not on a fixed reminder, and not before the start |
 | `--notes` | `<text>` or `-` | New notes; `-` reads stdin |
-| `--prompt` | `<text>` or `""` | `""` removes it |
+| `--prompt` | `<text>` or `""` | `""` removes it; 8000 characters at most (exit 2 beyond) |
 | `--when` | `<event>` or `""` | `""` removes it |
 | `--auto-run` | `read`, `write`, `off` | Sets or turns off the auto-run |
 | `--fresh` / `--no-fresh` | none | Sets or clears the fresh session |

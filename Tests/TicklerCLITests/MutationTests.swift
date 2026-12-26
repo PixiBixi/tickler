@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import TicklerCLI
+import TicklerCore
 
 struct MutationTests {
     private func addReminder(_ cli: CLIHarness, at due: String = "2026-10-01 16:00") throws -> String {
@@ -13,6 +14,18 @@ struct MutationTests {
         #expect(cli.run("done", id).code == 0)
         #expect(cli.run("list").out.isEmpty)
         #expect(try cli.run("list", "--status", "done", "--json").jsonArray().map { $0["id"] as? String } == [id])
+    }
+
+    @Test func promptOverTheCapExitsTwoAndWritesNothing() throws {
+        let cli = CLIHarness()
+        let long = String(repeating: "a", count: ReminderStore.maxPromptScalars + 1)
+        let refused = cli.run("add", "r", "--at", "tomorrow 9:30", "--prompt", long)
+        #expect(refused.code == 2)
+        #expect(refused.err.contains("the prompt is too long"))
+        #expect(cli.run("list").out.isEmpty)
+        let id = try addReminder(cli)
+        #expect(cli.run("edit", id, "--prompt", long).code == 2)
+        #expect(try cli.run("show", id, "--json").jsonObject()["resumePrompt"] is NSNull)
     }
 
     @Test func snoozeForCountsFromNow() throws {

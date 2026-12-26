@@ -94,7 +94,7 @@ public extension ReminderStore {
     internal static func applying(_ changes: ReminderChanges, to before: Reminder) throws -> Reminder {
         try requireStorable(changes.dueAt, changes.deadline.flatMap(\.self))
         var after = before
-        applyText(changes, to: &after)
+        try applyText(changes, to: &after)
         if let claudeArgs = changes.claudeArgs {
             after.claudeArgs = try storedClaudeArgs(claudeArgs)
         }
@@ -133,7 +133,7 @@ public extension ReminderStore {
         }
     }
 
-    private static func applyText(_ changes: ReminderChanges, to reminder: inout Reminder) {
+    private static func applyText(_ changes: ReminderChanges, to reminder: inout Reminder) throws {
         if let title = changes.title {
             reminder.title = title
         }
@@ -141,7 +141,7 @@ public extension ReminderStore {
             reminder.notes = notes
         }
         if let prompt = changes.resumePrompt {
-            reminder.resumePrompt = normalized(prompt)
+            reminder.resumePrompt = try storedPrompt(prompt)
         }
         if let fresh = changes.fresh {
             reminder.fresh = fresh

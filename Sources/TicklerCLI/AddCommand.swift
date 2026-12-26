@@ -59,6 +59,11 @@ struct AddCommand: TicklerSubcommand {
         if fresh, ReminderStore.normalized(prompt) == nil {
             throw ValidationError("--fresh needs --prompt: it is the first message of the new session")
         }
+        do {
+            _ = try ReminderStore.storedPrompt(prompt)
+        } catch {
+            throw ValidationError("--prompt: \(error)")
+        }
         if let refused = links.first(where: { LinkExtractor.webURL($0) == nil }) {
             throw ValidationError("--link expects an http or https URL, got \"\(refused)\"")
         }

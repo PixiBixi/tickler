@@ -39,10 +39,11 @@ public extension ReminderStore {
             let template = draft.template
             let links = try String(decoding: JSONEncoder().encode(template.links), as: UTF8.self)
             let claudeArgs = try Self.storedClaudeArgs(template.claudeArgs)
+            let resumePrompt = try Self.storedPrompt(template.resumePrompt)
             let series = Series(
                 id: id, rule: draft.rule.canonical, anchorAt: anchor, until: draft.until, status: .active,
                 title: template.title, notes: template.notes, links: links, sessionId: template.sessionId, cwd: template.cwd,
-                resumePrompt: Self.normalized(template.resumePrompt), autoRun: template.autoRun?.rawValue, fresh: template.fresh,
+                resumePrompt: resumePrompt, autoRun: template.autoRun?.rawValue, fresh: template.fresh,
                 durationMinutes: template.durationMinutes, fixed: template.fixed, generatedThrough: nil, createdAt: stamp, updatedAt: stamp,
                 claudeArgs: claudeArgs
             )

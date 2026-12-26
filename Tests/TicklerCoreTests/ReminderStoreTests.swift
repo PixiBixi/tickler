@@ -66,6 +66,21 @@ struct ReminderStoreTests {
         #expect(ReminderStore.normalized("\u{1B}\u{200B}") == nil)
     }
 
+    @Test func resumePromptOverTheCapIsRefusedNotCut() throws {
+        let store = try Fixture.store()
+        let fits = String(repeating: "a", count: ReminderStore.maxPromptScalars)
+        let added = try store.add(ReminderDraft(title: "r", dueAt: Fixture.date("2026-10-06 09:30"), resumePrompt: fits))
+        #expect(added.resumePrompt == fits)
+        #expect(throws: StoreError.self) {
+            try store.add(ReminderDraft(title: "r", dueAt: Fixture.date("2026-10-06 09:30"), resumePrompt: fits + "a"))
+        }
+        #expect(throws: StoreError.self) { try store.edit(added.id, ReminderChanges(resumePrompt: fits + "a")) }
+        #expect(try store.require(added.id).resumePrompt == fits)
+        var series = SeriesStoreTests.seriesDraft(.daily, from: "2026-10-02 09:45")
+        series.template.resumePrompt = fits + "a"
+        #expect(throws: StoreError.self) { try store.addSeries(series) }
+    }
+
     @Test func resumePromptNeverStartsAsSlashCommandOrBashMode() {
         #expect(ReminderStore.normalized("/clear") == "Resume: /clear")
         #expect(ReminderStore.normalized("!ls -la") == "Resume: !ls -la")
