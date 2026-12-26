@@ -19,8 +19,6 @@ struct QuickAddSheet: View {
 
     private enum Field { case title, when, notes }
 
-    private static let quickPicks: [SnoozePreset] = [.oneHour, .thisAfternoon, .tomorrowMorning, .nextMonday]
-
     var body: some View {
         let due = dueDate
         VStack(alignment: .leading, spacing: 0) {
@@ -107,23 +105,11 @@ struct QuickAddSheet: View {
             .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 9))
             .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(due == nil ? Color.primary.opacity(0.12) : Theme.accent.opacity(0.7)))
             FlowLayout(spacing: 6) {
-                ForEach(Self.quickPicks.filter { $0.date(from: model.now) != nil }, id: \.self) { preset in
-                    let selected = picked == preset
-                    Button {
+                ForEach(SnoozePreset.quickPicks(now: model.now), id: \.self) { preset in
+                    PickChip(title: preset.chipTitle, selected: picked == preset) {
                         when = ""
                         picked = preset
-                    } label: {
-                        Text(preset.chipTitle)
-                            .font(.system(size: 12))
-                            .padding(.horizontal, 10)
-                            .frame(height: 26)
-                            .foregroundStyle(selected ? Theme.accent : Color.primary.opacity(0.85))
-                            .background(selected ? Theme.accent.opacity(0.16) : .clear, in: Capsule())
-                            .overlay(Capsule().strokeBorder(selected ? Theme.accent : Color.primary.opacity(0.18)))
-                            .contentShape(Capsule())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
         }
@@ -233,7 +219,7 @@ struct QuickAddSheet: View {
         if let picked {
             return picked.date(from: model.now)
         }
-        return DateParser(preferred: Format.locale.language.languageCode?.identifier ?? "en").parse(when)
+        return DateParser.appLanguage.parse(when)
     }
 
     private func label(_ text: LocalizedStringKey) -> some View {
@@ -250,7 +236,41 @@ struct QuickAddSheet: View {
     }
 }
 
+/// One quick pick of a date or a time, in the new reminder sheet and the reschedule panel.
+struct PickChip: View {
+    let title: LocalizedStringKey
+    var selected = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 12))
+                .padding(.horizontal, 10)
+                .frame(height: 26)
+                .foregroundStyle(selected ? Theme.accent : Color.primary.opacity(0.85))
+                .background(selected ? Theme.accent.opacity(0.16) : .clear, in: Capsule())
+                .overlay(Capsule().strokeBorder(selected ? Theme.accent : Color.primary.opacity(0.18)))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+extension DateParser {
+    /// Reads an ambiguous date in the language the app is shown in.
+    static var appLanguage: DateParser {
+        DateParser(preferred: Format.locale.language.languageCode?.identifier ?? "en")
+    }
+}
+
 extension SnoozePreset {
+    /// The date chips still ahead of `now`.
+    static func quickPicks(now: Date) -> [SnoozePreset] {
+        [.oneHour, .thisAfternoon, .tomorrowMorning, .nextMonday].filter { $0.date(from: now) != nil }
+    }
+
     /// Quick picks in the new reminder sheet: they name the time, unlike snooze ("1 hour").
     var chipTitle: LocalizedStringKey {
         switch self {
