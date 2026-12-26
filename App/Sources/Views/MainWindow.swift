@@ -178,8 +178,7 @@ private struct AlertsHint: View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "bell.badge").font(.system(size: 12)).foregroundStyle(.orange)
             Button {
-                let pane = "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(Tickler.bundleIdentifier)"
-                if let url = URL(string: pane) {
+                if let url = NotificationService.settingsURL {
                     NSWorkspace.shared.open(url)
                 }
             } label: {
