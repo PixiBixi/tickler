@@ -90,34 +90,18 @@ struct OnboardingView: View {
         }
     }
 
-    @ViewBuilder
     private var calendarStep: some View {
-        @Bindable var preferences = model.preferences
         VStack(alignment: .leading, spacing: 8) {
             Text("Each reminder also appears as an event in a calendar you pick. Free leaves the time open to others, Busy blocks it.")
             if model.calendarSync.hasAccess {
-                Picker("Calendar", selection: Binding(
-                    get: { preferences.calendarId ?? "" },
-                    set: { value in
-                        preferences.calendarId = value.isEmpty ? nil : value
-                        model.requestReconcile()
-                    }
-                )) {
-                    Text("None").tag("")
-                    ForEach(model.calendarSync.calendars, id: \.calendarIdentifier) { calendar in
-                        Text("\(calendar.title) (\(calendar.source.title))").tag(calendar.calendarIdentifier)
-                    }
-                }
-                .frame(maxWidth: 360)
+                CalendarPicker(title: "Calendar")
+                    .frame(maxWidth: 360)
                 CalendarAvailabilityPicker()
                     .frame(maxWidth: 360)
                 Text("Tip: create a \"Claude\" calendar in Google Calendar with default notifications set to none.")
                     .foregroundStyle(.secondary)
             } else {
-                Button(model.calendarSync.isRefused ? "Allow in System Settings" : "Allow Calendar Access") {
-                    Task { await model.calendarSync.requestOrOpenSettings() }
-                }
-                .buttonStyle(PrimaryButtonStyle())
+                CalendarAccessButton()
                 if model.calendarSync.isRefused {
                     Text("Access was refused, and macOS only asks once: switch Tickler on in Privacy & Security > Calendars.")
                         .foregroundStyle(.secondary)

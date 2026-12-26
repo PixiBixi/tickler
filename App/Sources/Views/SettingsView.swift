@@ -189,22 +189,10 @@ private struct CalendarSettings: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        @Bindable var preferences = model.preferences
         SettingsTab {
             if model.calendarSync.hasAccess {
                 Section {
-                    Picker("Copy reminders to", selection: Binding(
-                        get: { preferences.calendarId ?? "" },
-                        set: { value in
-                            preferences.calendarId = value.isEmpty ? nil : value
-                            model.requestReconcile()
-                        }
-                    )) {
-                        Text("None").tag("")
-                        ForEach(model.calendarSync.calendars, id: \.calendarIdentifier) { calendar in
-                            Text("\(calendar.title) (\(calendar.source.title))").tag(calendar.calendarIdentifier)
-                        }
-                    }
+                    CalendarPicker(title: "Copy reminders to")
                     CalendarStatusLabel()
                 } footer: {
                     Text("In Google Calendar, set this calendar's default notifications to none to avoid double alerts.")
@@ -220,10 +208,7 @@ private struct CalendarSettings: View {
                 }
             } else {
                 Section {
-                    Button(model.calendarSync.isRefused ? "Allow in System Settings" : "Allow Calendar Access") {
-                        Task { await model.calendarSync.requestOrOpenSettings() }
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
+                    CalendarAccessButton()
                     if model.calendarSync.isRefused {
                         Text("Access was refused, and macOS only asks once: switch Tickler on in Privacy & Security > Calendars.")
                             .font(.caption).foregroundStyle(.orange)
@@ -235,6 +220,39 @@ private struct CalendarSettings: View {
             }
         }
         .onAppear { model.calendarSync.loadCalendars() }
+    }
+}
+
+/// The calendar reminders are copied to, or none; shared with the setup assistant.
+struct CalendarPicker: View {
+    @Environment(AppModel.self) private var model
+    let title: LocalizedStringKey
+
+    var body: some View {
+        Picker(title, selection: Binding(
+            get: { model.preferences.calendarId ?? "" },
+            set: { value in
+                model.preferences.calendarId = value.isEmpty ? nil : value
+                model.requestReconcile()
+            }
+        )) {
+            Text("None").tag("")
+            ForEach(model.calendarSync.calendars, id: \.calendarIdentifier) { calendar in
+                Text("\(calendar.title) (\(calendar.source.title))").tag(calendar.calendarIdentifier)
+            }
+        }
+    }
+}
+
+/// Asks for calendar access, or opens System Settings once macOS no longer asks.
+struct CalendarAccessButton: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button(model.calendarSync.isRefused ? "Allow in System Settings" : "Allow Calendar Access") {
+            Task { await model.calendarSync.requestOrOpenSettings() }
+        }
+        .buttonStyle(PrimaryButtonStyle())
     }
 }
 
