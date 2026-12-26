@@ -87,7 +87,9 @@ public enum ScheduleRunner {
                     try ReminderStore.markScheduleMigrated(in: db)
                 }
                 if scope == .all {
-                    try ReminderStore.pruneScheduleLogs(olderThan: now.addingTimeInterval(-logRetentionSeconds), in: db)
+                    let cutoff = now.addingTimeInterval(-logRetentionSeconds)
+                    try ReminderStore.pruneScheduleLogs(olderThan: cutoff, in: db)
+                    try ReminderStore.purgeDeleted(olderThan: cutoff, in: db)
                 }
                 if let planStamp {
                     try ReminderStore.setPlanStamp(planStamp, in: db)
