@@ -225,7 +225,10 @@ final class AppModel {
             var changed = false
             changed = assignIfChanged(\.open, newOpen) || changed
             changed = assignIfChanged(\.done, newDone) || changed
-            changed = assignIfChanged(\.links, newLinks) || changed
+            if assignIfChanged(\.links, newLinks) {
+                changed = true
+                liveStatus.forget(except: Set(newLinks.values.joined().map(\.url)))
+            }
             changed = assignIfChanged(\.lastRuns, newLastRuns) || changed
             changed = assignIfChanged(\.finishedRuns, newFinished) || changed
             let newSeries = try store.series(for: Set((newOpen + newDone).compactMap(\.seriesId)))
