@@ -91,10 +91,23 @@ extension AppModel {
         perform {
             try $0.delete(id)
             await self.notifications.removeDelivered(reminderId: id)
-            return String(localized: "Reminder deleted")
+            self.present(Toast(message: String(localized: "Reminder deleted"), isError: false, restores: id))
+            return nil
         }
         if selection == id {
             selection = nil
+        }
+    }
+
+    /// The Undo of the delete toast: the reminder comes back as it was, open or done, and is selected again.
+    func undoDelete() {
+        guard let id = toast?.restores else { return }
+        // A second click must not restore twice.
+        toast?.restores = nil
+        perform {
+            try $0.restore(id)
+            self.selection = id
+            return String(localized: "Reminder restored")
         }
     }
 

@@ -1014,6 +1014,16 @@
         }
       }
     },
+    "Reminder restored": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rappel restauré"
+          }
+        }
+      }
+    },
     "replanned": {
       "localizations": {
         "fr": {
@@ -2440,6 +2450,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Calendrier indisponible"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler"
           }
         }
       }

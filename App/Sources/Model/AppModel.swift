@@ -16,6 +16,8 @@ struct Toast: Identifiable, Equatable {
     let id = UUID()
     let message: String
     let isError: Bool
+    /// The reminder a delete toast can bring back: the only pending undo, gone when the toast goes.
+    var restores: String?
 }
 
 struct ReminderGroup: Identifiable {
@@ -424,12 +426,12 @@ final class AppModel {
         present(Toast(message: message, isError: true))
     }
 
-    private func present(_ toast: Toast) {
+    func present(_ toast: Toast) {
         withAnimation(.easeOut(duration: 0.2)) { self.toast = toast }
         AccessibilityNotification.Announcement(toast.message).post()
         toastTask?.cancel()
         toastTask = Task {
-            try? await Task.sleep(for: .seconds(toast.isError ? 6 : 3))
+            try? await Task.sleep(for: .seconds(toast.isError || toast.restores != nil ? 6 : 3))
             guard !Task.isCancelled else { return }
             withAnimation(.easeIn(duration: 0.2)) { self.toast = nil }
         }
