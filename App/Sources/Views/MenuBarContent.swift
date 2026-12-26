@@ -298,8 +298,6 @@ private struct CompactRow: View {
 struct SnoozeMenu: View {
     @Environment(AppModel.self) private var model
     let reminderId: String
-    /// Icon only, where the action row is short of room.
-    var compact = false
     /// "Pick a date…" at the bottom, where the caller can show a date field.
     var onPickDate: (() -> Void)?
 
@@ -318,11 +316,7 @@ struct SnoozeMenu: View {
                 Button("Pick a Date…", action: onPickDate)
             }
         } label: {
-            if compact {
-                Image(systemName: "clock")
-            } else {
-                Label("Snooze", systemImage: "clock")
-            }
+            Label("Snooze", systemImage: "clock")
         }
         .menuStyle(.borderlessButton)
         .help("Snooze")
