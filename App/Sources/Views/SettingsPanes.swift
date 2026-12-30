@@ -210,6 +210,12 @@ struct LiveStatusSettings: View {
                 ) {
                     AccentSwitch(isOn: $preferences.autoCloseFinished) { Text("Close a reminder when its links are finished") }
                 }
+                SettingsRow(
+                    "Suggest reminders for open work",
+                    hint: "Your MRs, PRs, review requests and Jira issues in progress that no reminder follows yet."
+                ) {
+                    AccentSwitch(isOn: $preferences.showSuggestions) { Text("Suggest reminders for open work") }
+                }
             }
         }
     }

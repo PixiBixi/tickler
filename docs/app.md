@@ -44,6 +44,16 @@
 - The Jira API token goes in Settings > Live Status, kept in the keychain and passed to `jira` as `JIRA_API_TOKEN`; without it, `jira` falls back to its own config and your login shell.
 - Every 30 minutes and on wake, a reminder whose MRs, PRs and Jira issues are all merged, closed or done is marked done, with one notification per pass. Only a reminder whose links were still open when it was created or last checked gets closed: a follow-up on an already merged MR stays. The first pass runs a minute after launch. Left alone: reminders with a trigger (waiting or fired), a resume prompt, an auto-run or a repeat, and any with a link whose tool is off or did not answer. Reopen it from the Done list: it is not closed a second time.
 
+## Suggestions
+
+- A collapsible **Suggestions** section at the top of the reminder list proposes the open work no reminder links yet: your GitLab MRs and GitHub PRs, the ones waiting for your review, and Jira issues assigned to you in an in-progress status. Drafts are left out.
+- Fetched with `glab`, `gh` and `jira` (only the tools that are on and installed) a minute after launch, every 30 minutes and on wake, 100 items per list at most. GitLab is asked on every host glab is logged in to. A Jira server with a port or a path in its URL is not asked.
+- An item active in the last 14 days is listed, review requests first, and marked **Stalled** from 5 days without activity. Your older ones are only counted, one line per server that opens the web list; older review requests are not shown.
+- Bot items (Renovate, Dependabot, GitLab access token users) are left out entirely. The section shows 5 rows, then **Show N more** lists them all until **Show Less** or the next launch; the header counts and **Ignore All** cover all of them.
+- **Add** creates a flexible reminder linked to it, named by Tickler ("Follow MR !412", "Review PR #12"): the remote title is shown in the list and never stored. Your own MR or PR waits for its approval (trigger `approved`, due in 3 working days at the latest); a review or an issue is due now and placed by the schedule.
+- A click on a row (or on an older-items line) opens it in the browser.
+- **Ignore** and **Ignore All** hide items for good. The section is hidden in the Done view, during a search, and when it has nothing to show. The menu bar popover shows how many there are.
+
 ## Triggers
 
 - Every 5 minutes while the app runs, reminders waiting for an event check their links; when it happens the reminder becomes due now and notifies with the reason.
@@ -108,6 +118,7 @@ A sidebar lists the pages; the window keeps one size and a long page scrolls. A 
 | Sessions | Allow background runs | Off: a due auto-run reminder notifies like any other and starts nothing; its detail pane says so and **Run now** still works. On: the app runs its prompt in Claude Code at the due date |
 | Live Status | `glab`, `jira`, `gh`, Jira API token | All tools on, no token. Each row shows the installed version; **Test** asks the tool who is logged in (`glab api user`, `gh api user`, `jira me`) |
 | Live Status | Close a reminder when its links are finished | On |
+| Live Status | Suggest reminders for open work | On: see [Suggestions](#suggestions) |
 | Claude Code | Skill, Session Start Hook | Installs or updates them (same as `tickler skill install`, `tickler hook install`) |
 | About | Check for updates, Install updates automatically | On; Off (and unavailable unless this is the Homebrew copy in `/Applications`). **Check Now** runs a check and shows the time of the last one |
 | About | Setup assistant, Version | **Open Assistant…** shows the first launch screens again |

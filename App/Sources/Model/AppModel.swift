@@ -40,6 +40,7 @@ final class AppModel {
     let calendarSync = CalendarService()
     let liveStatus = LiveStatusStore()
     let triggerWatcher = TriggerWatcher()
+    let suggestions = SuggestionStore()
     let updates = UpdateController()
     let autoRunner = AutoRunner()
     let island = IslandController()
@@ -175,6 +176,7 @@ final class AppModel {
                 AppModel.shared.requestReconcile(catchUp: true)
                 AppModel.shared.triggerWatcher.check()
                 AppModel.shared.triggerWatcher.closeFinished()
+                AppModel.shared.suggestions.refresh()
                 AppModel.shared.updates.wake()
             }
         }
@@ -202,6 +204,7 @@ final class AppModel {
             requestReconcile(catchUp: true)
         }
         triggerWatcher.start()
+        suggestions.start()
         updates.start()
         island.start()
     }

@@ -134,6 +134,166 @@
         }
       }
     },
+    "%lld Jira issues in progress with no activity for more than 14 days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Jira issue in progress with no activity for more than 14 days"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Jira issues in progress with no activity for more than 14 days"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ticket Jira en cours sans activité depuis plus de 14 jours"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tickets Jira en cours sans activité depuis plus de 14 jours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld open MRs with no activity for more than 14 days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld open MR with no activity for more than 14 days"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld open MRs with no activity for more than 14 days"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld MR ouverte sans activité depuis plus de 14 jours"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld MR ouvertes sans activité depuis plus de 14 jours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld open PRs with no activity for more than 14 days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld open PR with no activity for more than 14 days"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld open PRs with no activity for more than 14 days"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld PR ouverte sans activité depuis plus de 14 jours"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld PR ouvertes sans activité depuis plus de 14 jours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld suggestions": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld suggestion"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld suggestions"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld suggestion"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld suggestions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld working days, %@ to %@": {
       "localizations": {
         "fr": {
@@ -280,6 +440,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Autorisées"
+          }
+        }
+      }
+    },
+    "Assigned": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigné"
           }
         }
       }
@@ -524,6 +694,16 @@
         }
       }
     },
+    "Collapsed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replié"
+          }
+        }
+      }
+    },
     "Conflicts with a meeting": {
       "localizations": {
         "fr": {
@@ -684,12 +864,32 @@
         }
       }
     },
+    "Expanded": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplié"
+          }
+        }
+      }
+    },
     "Fixed time": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Heure fixe"
+          }
+        }
+      }
+    },
+    "Follow %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivre %@"
           }
         }
       }
@@ -730,6 +930,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comment Reprendre rouvre Claude Code"
+          }
+        }
+      }
+    },
+    "Ignore": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignorer"
+          }
+        }
+      }
+    },
+    "Ignore All": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout ignorer"
           }
         }
       }
@@ -1424,6 +1644,16 @@
         }
       }
     },
+    "Open in browser": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir dans le navigateur"
+          }
+        }
+      }
+    },
     "Open the log": {
       "localizations": {
         "fr": {
@@ -1604,6 +1834,16 @@
         }
       }
     },
+    "Review %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relire %@"
+          }
+        }
+      }
+    },
     "Run the resume prompt in the background when due": {
       "localizations": {
         "fr": {
@@ -1724,12 +1964,32 @@
         }
       }
     },
+    "Show %lld more": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher %lld de plus"
+          }
+        }
+      }
+    },
     "Show it before the reminder": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "L'afficher avant le rappel"
+          }
+        }
+      }
+    },
+    "Show Less": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher moins"
           }
         }
       }
@@ -1814,6 +2074,16 @@
         }
       }
     },
+    "Stalled": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En sommeil"
+          }
+        }
+      }
+    },
     "Status of linked MRs, tickets and PRs": {
       "localizations": {
         "fr": {
@@ -1830,6 +2100,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Étape %1$lld sur %2$lld"
+          }
+        }
+      }
+    },
+    "Suggest reminders for open work": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggérer des rappels pour le travail en cours"
+          }
+        }
+      }
+    },
+    "Suggestions": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggestions"
           }
         }
       }
@@ -3050,6 +3340,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Préfixe du titre"
+          }
+        }
+      }
+    },
+    "To review": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À relire"
           }
         }
       }
@@ -4820,6 +5120,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tout est prêt"
+          }
+        }
+      }
+    },
+    "Your MRs, PRs, review requests and Jira issues in progress that no reminder follows yet.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tes MR, PR, demandes de relecture et tickets Jira en cours qu'aucun rappel ne suit encore."
+          }
+        }
+      }
+    },
+    "Yours": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À toi"
           }
         }
       }
