@@ -194,6 +194,16 @@
         }
       }
     },
+    "Added before the title of every event, to spot them at a glance. Leave empty for none.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouté devant le titre de chaque événement, pour les repérer d'un coup d'œil. Laisser vide pour aucun."
+          }
+        }
+      }
+    },
     "Added to the claude command Tickler starts for it": {
       "localizations": {
         "fr": {
@@ -1000,6 +1010,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvrir le journal"
+          }
+        }
+      }
+    },
+    "Optional: put before every event title, to spot them at a glance.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optionnel : placé devant le titre de chaque événement, pour les repérer d'un coup d'œil."
           }
         }
       }
@@ -2420,6 +2440,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Raccourci"
+          }
+        }
+      }
+    },
+    "Title prefix": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préfixe du titre"
           }
         }
       }

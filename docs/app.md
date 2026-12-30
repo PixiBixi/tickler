@@ -60,6 +60,7 @@
 
 - Every open reminder from 7 days ago to 60 days ahead becomes an event of its duration (15 min by default).
 - Free or Busy (the reminder's own choice, else the default from Settings), without alert, with a `tickler://open/<id>` link.
+- An optional title prefix from Settings (for instance `[Tickler]`) goes before every event title.
 
 ## URLs
 
@@ -96,6 +97,7 @@ They accept French and English: `demain 9h30`, `lundi 10h`, `dans 2h`, `tomorrow
 | General | Check for updates, Install updates automatically | On; Off (and unavailable unless this is the Homebrew copy in `/Applications`). **Check Now** runs a check and shows the time of the last one |
 | Schedule | Scheduling mode (automatic, place only, off), working days, working hours, default duration, lunch, busy calendars | Automatic, Mon-Fri, 09:30-19:30, 15 min, no lunch, none chosen. Flexible reminders are placed in free time outside the chosen calendars' events |
 | Calendar | Copy reminders to | None. Pick a writable calendar, for instance a "Claude" calendar created in Google Calendar with its default notifications set to none |
+| Calendar | Title prefix | None. Text put before the title of every calendar event (for instance `[Tickler]`), to spot them in a shared calendar. Changing it rewrites the events. Also asked during onboarding |
 | Calendar | Events show as | Free. Busy blocks the time for whoever sees the calendar; a reminder can override it in its details or with `--availability`. Also asked during onboarding |
 | Sessions | Terminal | Automatic: a running session is found in WezTerm, Ghostty or iTerm2; new tabs open in the first one running. Or pick one of those installed, which then always gets the new tabs. Ghostty 1.3 cannot tell which tab holds a session: Tickler brings Ghostty forward instead of the exact tab |
 | Sessions | WezTerm binary | Found automatically in `/opt/homebrew/bin`, `/usr/local/bin`, then the app bundle |

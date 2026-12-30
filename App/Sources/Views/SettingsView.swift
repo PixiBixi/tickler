@@ -206,6 +206,12 @@ private struct CalendarSettings: View {
                     Text("Events have no alert. A reminder can choose its own availability in its details.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+                Section {
+                    CalendarTitlePrefixField()
+                } footer: {
+                    Text("Added before the title of every event, to spot them at a glance. Leave empty for none.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             } else {
                 Section {
                     CalendarAccessButton()
@@ -276,6 +282,31 @@ struct CalendarAvailabilityPicker: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Events show as"))
+    }
+}
+
+/// Applied when the field is submitted or loses focus, not per keystroke: each change rewrites every event.
+struct CalendarTitlePrefixField: View {
+    @Environment(AppModel.self) private var model
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField("Title prefix", text: $draft, prompt: Text(verbatim: "[Tickler]"))
+            .focused($focused)
+            .onAppear { draft = model.preferences.calendarTitlePrefix }
+            .onSubmit(commit)
+            .onChange(of: focused) { _, isFocused in
+                if !isFocused { commit() }
+            }
+            .onDisappear(perform: commit)
+    }
+
+    private func commit() {
+        let prefix = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard prefix != model.preferences.calendarTitlePrefix else { return }
+        model.preferences.calendarTitlePrefix = prefix
+        model.requestReconcile()
     }
 }
 
