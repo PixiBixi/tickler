@@ -224,6 +224,26 @@
         }
       }
     },
+    "Allow calendar access in the Calendar step.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisez l'accès au calendrier à l'étape Calendrier."
+          }
+        }
+      }
+    },
+    "Allowed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisées"
+          }
+        }
+      }
+    },
     "Auto-run": {
       "localizations": {
         "fr": {
@@ -234,12 +254,32 @@
         }
       }
     },
+    "Back": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour"
+          }
+        }
+      }
+    },
     "Before %@": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Avant %@"
+          }
+        }
+      }
+    },
+    "Blocks the time for others.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloque le créneau pour les autres."
           }
         }
       }
@@ -324,6 +364,16 @@
         }
       }
     },
+    "Check the rollout": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifier le déploiement"
+          }
+        }
+      }
+    },
     "Claude flags": {
       "localizations": {
         "fr": {
@@ -350,6 +400,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "En conflit avec une réunion"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer"
           }
         }
       }
@@ -450,6 +510,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Événements affichés comme"
+          }
+        }
+      }
+    },
+    "Everything here can be changed later in Settings.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout se modifie plus tard dans les Réglages."
           }
         }
       }
@@ -924,6 +994,16 @@
         }
       }
     },
+    "Leaves the time open to others.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laisse le créneau libre pour les autres."
+          }
+        }
+      }
+    },
     "Let the planner move it again": {
       "localizations": {
         "fr": {
@@ -974,6 +1054,16 @@
         }
       }
     },
+    "No calendar chosen": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun calendrier choisi"
+          }
+        }
+      }
+    },
     "No resume message": {
       "localizations": {
         "fr": {
@@ -990,6 +1080,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas encore de session"
+          }
+        }
+      }
+    },
+    "Not done yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore fait"
           }
         }
       }
@@ -1014,22 +1114,22 @@
         }
       }
     },
-    "Optional: put before every event title, to spot them at a glance.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optionnel : placé devant le titre de chaque événement, pour les repérer d'un coup d'œil."
-          }
-        }
-      }
-    },
     "Pin it: the planner never moves it": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "L'épingler : le planificateur ne le déplace jamais"
+          }
+        }
+      }
+    },
+    "remind me tomorrow at 9:30 to check the rollout": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rappelle-moi demain à 9h30 de vérifier le déploiement"
           }
         }
       }
@@ -1164,6 +1264,16 @@
         }
       }
     },
+    "Saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistré"
+          }
+        }
+      }
+    },
     "Schedule": {
       "localizations": {
         "fr": {
@@ -1214,6 +1324,16 @@
         }
       }
     },
+    "Skip for now": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passer pour l'instant"
+          }
+        }
+      }
+    },
     "slot freed": {
       "localizations": {
         "fr": {
@@ -1230,6 +1350,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quelque part entre"
+          }
+        }
+      }
+    },
+    "Step %lld of %lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étape %1$lld sur %2$lld"
           }
         }
       }
@@ -1374,16 +1504,6 @@
         }
       }
     },
-    "A few quick steps. You can change all of it later in Settings.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quelques étapes rapides. Tout se change ensuite dans les Réglages."
-          }
-        }
-      }
-    },
     "A notification at the due time, with Resume, Snooze and Done on it.": {
       "localizations": {
         "fr": {
@@ -1450,16 +1570,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Autoriser l'accès au calendrier"
-          }
-        }
-      }
-    },
-    "Allow calendar access in the step above.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autorisez l'accès au calendrier à l'étape ci-dessus."
           }
         }
       }
@@ -4140,6 +4250,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dira : « %@ »"
+          }
+        }
+      }
+    },
+    "You are set": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout est prêt"
           }
         }
       }

@@ -37,8 +37,12 @@ public enum CalendarPlanner {
 
     /// The event title: the reminder's, behind the prefix chosen in Settings when there is one.
     public static func eventTitle(_ reminder: Reminder, prefix: String) -> String {
+        eventTitle(reminder.title, prefix: prefix)
+    }
+
+    public static func eventTitle(_ title: String, prefix: String) -> String {
         let prefix = prefix.trimmingCharacters(in: .whitespacesAndNewlines)
-        return prefix.isEmpty ? reminder.title : "\(prefix) \(reminder.title)"
+        return prefix.isEmpty ? title : "\(prefix) \(title)"
     }
 
     /// `availability` is the resolved one: a reminder on the default changes its event when the default changes.
