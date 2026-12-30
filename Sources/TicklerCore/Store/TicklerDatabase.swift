@@ -96,6 +96,13 @@ public final class TicklerDatabase: Sendable {
         migrator.registerMigration("v12-done-index") { db in
             try db.execute(sql: "CREATE INDEX reminder_on_status_doneAt ON reminder(status, doneAt DESC, createdAt)")
         }
+        // Additive and nullable: NULL means never auto-closed, so an older CLI's inserts keep working.
+        migrator.registerMigration("v13-auto-closed") { db in
+            try db.alter(table: "reminder") { table in
+                table.add(column: "autoClosedAt", .datetime)
+                table.add(column: "autoCloseArmedAt", .datetime)
+            }
+        }
         return migrator
     }
 

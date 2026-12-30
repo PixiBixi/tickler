@@ -455,6 +455,27 @@ final class NotificationService: NSObject {
     }
 }
 
+extension NotificationService {
+    /// One banner per auto-close pass. Reopening from the Done list undoes it.
+    func announceClosed(_ closed: [Reminder]) async {
+        guard let first = closed.first else { return }
+        let content = UNMutableNotificationContent()
+        if closed.count == 1 {
+            content.title = String(localized: "Closed: \(first.title)")
+            content.userInfo = ["reminderId": first.id]
+        } else {
+            content.title = String(localized: "Closed \(closed.count) finished reminders")
+            content.body = closed.prefix(4).map(\.title).joined(separator: "\n")
+        }
+        content.threadIdentifier = NotificationCategory.announcementPrefix
+        await add(UNNotificationRequest(
+            identifier: "\(NotificationCategory.announcementPrefix)@closed-\(Int(Date().timeIntervalSince1970))",
+            content: content,
+            trigger: nil
+        ))
+    }
+}
+
 extension NotificationService: UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(
         _: UNUserNotificationCenter,

@@ -185,6 +185,7 @@ struct LiveStatusSettings: View {
     @Environment(SettingsHealth.self) private var health
 
     var body: some View {
+        @Bindable var preferences = model.preferences
         SettingsTab {
             SettingsGroup(
                 "Tools",
@@ -197,6 +198,17 @@ struct LiveStatusSettings: View {
             if model.preferences.enabledTools.contains(.jira) {
                 SettingsGroup("Jira") {
                     JiraTokenRow(onChange: { Task { await health.refresh() } }).settingsRow()
+                }
+            }
+            SettingsGroup("Reminders") {
+                SettingsRow(
+                    "Close a reminder when its links are finished",
+                    hint: """
+                    Merged or closed MRs and PRs, done Jira issues, only if seen open first. \
+                    Not with a trigger, a prompt or a repeat.
+                    """
+                ) {
+                    AccentSwitch(isOn: $preferences.autoCloseFinished) { Text("Close a reminder when its links are finished") }
                 }
             }
         }

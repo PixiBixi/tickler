@@ -43,6 +43,10 @@ public struct Reminder: Codable, Hashable, Sendable, Identifiable, FetchableReco
     public var firedAt: Date? = nil // swiftlint:disable:this implicit_optional_initialization
     /// Why the trigger fired, built from the live data: `!412 merged`.
     public var firedReason: String? = nil // swiftlint:disable:this implicit_optional_initialization
+    /// When the app closed it because its links finished; kept on reopen so it is not closed again.
+    public var autoClosedAt: Date? = nil // swiftlint:disable:this implicit_optional_initialization
+    /// When a pass first saw a link unfinished: only then may the app close it once they all finish.
+    public var autoCloseArmedAt: Date? = nil // swiftlint:disable:this implicit_optional_initialization
 
     /// Raw `AutoRunMode`: when set, the resume prompt runs in the background once due.
     public var autoRun: String? = nil // swiftlint:disable:this implicit_optional_initialization

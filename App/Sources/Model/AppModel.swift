@@ -174,6 +174,7 @@ final class AppModel {
                 AppModel.shared.busyInvalidation.invalidate()
                 AppModel.shared.requestReconcile(catchUp: true)
                 AppModel.shared.triggerWatcher.check()
+                AppModel.shared.triggerWatcher.closeFinished()
                 AppModel.shared.updates.wake()
             }
         }
