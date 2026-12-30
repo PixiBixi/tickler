@@ -4,6 +4,12 @@ All notable changes to Tickler, generated from the commits by [cocogitto](https:
 
 - - -
 
+## [v0.28.0](https://github.com/PixiBixi/tickler/compare/v0.27.0..v0.28.0) - 2026-12-30
+#### Features
+- (**settings**) redesign Settings as a sidebar with cards - ([9442b92](https://github.com/PixiBixi/tickler/commit/9442b922b83034c3fccf1fe86ae8dae623047027)) - [@PixiBixi](https://github.com/PixiBixi)
+
+- - -
+
 ## [v0.27.0](https://github.com/PixiBixi/tickler/compare/v0.26.0..v0.27.0) - 2026-12-30
 #### Features
 - (**onboarding**) show the setup assistant one step per screen - ([35baa92](https://github.com/PixiBixi/tickler/commit/35baa92566b03ec64c6ad3d76ecf832ee3122b11)) - [@PixiBixi](https://github.com/PixiBixi)
