@@ -34,6 +34,7 @@ struct MenuBarContent: View {
         VStack(alignment: .leading, spacing: 0) {
             header
             updateItem
+            suggestionsItem
             if let next = model.nextReminder {
                 NextCard(reminder: next)
                     .padding(.horizontal, 10)
@@ -101,6 +102,24 @@ struct MenuBarContent: View {
             }
             .buttonStyle(.borderless)
             .disabled(model.updates.installing)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+        }
+    }
+
+    @ViewBuilder
+    private var suggestionsItem: some View {
+        let count = model.suggestions.plan.suggestions.count
+        if count > 0 {
+            Button {
+                model.filter = .today
+                model.search = ""
+                model.showMainWindow()
+            } label: {
+                Label(String(localized: "\(count) suggestions"), systemImage: "lightbulb")
+                    .font(.system(size: 12, weight: .medium))
+            }
+            .buttonStyle(.borderless)
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
         }

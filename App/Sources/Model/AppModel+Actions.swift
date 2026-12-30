@@ -149,7 +149,11 @@ extension AppModel {
     }
 
     func open(_ link: ReminderLink) {
-        guard let url = LinkExtractor.webURL(link.url) else { return }
+        openInBrowser(link.url)
+    }
+
+    func openInBrowser(_ raw: String) {
+        guard let url = LinkExtractor.webURL(raw) else { return }
         NSWorkspace.shared.open(url)
     }
 

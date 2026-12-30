@@ -48,7 +48,10 @@ final class Preferences {
 
     /// Which CLIs live status may call. Never set: all of them, so an upgrade keeps working.
     var enabledTools: Set<ExternalTool> {
-        didSet { defaults.set(enabledTools.map(\.rawValue).sorted(), forKey: "enabledTools") }
+        didSet {
+            defaults.set(enabledTools.map(\.rawValue).sorted(), forKey: "enabledTools")
+            AppModel.shared.suggestions.refresh()
+        }
     }
 
     var globalShortcut: Bool {
@@ -82,6 +85,14 @@ final class Preferences {
 
     var autoCloseFinished: Bool {
         didSet { defaults.set(autoCloseFinished, forKey: "autoCloseFinished") }
+    }
+
+    /// Propose reminders for the open MRs, PRs and issues none follows.
+    var showSuggestions: Bool {
+        didSet {
+            defaults.set(showSuggestions, forKey: "showSuggestions")
+            AppModel.shared.suggestions.enabledChanged()
+        }
     }
 
     var checkForUpdates: Bool {
@@ -163,6 +174,7 @@ final class Preferences {
         allowBackgroundRuns = defaults.object(forKey: "allowBackgroundRuns") as? Bool ?? AutoRunPlanner.backgroundRunsAllowedByDefault
         announceNewReminders = defaults.object(forKey: "announceNewReminders") as? Bool ?? true
         autoCloseFinished = defaults.object(forKey: "autoCloseFinished") as? Bool ?? true
+        showSuggestions = defaults.object(forKey: "showSuggestions") as? Bool ?? true
         checkForUpdates = defaults.object(forKey: "checkForUpdates") as? Bool ?? true
         installUpdatesAutomatically = defaults.object(forKey: "installUpdatesAutomatically") as? Bool ?? false
         globalShortcut = defaults.object(forKey: "globalShortcut") as? Bool ?? true

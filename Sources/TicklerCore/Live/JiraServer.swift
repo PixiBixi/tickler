@@ -6,11 +6,24 @@ public enum JiraServer {
     /// jira-cli's own lookup: JIRA_SERVER (viper's environment override), then the `server` key of its config file.
     /// Nil when neither can be read: Tickler then asks jira about every Jira link, as before the host was checked.
     public static func current(environment: [String: String] = ProcessInfo.processInfo.environment) -> String? {
+        server(environment: environment).flatMap(GitLabHosts.hostName)
+    }
+
+    /// The host to build issue links on; nil when the server has a port or a path that `https://host/browse` would drop.
+    public static func rootHost(environment: [String: String] = ProcessInfo.processInfo.environment) -> String? {
+        guard let server = server(environment: environment) else { return nil }
+        if let url = URL(string: server), url.host() != nil, url.port != nil || !["", "/"].contains(url.path()) {
+            return nil
+        }
+        return GitLabHosts.hostName(server)
+    }
+
+    private static func server(environment: [String: String]) -> String? {
         if let server = environment["JIRA_SERVER"], !server.isEmpty {
-            return GitLabHosts.hostName(server)
+            return server
         }
         guard let text = try? String(contentsOf: configFile(environment: environment), encoding: .utf8) else { return nil }
-        return parse(text)
+        return value(text)
     }
 
     /// JIRA_CONFIG_FILE, else `.jira/.config.yml` under XDG_CONFIG_HOME or ~/.config.
@@ -25,10 +38,11 @@ public enum JiraServer {
 
     /// The host of the top-level `server:` key.
     static func parse(_ yaml: String) -> String? {
-        for line in yaml.split(whereSeparator: \.isNewline) where line.hasPrefix("server:") {
-            let value = line.dropFirst("server:".count).trimmingCharacters(in: CharacterSet(charactersIn: "\"' "))
-            return GitLabHosts.hostName(value)
-        }
-        return nil
+        value(yaml).flatMap(GitLabHosts.hostName)
+    }
+
+    private static func value(_ yaml: String) -> String? {
+        yaml.split(whereSeparator: \.isNewline).first { $0.hasPrefix("server:") }
+            .map { $0.dropFirst("server:".count).trimmingCharacters(in: CharacterSet(charactersIn: "\"' ")) }
     }
 }

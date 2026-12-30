@@ -36,4 +36,12 @@ struct JiraServerTests {
     @Test func anUnreadableConfigChecksNothing() {
         #expect(JiraServer.current(environment: ["JIRA_CONFIG_FILE": "/nonexistent/jira.yml"]) == nil)
     }
+
+    @Test(arguments: [
+        ("https://acme.atlassian.net", "acme.atlassian.net"), ("https://jira.example.com/", "jira.example.com"),
+        ("https://jira.example.com/jira", nil), ("https://jira.example.com:8443", nil),
+    ])
+    func issueLinksNeedAServerAtTheRoot(server: String, host: String?) {
+        #expect(JiraServer.rootHost(environment: ["JIRA_SERVER": server]) == host)
+    }
 }

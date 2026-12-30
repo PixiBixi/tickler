@@ -103,6 +103,13 @@ public final class TicklerDatabase: Sendable {
                 table.add(column: "autoCloseArmedAt", .datetime)
             }
         }
+        // Additive: a new table only the app uses.
+        migrator.registerMigration("v14-dismissed-suggestions") { db in
+            try db.create(table: "dismissedSuggestion") { table in
+                table.primaryKey("url", .text)
+                table.column("dismissedAt", .datetime).notNull()
+            }
+        }
         return migrator
     }
 
