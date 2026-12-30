@@ -4,6 +4,13 @@ All notable changes to Tickler, generated from the commits by [cocogitto](https:
 
 - - -
 
+## [v0.29.0](https://github.com/PixiBixi/tickler/compare/v0.28.0..v0.29.0) - 2026-12-30
+#### Features
+- (**app**) suggest reminders for open MRs, PRs and issues - ([ee8441e](https://github.com/PixiBixi/tickler/commit/ee8441eee99593650db3a8a1938ce318bc4392d7)) - [@PixiBixi](https://github.com/PixiBixi)
+- (**app**) close reminders whose links are finished - ([c72a965](https://github.com/PixiBixi/tickler/commit/c72a96559f5ebeb97f186d3031ad92f793629100)) - [@PixiBixi](https://github.com/PixiBixi)
+
+- - -
+
 ## [v0.28.0](https://github.com/PixiBixi/tickler/compare/v0.27.0..v0.28.0) - 2026-12-30
 #### Features
 - (**settings**) redesign Settings as a sidebar with cards - ([9442b92](https://github.com/PixiBixi/tickler/commit/9442b922b83034c3fccf1fe86ae8dae623047027)) - [@PixiBixi](https://github.com/PixiBixi)
