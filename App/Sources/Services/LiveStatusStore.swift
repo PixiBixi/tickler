@@ -27,14 +27,19 @@ final class LiveStatusStore {
         LiveStatusFetcher(runner: runner)
     }
 
-    /// Checks the Jira login with `jira me`: the account name on success.
-    func testJira() async -> Result<String, Error> {
+    /// Checks one tool's login by asking it who is logged in: the account name on success.
+    func testLogin(_ tool: ExternalTool) async -> Result<String, Error> {
         do {
-            let output = try await runner.run("jira", ["me"])
-            return .success(String(decoding: output, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
+            // 20 s: a click waits for this, and an API answer that slow is a failure worth showing.
+            let output = try await runner.run(tool.rawValue, ToolCheck.accountArguments(for: tool), timeout: 20)
+            return try .success(ToolCheck.account(of: tool, from: output))
         } catch {
             return .failure(error)
         }
+    }
+
+    func testJira() async -> Result<String, Error> {
+        await testLogin(.jira)
     }
 
     /// A new token must not wait for the 2 minute freshness: drop what Jira answered so far.

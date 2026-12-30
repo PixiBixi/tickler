@@ -60,6 +60,27 @@ struct ToolCheckTests {
         #expect(ExternalTool.allCases.map(\.loginCommand) == ["glab auth login", "jira init", "gh auth login"])
     }
 
+    @Test func accountChecksAskWhoIsLoggedIn() {
+        #expect(ToolCheck.accountArguments(for: .glab) == ["api", "user"])
+        #expect(ToolCheck.accountArguments(for: .gh) == ["api", "user"])
+        #expect(ToolCheck.accountArguments(for: .jira) == ["me"])
+    }
+
+    @Test func accountNameIsReadFromEachAnswer() throws {
+        #expect(try ToolCheck.account(of: .glab, from: Data(#"{"id":7,"username":"jdoe"}"#.utf8)) == "jdoe")
+        #expect(try ToolCheck.account(of: .gh, from: Data(#"{"login":"octo","id":1}"#.utf8)) == "octo")
+        #expect(try ToolCheck.account(of: .jira, from: Data("jdoe@example.com\n".utf8)) == "jdoe@example.com")
+    }
+
+    @Test func anAnswerWithoutAnAccountIsUnreadable() {
+        #expect(throws: LiveError.unreadable("glab account")) {
+            try ToolCheck.account(of: .glab, from: Data(#"{"message":"401 Unauthorized"}"#.utf8))
+        }
+        #expect(throws: LiveError.unreadable("gh account")) { try ToolCheck.account(of: .gh, from: Data("not json".utf8)) }
+        #expect(throws: LiveError.unreadable("jira account")) { try ToolCheck.account(of: .jira, from: Data("  \n".utf8)) }
+        #expect(throws: LiveError.unreadable("jira account")) { try ToolCheck.account(of: .jira, from: Data("a\nb".utf8)) }
+    }
+
     @Test func eachTargetNamesItsTool() {
         #expect(LiveTarget.gitlabMR(host: "gitlab.com", project: "a/b", iid: 1).tool == .glab)
         #expect(LiveTarget.jira(host: "acme.atlassian.net", key: "OPS-1").tool == .jira)

@@ -149,6 +149,21 @@ final class NotificationService: NSObject {
         ))
     }
 
+    /// A banner sent from Settings to check that notifications get through. The announcement prefix keeps it
+    /// out of the stale banner cleanup.
+    func sendTest() async -> Bool {
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Tickler notifications work")
+        content.body = String(localized: "Reminders will show up like this one.")
+        content.sound = .default
+        content.threadIdentifier = NotificationCategory.announcementPrefix
+        return await add(UNNotificationRequest(
+            identifier: "\(NotificationCategory.announcementPrefix)@test-\(Int(Date().timeIntervalSince1970))",
+            content: content,
+            trigger: nil
+        ))
+    }
+
     /// The outcome of an upgrade the app started: "Updated to x" or "Update failed at <step>" (its action opens the log).
     func announceUpgrade(_ result: UpgradeResult) async {
         let content = UNMutableNotificationContent()

@@ -7,45 +7,53 @@ struct ScheduleSettings: View {
 
     var body: some View {
         SettingsTab {
-            Section("Scheduling") {
-                SchedulingModeRow(schedule: $schedule)
+            SettingsGroup("Scheduling") {
+                SettingsRow(Text("Mode"), hint: Text(SchedulingModeRow.caption(schedule.mode))) {
+                    HStack(spacing: 6) {
+                        modeTile("Automatic", .auto)
+                        modeTile("Place only", .placeOnly)
+                        modeTile("Off", .off)
+                    }
+                }
             }
-            Section("Working days") {
-                WorkingDaysRow(schedule: $schedule)
-            }
-            Section("Working hours") {
+            SettingsGroup("Working time") {
+                SettingsRow("Working days") { WorkingDaysRow(schedule: $schedule, compact: true) }
                 WorkingHoursRow(schedule: $schedule)
-                DurationPicker(
-                    title: "Default duration",
-                    minutes: $schedule.defaultDurationMinutes,
-                    limit: schedule.maxDurationMinutes
-                )
+                SettingsRow("Default duration") {
+                    DurationPicker(
+                        title: "Default duration",
+                        minutes: $schedule.defaultDurationMinutes,
+                        limit: schedule.maxDurationMinutes,
+                        outlined: true
+                    )
+                }
             }
-            lunchSection
-            Section {
+            SettingsGroup("Breaks and meetings") {
+                Toggle("Keep a lunch break free", isOn: Binding(
+                    get: { schedule.lunch != nil },
+                    set: { schedule.lunch = $0 ? Self.defaultLunch(in: schedule) : nil }
+                ))
+                if let lunch = schedule.lunch {
+                    SettingsRow("Break length") {
+                        DurationPicker(
+                            title: "Break length",
+                            minutes: lunchMinutes,
+                            limit: max(5, lunch.to.minutes - lunch.from.minutes),
+                            outlined: true
+                        )
+                    }
+                    LabeledContent("Somewhere between") {
+                        TimeRangeFields(from: lunchFrom, to: lunchTo, minimumGap: lunch.minutes)
+                    }
+                }
                 BusyCalendarsRow(schedule: $schedule)
             }
         }
         .savesSchedule($schedule)
     }
 
-    // MARK: Lunch
-
-    private var lunchSection: some View {
-        Section {
-            Toggle("Keep a lunch break free", isOn: Binding(
-                get: { schedule.lunch != nil },
-                set: { schedule.lunch = $0 ? Self.defaultLunch(in: schedule) : nil }
-            ))
-            if let lunch = schedule.lunch {
-                DurationPicker(title: "Break length", minutes: lunchMinutes, limit: max(5, lunch.to.minutes - lunch.from.minutes))
-                LabeledContent("Somewhere between") {
-                    TimeRangeFields(from: lunchFrom, to: lunchTo, minimumGap: lunch.minutes)
-                }
-            }
-        } header: {
-            Text("Lunch")
-        }
+    private func modeTile(_ title: LocalizedStringKey, _ mode: SchedulingMode) -> some View {
+        ChoiceTile(selected: schedule.mode == mode, compact: true, action: { schedule.mode = mode }, label: { Text(title) })
     }
 
     /// 45 minutes inside 12:00-14:00, clamped to the working hours so it never falls outside the day.
@@ -125,7 +133,24 @@ struct DurationPicker: View {
 
     static let presets = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240]
 
+    /// Settings rows: an outlined menu instead of the system picker.
+    var outlined = false
+
     var body: some View {
+        if outlined {
+            OutlinedMenu(title: title) {
+                ForEach(choices, id: \.self) { value in
+                    MenuChoice(title: Self.label(value), selected: value == minutes) { minutes = value }
+                }
+            } value: {
+                Text(verbatim: Self.label(minutes)).monospacedDigit()
+            }
+        } else {
+            picker
+        }
+    }
+
+    private var picker: some View {
         Picker(title, selection: $minutes) {
             ForEach(choices, id: \.self) { value in
                 Text(verbatim: Self.label(value)).tag(value)
