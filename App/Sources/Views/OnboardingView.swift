@@ -98,6 +98,15 @@ struct OnboardingView: View {
                     .frame(maxWidth: 360)
                 CalendarAvailabilityPicker()
                     .frame(maxWidth: 360)
+                HStack(spacing: 8) {
+                    Text("Title prefix")
+                    CalendarTitlePrefixField()
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                }
+                .frame(maxWidth: 360)
+                Text("Optional: put before every event title, to spot them at a glance.")
+                    .foregroundStyle(.secondary)
                 Text("Tip: create a \"Claude\" calendar in Google Calendar with default notifications set to none.")
                     .foregroundStyle(.secondary)
             } else {

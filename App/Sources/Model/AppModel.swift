@@ -378,7 +378,10 @@ final class AppModel {
         // which removes every mirrored event (#97).
         if !isDemo {
             await calendarSync.reconcile(
-                store: store, calendarId: preferences.calendarId, defaultAvailability: preferences.calendarAvailability
+                store: store, calendarId: preferences.calendarId,
+                style: CalendarEventStyle(
+                    defaultAvailability: preferences.calendarAvailability, titlePrefix: preferences.calendarTitlePrefix
+                )
             )
         }
         autoRunner.reconcile()

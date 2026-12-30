@@ -37,6 +37,11 @@ final class Preferences {
         didSet { defaults.set(calendarAvailability.rawValue, forKey: "calendarAvailability") }
     }
 
+    /// Put before the title of every calendar event, so they stand out in a shared calendar. Empty for none.
+    var calendarTitlePrefix: String {
+        didSet { defaults.set(calendarTitlePrefix, forKey: "calendarTitlePrefix") }
+    }
+
     var weztermPath: String {
         didSet { defaults.set(weztermPath, forKey: "weztermPath") }
     }
@@ -147,6 +152,7 @@ final class Preferences {
     init() {
         calendarId = defaults.string(forKey: "calendarId")
         calendarAvailability = defaults.string(forKey: "calendarAvailability").flatMap(Reminder.Availability.init) ?? .free
+        calendarTitlePrefix = defaults.string(forKey: "calendarTitlePrefix") ?? ""
         weztermPath = defaults.string(forKey: "weztermPath") ?? ""
         onboardingDone = defaults.bool(forKey: "onboardingDone")
         bannerHintDismissed = defaults.bool(forKey: "bannerHintDismissed")

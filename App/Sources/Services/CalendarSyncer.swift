@@ -10,7 +10,7 @@ actor CalendarSyncer {
     /// Never the main actor's store: EventKit objects cannot cross actors. Created on first use.
     private var eventStore: EKEventStore?
 
-    func reconcile(store: ReminderStore, calendarId: String?, defaultAvailability: Reminder.Availability, hasAccess: Bool) -> Status {
+    func reconcile(store: ReminderStore, calendarId: String?, style: CalendarEventStyle, hasAccess: Bool) -> Status {
         do {
             guard let calendarId else {
                 try removeAll(store: store, hasAccess: hasAccess)
@@ -24,10 +24,10 @@ actor CalendarSyncer {
             let mappings = try store.calendarMappings()
             let actions = CalendarPlanner.plan(
                 reminders: reminders, links: links, mappings: mappings, calendarId: calendarId,
-                defaultAvailability: defaultAvailability, now: Date()
+                defaultAvailability: style.defaultAvailability, titlePrefix: style.titlePrefix, now: Date()
             )
             let context = SyncContext(
-                links: links, defaultAvailability: defaultAvailability, mappedCalendarIds: Set(mappings.map(\.calendarId))
+                links: links, style: style, mappedCalendarIds: Set(mappings.map(\.calendarId))
             )
             let failures = try apply(actions, calendar: calendar, calendarId: calendarId, context: context, store: store)
             if let first = failures.first {
@@ -127,10 +127,16 @@ private enum CalendarSyncError: LocalizedError {
     }
 }
 
+/// The Settings choices baked into every event: a change to one rewrites the events.
+struct CalendarEventStyle: Sendable {
+    let defaultAvailability: Reminder.Availability
+    let titlePrefix: String
+}
+
 /// What every written event needs besides its reminder.
 private struct SyncContext {
     let links: [String: [ReminderLink]]
-    let defaultAvailability: Reminder.Availability
+    let style: CalendarEventStyle
     /// The calendars the stored mappings were written to, the previous mirror calendars among them.
     let mappedCalendarIds: Set<String>
 }
@@ -217,10 +223,10 @@ private final class SyncPass {
     }
 
     private func fill(_ event: EKEvent, reminder: Reminder, links: [ReminderLink]) {
-        event.title = reminder.title
+        event.title = CalendarPlanner.eventTitle(reminder, prefix: context.style.titlePrefix)
         event.startDate = reminder.dueAt
         event.endDate = reminder.dueAt.addingTimeInterval(Double(reminder.durationMinutes) * 60)
-        event.availability = (reminder.availability ?? context.defaultAvailability) == .busy ? .busy : .free
+        event.availability = (reminder.availability ?? context.style.defaultAvailability) == .busy ? .busy : .free
         event.alarms = nil
         event.url = URL(string: CalendarMarker.link(for: reminder.id))
         event.notes = CalendarMarker.notes(for: reminder, links: links)

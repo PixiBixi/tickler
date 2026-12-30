@@ -35,12 +35,21 @@ public enum CalendarPlanner {
         DateInterval(start: now.addingTimeInterval(-pastWindow - 86400), end: now.addingTimeInterval(futureWindow + 86400))
     }
 
+    /// The event title: the reminder's, behind the prefix chosen in Settings when there is one.
+    public static func eventTitle(_ reminder: Reminder, prefix: String) -> String {
+        let prefix = prefix.trimmingCharacters(in: .whitespacesAndNewlines)
+        return prefix.isEmpty ? reminder.title : "\(prefix) \(reminder.title)"
+    }
+
     /// `availability` is the resolved one: a reminder on the default changes its event when the default changes.
-    public static func contentHash(_ reminder: Reminder, links: [ReminderLink], availability: Reminder.Availability = .free) -> String {
+    public static func contentHash(
+        _ reminder: Reminder, links: [ReminderLink], availability: Reminder.Availability = .free, titlePrefix: String = ""
+    ) -> String {
         let due = String(Int(reminder.dueAt.timeIntervalSince1970))
-        // Free adds nothing, so events written before availability existed keep their hash.
+        // Free and an empty prefix add nothing, so events written before those settings existed keep their hash.
         let busy = availability == .busy ? ["busy"] : []
-        let parts = [reminder.title, reminder.notes, due, String(reminder.durationMinutes)] + busy + links.map(\.url)
+        let title = eventTitle(reminder, prefix: titlePrefix)
+        let parts = [title, reminder.notes, due, String(reminder.durationMinutes)] + busy + links.map(\.url)
         let digest = SHA256.hash(data: Data(parts.joined(separator: "\u{1F}").utf8))
         return digest.map { String(format: "%02x", $0) }.joined()
     }
@@ -52,6 +61,7 @@ public enum CalendarPlanner {
         mappings: [CalendarMapping],
         calendarId: String,
         defaultAvailability: Reminder.Availability = .free,
+        titlePrefix: String = "",
         now: Date
     ) -> [CalendarAction] {
         let byId = Dictionary(reminders.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -70,7 +80,10 @@ public enum CalendarPlanner {
             mapped[mapping.reminderId] = mapping
         }
         for reminder in reminders.filter(wanted).sorted(by: { $0.dueAt < $1.dueAt }) {
-            let hash = contentHash(reminder, links: links[reminder.id] ?? [], availability: reminder.availability ?? defaultAvailability)
+            let hash = contentHash(
+                reminder, links: links[reminder.id] ?? [],
+                availability: reminder.availability ?? defaultAvailability, titlePrefix: titlePrefix
+            )
             if let mapping = mapped[reminder.id] {
                 if mapping.syncedHash != hash {
                     actions.append(.update(reminder, eventIdentifier: mapping.eventIdentifier, hash: hash))
