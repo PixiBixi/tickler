@@ -4,19 +4,34 @@ import TicklerCore
 /// One equal-width tile of a choice row: accent fill when selected, a light fill otherwise.
 struct ChoiceTile<Label: View>: View {
     let selected: Bool
+    /// Settings rows: as wide as its label and outlined, instead of sharing the row evenly.
+    var compact = false
     let action: () -> Void
     @ViewBuilder let label: Label
 
     var body: some View {
         Button(action: action) {
-            label
-                .font(.system(size: 12.5, weight: selected ? .semibold : .regular))
-                .foregroundStyle(selected ? Color.white : Color.primary)
-                .frame(maxWidth: .infinity, minHeight: 30)
-                .background(
-                    RoundedRectangle(cornerRadius: 7).fill(selected ? Theme.accent : Color.primary.opacity(0.06))
-                )
-                .contentShape(Rectangle())
+            if compact {
+                label
+                    .font(.system(size: 12.5, weight: selected ? .semibold : .regular))
+                    .foregroundStyle(selected ? Theme.onAccent : Color.primary)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 10)
+                    .frame(minWidth: 30, minHeight: 28)
+                    .background(RoundedRectangle(cornerRadius: 7).fill(selected ? Theme.accent : Color.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.primary.opacity(selected ? 0 : 0.2)))
+                    .contentShape(Rectangle())
+            } else {
+                label
+                    .font(.system(size: 12.5, weight: selected ? .semibold : .regular))
+                    .foregroundStyle(selected ? Color.white : Color.primary)
+                    .frame(maxWidth: .infinity, minHeight: 30)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7).fill(selected ? Theme.accent : Color.primary.opacity(0.06))
+                    )
+                    .contentShape(Rectangle())
+            }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -37,7 +52,7 @@ struct SchedulingModeRow: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Scheduling"))
-            Text(caption).font(.caption).foregroundStyle(.secondary)
+            Text(Self.caption(schedule.mode)).font(.caption).foregroundStyle(.secondary)
         }
         .animation(.easeOut(duration: 0.15), value: schedule.mode)
     }
@@ -48,8 +63,8 @@ struct SchedulingModeRow: View {
         })
     }
 
-    private var caption: LocalizedStringKey {
-        switch schedule.mode {
+    static func caption(_ mode: SchedulingMode) -> LocalizedStringKey {
+        switch mode {
         case .auto: "Places new reminders and moves them around meetings and freed slots."
         case .placeOnly: "Places new reminders in a free slot, then never moves them."
         case .off: "Reminders keep the time they get. Nothing is moved."
@@ -60,6 +75,8 @@ struct SchedulingModeRow: View {
 /// One tile per weekday, Monday first, sharing the row evenly; at least one stays on.
 struct WorkingDaysRow: View {
     @Binding var schedule: WorkSchedule
+    /// Settings rows: one letter per day, outlined tiles.
+    var compact = false
 
     private static let weekOrder = [2, 3, 4, 5, 6, 7, 1]
 
@@ -73,8 +90,9 @@ struct WorkingDaysRow: View {
     }
 
     private func dayTile(_ day: Int) -> some View {
-        ChoiceTile(selected: schedule.workingDays.contains(day), action: { toggle(day) }, label: {
-            Text(Self.symbols().shortStandaloneWeekdaySymbols[day - 1].capitalized(with: Format.locale))
+        let symbols = compact ? Self.symbols().veryShortStandaloneWeekdaySymbols : Self.symbols().shortStandaloneWeekdaySymbols
+        return ChoiceTile(selected: schedule.workingDays.contains(day), compact: compact, action: { toggle(day) }, label: {
+            Text(symbols[day - 1].capitalized(with: Format.locale))
         })
         .accessibilityLabel(Text(Self.symbols().standaloneWeekdaySymbols[day - 1]))
     }
@@ -119,6 +137,7 @@ struct BusyCalendarsRow: View {
         LabeledContent("Meetings that block time") {
             if model.calendarSync.hasAccess {
                 Button(summary) { showCalendars = true }
+                    .buttonStyle(SecondaryButtonStyle())
                     .popover(isPresented: $showCalendars, arrowEdge: .trailing) { list }
             } else {
                 Text(noAccessHint).foregroundStyle(.secondary)

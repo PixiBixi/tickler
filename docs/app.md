@@ -87,14 +87,17 @@ They accept French and English: `demain 9h30`, `lundi 10h`, `dans 2h`, `tomorrow
 
 ## Settings
 
-| Tab | Setting | Default |
+A sidebar lists the pages; the window keeps one size and a long page scrolls. A yellow dot marks a page that needs a look: notifications off, calendar access refused, an enabled tool that is not installed, Jira without a token, the skill or hook missing or out of date, an update available.
+
+| Page | Setting | Default |
 |---|---|---|
+| Overview | One card per page: what is set, and in yellow what needs a look | Opens first; a click on a card opens its page |
+| General | Notifications | Allowed or off. **Send Test** shows a banner at once, to check Focus and the alert style |
 | General | Language | System, or force English or French (after a relaunch) |
 | General | Appearance | System, or force Light or Dark (applies at once) |
 | General | Open at login | Off |
 | General | New reminder from anywhere | On, `⌥⌘N`: click the shortcut to record another one (needs `⌘`, `⌥` or `⌃`) |
 | General | Show the next reminder near the notch | Off; 5 minutes before when on (1 to 120) |
-| General | Check for updates, Install updates automatically | On; Off (and unavailable unless this is the Homebrew copy in `/Applications`). **Check Now** runs a check and shows the time of the last one |
 | Schedule | Scheduling mode (automatic, place only, off), working days, working hours, default duration, lunch, busy calendars | Automatic, Mon-Fri, 09:30-19:30, 15 min, no lunch, none chosen. Flexible reminders are placed in free time outside the chosen calendars' events |
 | Calendar | Copy reminders to | None. Pick a writable calendar, for instance a "Claude" calendar created in Google Calendar with its default notifications set to none |
 | Calendar | Title prefix | None. Text put before the title of every calendar event (for instance `[Tickler]`), to spot them in a shared calendar. Changing it rewrites the events. Also asked during onboarding |
@@ -102,8 +105,10 @@ They accept French and English: `demain 9h30`, `lundi 10h`, `dans 2h`, `tomorrow
 | Sessions | Terminal | Automatic: a running session is found in WezTerm, Ghostty or iTerm2; new tabs open in the first one running. Or pick one of those installed, which then always gets the new tabs. Ghostty 1.3 cannot tell which tab holds a session: Tickler brings Ghostty forward instead of the exact tab |
 | Sessions | WezTerm binary | Found automatically in `/opt/homebrew/bin`, `/usr/local/bin`, then the app bundle |
 | Sessions | Allow background runs | Off: a due auto-run reminder notifies like any other and starts nothing; its detail pane says so and **Run now** still works. On: the app runs its prompt in Claude Code at the due date |
-| Live Status | `glab`, `jira`, `gh`, Jira API token | All tools on, no token |
+| Live Status | `glab`, `jira`, `gh`, Jira API token | All tools on, no token. Each row shows the installed version; **Test** asks the tool who is logged in (`glab api user`, `gh api user`, `jira me`) |
 | Claude Code | Skill, Session Start Hook | Installs or updates them (same as `tickler skill install`, `tickler hook install`) |
+| About | Check for updates, Install updates automatically | On; Off (and unavailable unless this is the Homebrew copy in `/Applications`). **Check Now** runs a check and shows the time of the last one |
+| About | Setup assistant, Version | **Open Assistant…** shows the first launch screens again |
 
 ## Troubleshooting
 

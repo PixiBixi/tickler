@@ -4,20 +4,28 @@ import TicklerCore
 /// The Claude Code SessionStart hook, the same entry `tickler hook install` writes.
 struct HookInstallRow: View {
     let title: LocalizedStringKey
+    var onChange: () -> Void = {}
     @State private var state = ClaudeHook.State.notInstalled
     @State private var error: String?
     @State private var command: String?
     @State private var loaded = false
 
-    private var settings: URL {
+    private var settings: URL { Self.settingsFile }
+
+    private nonisolated static var settingsFile: URL {
         ClaudeHook.settingsFile(environment: ProcessInfo.processInfo.environment)
     }
 
     /// The app has no shell PATH: look where the cask and `make install` put the CLI.
-    private func lookupCommand() -> String? {
+    private nonisolated static func lookupCommand() -> String? {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         return ClaudeHook.ticklerPath(environment: ["PATH": "/opt/homebrew/bin:/usr/local/bin:\(home)/.local/bin"])
             .map(ClaudeHook.command(ticklerPath:))
+    }
+
+    /// The state the row shows, for the Settings overview.
+    nonisolated static func currentState() -> ClaudeHook.State {
+        ClaudeHook.state(settings: settingsFile, command: lookupCommand() ?? "")
     }
 
     var body: some View {
@@ -56,7 +64,7 @@ struct HookInstallRow: View {
     }
 
     private func refresh() {
-        command = lookupCommand()
+        command = Self.lookupCommand()
         loaded = true
         state = ClaudeHook.state(settings: settings, command: command ?? "")
     }
@@ -70,5 +78,6 @@ struct HookInstallRow: View {
             self.error = String(describing: error)
         }
         refresh()
+        onChange()
     }
 }

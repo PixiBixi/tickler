@@ -80,6 +80,32 @@ public enum ToolCheck {
         return tail(result.output)
     }
 
+    /// The arguments that ask the tool who is logged in, to test the login from Settings.
+    public static func accountArguments(for tool: ExternalTool) -> [String] {
+        switch tool {
+        case .glab, .gh: ["api", "user"]
+        case .jira: ["me"]
+        }
+    }
+
+    /// The account name in the answer to `accountArguments`. Shown in Settings only, never sent to Claude.
+    public static func account(of tool: ExternalTool, from output: Data) throws -> String {
+        let name: String? = switch tool {
+        case .glab: jsonString("username", in: output)
+        case .gh: jsonString("login", in: output)
+        case .jira: String(decoding: output, as: UTF8.self)
+        }
+        let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !trimmed.isEmpty, !trimmed.contains(where: \.isNewline) else {
+            throw LiveError.unreadable("\(tool.rawValue) account")
+        }
+        return trimmed
+    }
+
+    private static func jsonString(_ key: String, in output: Data) -> String? {
+        (try? JSONSerialization.jsonObject(with: output) as? [String: Any])?[key] as? String
+    }
+
     private static func tail(_ output: Data) -> String {
         String(decoding: output, as: UTF8.self).split(whereSeparator: \.isNewline).suffix(3).joined(separator: "\n")
     }

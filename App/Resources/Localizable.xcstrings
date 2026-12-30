@@ -24,6 +24,16 @@
         }
       }
     },
+    "%@ is not installed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n'est pas installé"
+          }
+        }
+      }
+    },
     "%@ is off in Settings › Live Status: its links are not checked": {
       "localizations": {
         "fr": {
@@ -124,6 +134,16 @@
         }
       }
     },
+    "%lld working days, %@ to %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld jours travaillés, de %@ à %@"
+          }
+        }
+      }
+    },
     "+ auto-run": {
       "localizations": {
         "fr": {
@@ -150,6 +170,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "+ heure fixe"
+          }
+        }
+      }
+    },
+    "About": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos"
           }
         }
       }
@@ -214,6 +244,16 @@
         }
       }
     },
+    "All installed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous installés"
+          }
+        }
+      }
+    },
     "Allow access in the Calendar tab": {
       "localizations": {
         "fr": {
@@ -264,6 +304,36 @@
         }
       }
     },
+    "Background runs": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exécutions en arrière-plan"
+          }
+        }
+      }
+    },
+    "Background runs allowed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exécutions en arrière-plan autorisées"
+          }
+        }
+      }
+    },
+    "Background runs off": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exécutions en arrière-plan désactivées"
+          }
+        }
+      }
+    },
     "Before %@": {
       "localizations": {
         "fr": {
@@ -294,6 +364,16 @@
         }
       }
     },
+    "Breaks and meetings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pauses et réunions"
+          }
+        }
+      }
+    },
     "Busy": {
       "localizations": {
         "fr": {
@@ -320,6 +400,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Occupé dans le calendrier"
+          }
+        }
+      }
+    },
+    "Calendar access": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accès au calendrier"
+          }
+        }
+      }
+    },
+    "Calendar access was refused": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'accès au calendrier a été refusé"
           }
         }
       }
@@ -414,6 +514,16 @@
         }
       }
     },
+    "Could not send": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec de l'envoi"
+          }
+        }
+      }
+    },
     "Could not start the update.": {
       "localizations": {
         "fr": {
@@ -494,6 +604,16 @@
         }
       }
     },
+    "Events": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Événements"
+          }
+        }
+      }
+    },
     "Events have no alert. A reminder can choose its own availability in its details.": {
       "localizations": {
         "fr": {
@@ -510,6 +630,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Événements affichés comme"
+          }
+        }
+      }
+    },
+    "Everything at a glance. Yellow needs a look.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout en un coup d'œil. Le jaune est à regarder."
           }
         }
       }
@@ -564,6 +694,16 @@
         }
       }
     },
+    "How Resume reopens Claude Code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment Reprendre rouvre Claude Code"
+          }
+        }
+      }
+    },
     "Install updates automatically": {
       "localizations": {
         "fr": {
@@ -574,12 +714,42 @@
         }
       }
     },
+    "Jira": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jira"
+          }
+        }
+      }
+    },
+    "Jira has no API token": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jira n'a pas de jeton d'API"
+          }
+        }
+      }
+    },
     "Keep a lunch break free": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Garder une pause déjeuner libre"
+          }
+        }
+      }
+    },
+    "Language, look and shortcuts": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langue, apparence et raccourcis"
           }
         }
       }
@@ -1014,6 +1184,26 @@
         }
       }
     },
+    "Links show no status": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les liens n'affichent aucun statut"
+          }
+        }
+      }
+    },
+    "Logged in as %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecté en tant que %@"
+          }
+        }
+      }
+    },
     "Lunch": {
       "localizations": {
         "fr": {
@@ -1054,12 +1244,32 @@
         }
       }
     },
+    "New tabs open in": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les nouveaux onglets s'ouvrent dans"
+          }
+        }
+      }
+    },
     "No calendar chosen": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Aucun calendrier choisi"
+          }
+        }
+      }
+    },
+    "No global shortcut": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de raccourci global"
           }
         }
       }
@@ -1084,12 +1294,82 @@
         }
       }
     },
+    "No title prefix": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de préfixe de titre"
+          }
+        }
+      }
+    },
+    "No tool enabled": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun outil activé"
+          }
+        }
+      }
+    },
+    "Not connected": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non connecté"
+          }
+        }
+      }
+    },
     "Not done yet": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Pas encore fait"
+          }
+        }
+      }
+    },
+    "Nothing showed up? Check the Focus mode.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien ne s'est affiché ? Vérifiez le mode Concentration."
+          }
+        }
+      }
+    },
+    "Notifications allowed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications autorisées"
+          }
+        }
+      }
+    },
+    "Notifications are off": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les notifications sont désactivées"
+          }
+        }
+      }
+    },
+    "Notifications off": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications désactivées"
           }
         }
       }
@@ -1114,12 +1394,42 @@
         }
       }
     },
+    "Overview": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vue d'ensemble"
+          }
+        }
+      }
+    },
     "Pin it: the planner never moves it": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "L'épingler : le planificateur ne le déplace jamais"
+          }
+        }
+      }
+    },
+    "Prefix %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préfixe %@"
+          }
+        }
+      }
+    },
+    "Preview": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aperçu"
           }
         }
       }
@@ -1140,6 +1450,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rappel restauré"
+          }
+        }
+      }
+    },
+    "Reminders copied as calendar events": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les rappels copiés en événements du calendrier"
+          }
+        }
+      }
+    },
+    "Reminders will show up like this one.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les rappels s'afficheront comme celle-ci."
           }
         }
       }
@@ -1284,6 +1614,56 @@
         }
       }
     },
+    "Send Test": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer un test"
+          }
+        }
+      }
+    },
+    "Sent just now": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyée à l'instant"
+          }
+        }
+      }
+    },
+    "Session start hook installed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hook de démarrage de session installé"
+          }
+        }
+      }
+    },
+    "Session start hook not installed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hook de démarrage de session non installé"
+          }
+        }
+      }
+    },
+    "Session start hook uses another path": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le hook de démarrage de session utilise un autre chemin"
+          }
+        }
+      }
+    },
     "Set a deadline": {
       "localizations": {
         "fr": {
@@ -1324,6 +1704,46 @@
         }
       }
     },
+    "Skill edited": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skill modifié"
+          }
+        }
+      }
+    },
+    "Skill not installed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skill non installé"
+          }
+        }
+      }
+    },
+    "Skill out of date": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skill obsolète"
+          }
+        }
+      }
+    },
+    "Skill up to date": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skill à jour"
+          }
+        }
+      }
+    },
     "Skip for now": {
       "localizations": {
         "fr": {
@@ -1354,12 +1774,32 @@
         }
       }
     },
+    "Status of linked MRs, tickets and PRs": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statut des MR, tickets et PR liés"
+          }
+        }
+      }
+    },
     "Step %lld of %lld": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Étape %1$lld sur %2$lld"
+          }
+        }
+      }
+    },
+    "Sync": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisation"
           }
         }
       }
@@ -1380,6 +1820,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tickler %@ est disponible"
+          }
+        }
+      }
+    },
+    "Tickler notifications work": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les notifications Tickler fonctionnent"
           }
         }
       }
@@ -2564,6 +3014,16 @@
         }
       }
     },
+    "Tools": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outils"
+          }
+        }
+      }
+    },
     "Type the shortcut…": {
       "localizations": {
         "fr": {
@@ -2604,6 +3064,16 @@
         }
       }
     },
+    "Up to date": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À jour"
+          }
+        }
+      }
+    },
     "Update failed at %@": {
       "localizations": {
         "fr": {
@@ -2640,6 +3110,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mises à jour"
+          }
+        }
+      }
+    },
+    "Updates and setup": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mises à jour et configuration"
           }
         }
       }
@@ -3964,6 +4444,16 @@
         }
       }
     },
+    "Version %@ is available": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La version %@ est disponible"
+          }
+        }
+      }
+    },
     "Views": {
       "localizations": {
         "fr": {
@@ -4000,6 +4490,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Binaire WezTerm"
+          }
+        }
+      }
+    },
+    "What Claude Code knows about Tickler": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que Claude Code sait de Tickler"
           }
         }
       }
@@ -4244,12 +4744,32 @@
         }
       }
     },
+    "When flexible reminders get placed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand les rappels flexibles sont placés"
+          }
+        }
+      }
+    },
     "Will say: “%@”": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Dira : « %@ »"
+          }
+        }
+      }
+    },
+    "Working time": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temps de travail"
           }
         }
       }
