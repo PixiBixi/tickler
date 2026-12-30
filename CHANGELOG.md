@@ -4,6 +4,14 @@ All notable changes to Tickler, generated from the commits by [cocogitto](https:
 
 - - -
 
+## [v0.26.0](https://github.com/PixiBixi/tickler/compare/v0.25.0..v0.26.0) - 2026-12-30
+#### Features
+- (**calendar**) add an optional prefix to event titles - ([29c6a0f](https://github.com/PixiBixi/tickler/commit/29c6a0f9a49420fab5193dae1df148b521bbf547)) - [@PixiBixi](https://github.com/PixiBixi)
+#### Bug Fixes
+- (**deps**) update dependency astro to v7.5.3 - ([613516e](https://github.com/PixiBixi/tickler/commit/613516e9cdcb88a527ab300f125a614f3c491a40)) - renovate[bot]
+
+- - -
+
 ## [v0.25.0](https://github.com/PixiBixi/tickler/compare/v0.24.1..v0.25.0) - 2026-12-26
 #### Features
 - (**app**) start background runs only when allowed in Settings - ([951014d](https://github.com/PixiBixi/tickler/commit/951014d30b840a26a7b8704a33a3248b0b2041c3)) - [@PixiBixi](https://github.com/PixiBixi)
