@@ -288,6 +288,8 @@ struct CalendarAvailabilityPicker: View {
 /// Applied when the field is submitted or loses focus, not per keystroke: each change rewrites every event.
 struct CalendarTitlePrefixField: View {
     @Environment(AppModel.self) private var model
+    /// Each keystroke, before anything is applied: for a live preview.
+    var onDraftChange: (String) -> Void = { _ in }
     @State private var draft = ""
     @FocusState private var focused: Bool
 
@@ -295,6 +297,7 @@ struct CalendarTitlePrefixField: View {
         TextField("Title prefix", text: $draft, prompt: Text(verbatim: "[Tickler]"))
             .focused($focused)
             .onAppear { draft = model.preferences.calendarTitlePrefix }
+            .onChange(of: draft) { _, text in onDraftChange(text) }
             .onSubmit(commit)
             .onChange(of: focused) { _, isFocused in
                 if !isFocused { commit() }
