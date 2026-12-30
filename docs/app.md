@@ -42,6 +42,7 @@
 - A `GITLAB_TOKEN` from the environment or the login shell only goes to `GITLAB_HOST` (`gitlab.com` when unset): other hosts use glab's own login.
 - A Jira link is only queried on the server jira-cli is set up for (`JIRA_SERVER`, else `server` in its config file); when neither can be read, every Jira link is queried.
 - The Jira API token goes in Settings > Live Status, kept in the keychain and passed to `jira` as `JIRA_API_TOKEN`; without it, `jira` falls back to its own config and your login shell.
+- Every 30 minutes and on wake, a reminder whose MRs, PRs and Jira issues are all merged, closed or done is marked done, with one notification per pass. Only a reminder whose links were still open when it was created or last checked gets closed: a follow-up on an already merged MR stays. The first pass runs a minute after launch. Left alone: reminders with a trigger (waiting or fired), a resume prompt, an auto-run or a repeat, and any with a link whose tool is off or did not answer. Reopen it from the Done list: it is not closed a second time.
 
 ## Triggers
 
@@ -106,6 +107,7 @@ A sidebar lists the pages; the window keeps one size and a long page scrolls. A 
 | Sessions | WezTerm binary | Found automatically in `/opt/homebrew/bin`, `/usr/local/bin`, then the app bundle |
 | Sessions | Allow background runs | Off: a due auto-run reminder notifies like any other and starts nothing; its detail pane says so and **Run now** still works. On: the app runs its prompt in Claude Code at the due date |
 | Live Status | `glab`, `jira`, `gh`, Jira API token | All tools on, no token. Each row shows the installed version; **Test** asks the tool who is logged in (`glab api user`, `gh api user`, `jira me`) |
+| Live Status | Close a reminder when its links are finished | On |
 | Claude Code | Skill, Session Start Hook | Installs or updates them (same as `tickler skill install`, `tickler hook install`) |
 | About | Check for updates, Install updates automatically | On; Off (and unavailable unless this is the Homebrew copy in `/Applications`). **Check Now** runs a check and shows the time of the last one |
 | About | Setup assistant, Version | **Open Assistant…** shows the first launch screens again |

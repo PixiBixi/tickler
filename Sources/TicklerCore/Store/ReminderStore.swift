@@ -144,10 +144,53 @@ public final class ReminderStore: Sendable {
     /// its `doneAt`, a deleted one stays deleted.
     @discardableResult
     public func markDone(_ id: String) throws -> Reminder {
-        try mutate(id, onlyIf: { $0.status == .open }, { reminder, stamp in
-            reminder.status = .done
-            reminder.doneAt = stamp
-        })
+        try mutate(id, onlyIf: { $0.status == .open }, Self.close)
+    }
+
+    /// Records that a link was seen unfinished. `updatedAt` stays: nothing the user sees changed.
+    @discardableResult
+    public func armAutoClose(_ id: String, evaluated links: [ReminderLink]) throws -> Bool {
+        let stamp = now()
+        let changed = try database.pool.write { db -> Bool in
+            guard let reminder = try Reminder.fetchOne(db, key: id), AutoCloseEvaluator.isEligible(reminder),
+                  reminder.autoCloseArmedAt == nil, try Self.holds(db, id, links)
+            else { return false }
+            return try Reminder.filter(Column("id") == id).updateAll(db, Column("autoCloseArmedAt").set(to: stamp)) > 0
+        }
+        if changed {
+            onChange()
+        }
+        return changed
+    }
+
+    /// Closes a reminder whose links finished, only if it may still close and holds the links that were evaluated.
+    @discardableResult
+    public func autoClose(_ id: String, evaluated links: [ReminderLink]) throws -> Bool {
+        let stamp = now()
+        let changed = try database.pool.write { db -> Bool in
+            guard var reminder = try Reminder.fetchOne(db, key: id), AutoCloseEvaluator.canClose(reminder),
+                  try Self.holds(db, id, links)
+            else { return false }
+            Self.close(&reminder, at: stamp)
+            reminder.autoClosedAt = stamp
+            reminder.updatedAt = stamp
+            try reminder.update(db)
+            return true
+        }
+        if changed {
+            onChange()
+        }
+        return changed
+    }
+
+    private static func holds(_ db: Database, _ id: String, _ links: [ReminderLink]) throws -> Bool {
+        let current = try ReminderLink.filter(Column("reminderId") == id).fetchAll(db)
+        return Set(current.map(\.url)) == Set(links.map(\.url))
+    }
+
+    private static func close(_ reminder: inout Reminder, at stamp: Date) {
+        reminder.status = .done
+        reminder.doneAt = stamp
     }
 
     /// Moves the due date, even to the same one; see `rescheduled`.

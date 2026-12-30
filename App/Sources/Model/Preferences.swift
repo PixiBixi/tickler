@@ -80,6 +80,10 @@ final class Preferences {
         didSet { defaults.set(announceNewReminders, forKey: "announceNewReminders") }
     }
 
+    var autoCloseFinished: Bool {
+        didSet { defaults.set(autoCloseFinished, forKey: "autoCloseFinished") }
+    }
+
     var checkForUpdates: Bool {
         didSet { defaults.set(checkForUpdates, forKey: "checkForUpdates") }
     }
@@ -158,6 +162,7 @@ final class Preferences {
         bannerHintDismissed = defaults.bool(forKey: "bannerHintDismissed")
         allowBackgroundRuns = defaults.object(forKey: "allowBackgroundRuns") as? Bool ?? AutoRunPlanner.backgroundRunsAllowedByDefault
         announceNewReminders = defaults.object(forKey: "announceNewReminders") as? Bool ?? true
+        autoCloseFinished = defaults.object(forKey: "autoCloseFinished") as? Bool ?? true
         checkForUpdates = defaults.object(forKey: "checkForUpdates") as? Bool ?? true
         installUpdatesAutomatically = defaults.object(forKey: "installUpdatesAutomatically") as? Bool ?? false
         globalShortcut = defaults.object(forKey: "globalShortcut") as? Bool ?? true

@@ -494,6 +494,36 @@
         }
       }
     },
+    "Close a reminder when its links are finished": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminer un rappel quand ses liens sont finis"
+          }
+        }
+      }
+    },
+    "Closed %lld finished reminders": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld rappels finis terminés"
+          }
+        }
+      }
+    },
+    "Closed: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminé : %@"
+          }
+        }
+      }
+    },
     "Conflicts with a meeting": {
       "localizations": {
         "fr": {
@@ -1220,6 +1250,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "réunion"
+          }
+        }
+      }
+    },
+    "Merged or closed MRs and PRs, done Jira issues, only if seen open first. Not with a trigger, a prompt or a repeat.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MR et PR fusionnées ou fermées, tickets Jira terminés, seulement s'ils ont d'abord été vus ouverts. Sauf avec un déclencheur, un prompt ou une répétition."
           }
         }
       }
